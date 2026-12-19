@@ -23,7 +23,7 @@ jobs:
       - name: Set up display, font and OpenGL
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends blender python3-numpy xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+          sudo apt-get install -y --no-install-recommends blender python3-numpy xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
       - name: Build Blender scene, export GLB and render inspection view
         run: |
           set -euo pipefail
@@ -69,7 +69,7 @@ jobs:
           test -s "$tpl/macos.zip"
       - name: Import Blender assets
         run: |
-          xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
+          xvfb-run -a "$GODOT_BIN" --rendering-driver opengl3 --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
           test -s models/Workshop.glb.import
           if grep -Eq 'ERROR:|Parse Error' build/import-model.log; then exit 1; fi
       - name: Run M1 and M2, render both screen sizes and export
