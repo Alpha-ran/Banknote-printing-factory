@@ -43,6 +43,7 @@ func capture() -> void:
 	game.handle("down")
 	await shot("03-cellar-day")
 	game.hud.toggle_menu()
+	game.hud.slide.custom_step(0.25)
 	await shot("09-menu")
 	game.hud.toggle_menu()
 	game.lighting = 1
