@@ -66,6 +66,8 @@ func present(dt: float) -> void:
 		town.machines[i].animate(town.a,sim.status(i),dt*int(sim.s.speed))
 	var night := sim.night() if lighting == -1 else float(lighting)
 	town.update_view(cam,selected,night,dt)
+	if level==2:
+		town.print_room.shift(sim)
 	if not sim.message.is_empty():
 		hud.toast(sim.message)
 		sim.message = ""
@@ -103,6 +105,19 @@ func choose(key: String, twice: bool) -> void:
 		else:
 			selected = key
 			hud.toast("巷尾十七号   ·   双击店面进入")
+	elif level==2 and key=="logbook":
+		if preview_only:
+			hud.toast(sim.time_text()+"  ·  交班记录")
+		else:
+			handle("ledger")
+	elif level==2 and key=="meal":
+		if selected=="meal":
+			close()
+			return
+		selected=key
+		cam.follow=null
+		hud.show_view(key)
+		hud.toast("阿猜：「打抛饭加煎蛋，辣椒我自己放。」")
 	elif level == 2 and key in ["worker","m0","m1"]:
 		if key=="worker":
 			cam.point_at(town.actor,twice or cam.follow==town.actor)
@@ -169,6 +184,12 @@ func handle(key: String) -> void:
 			town.section = not town.section
 		"light":
 			lighting = (lighting+1)%2 if preview_only else ((lighting+2)%3)-1
+		"meal_break":
+			if level==2 and selected=="meal" and not preview_only:
+				sim.assign(-1)
+				close()
+				hud.toast("阿猜去休息区用餐，到达后恢复体力。")
+				sim.message=""
 		"job0","job1","rest":
 			sim.assign(-1 if key=="rest" else int(key.right(1)))
 		"fix0","fix1":

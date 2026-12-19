@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","15-tools"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","15-tools","16-supper","17-logbook","18-break"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -94,6 +94,25 @@ func capture() -> void:
 	review.position=Vector3(-6.52,3.2,2.07)
 	review.look_at(Vector3(-7.78,1.45,-1.65))
 	await shot("15-tools")
+	review.fov=43
+	review.position=Vector3(-2.49,2.43,5.119)
+	review.look_at(Vector3(-2.94,.862,3.66))
+	await shot("16-supper")
+	review.position=Vector3(-7.984,2.682,8.326)
+	review.look_at(Vector3(-7.81,2.19,5.71))
+	review.fov=51
+	await shot("17-logbook")
+	game.cam.current=true
+	game.hud.ui.show()
+	game.choose("meal",false)
+	game.hud.duration=0
+	await shot("18-break")
+	game.hud.onsite_action.pressed.emit()
+	for i in 120:
+		game._process(1.0/30.0)
+	if game.sim.s.state!="rest" or game.sim.s.task!=-1:
+		push_error("Meal action did not send worker to break area")
+		failed=true
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)

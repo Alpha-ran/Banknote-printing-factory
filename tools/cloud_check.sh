@@ -38,7 +38,7 @@ if [[ "${1:-}" == "--graphics" ]]; then
         # Virtual displays have no physical sound card. Keep the normal graphics backend.
         draw_scene --audio-driver Dummy --disable-vsync --path . --resolution "$size" --script res://tests/capture.gd 2>&1 | tee "build/capture-$size.log"
         if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' "build/capture-$size.log"; then exit 1; fi
-        [[ "$(grep -c "^res://build/evidence/${size%x*}-" "build/capture-$size.log")" == 15 ]]
+        [[ "$(grep -c "^res://build/evidence/${size%x*}-" "build/capture-$size.log")" == 18 ]]
     done
     echo "Review both image sets and verify movement separately."
 fi

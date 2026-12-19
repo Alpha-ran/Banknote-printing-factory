@@ -1,5 +1,10 @@
 extends Node3D
 var rotor: Node3D
+var hour_hand: Node3D
+var minute_hand: Node3D
+var cooler: Node3D
+var shift_title: Label3D
+var log_entry: Label3D
 func build(a) -> void:
 	var packed := load("res://models/Workshop.glb") as PackedScene
 	if packed==null:
@@ -7,9 +12,19 @@ func build(a) -> void:
 		return
 	var assembly := packed.instantiate()
 	add_child(assembly)
-	for part in ["Masonry","JadeHull","CoralHull","Stair","SupplyRack","FanRotor","BreakArea","Cart","Sides","Maintenance","TimeClock"]:
+	for part in ["Masonry","JadeHull","CoralHull","Stair","SupplyRack","FanRotor","BreakArea","Cart","Sides","Maintenance","TimeClock","Supper","Pedestal","CoolRotor","ShiftBook","HourNeedle","MinuteNeedle"]:
 		if assembly.find_child(part,true,false)==null:
 			push_error("Missing Blender group "+part)
+	hour_hand=assembly.find_child("HourNeedle",true,false) as Node3D
+	minute_hand=assembly.find_child("MinuteNeedle",true,false) as Node3D
+	cooler=assembly.find_child("CoolRotor",true,false) as Node3D
+	shift_title=a.sign_text(self,Vector3(-7.81,2.996,5.624),"",.17,"ffe1a5")
+	log_entry=a.sign_text(self,Vector3(-8.145,1.745,5.697),"",.112,"fff4c7")
+	a.sign_text(self,Vector3(-7.79,3.37,5.62),"交班记录  ·  账本",.216,a.CREAM,true)
+	a.sign_text(self,Vector3(-2.713,1.31,3.66),"พักกินข้าว  ·  用餐",.185,a.CREAM,true)
+	a.sign_text(self,Vector3(7.65,.929,6.746),"น้ำดื่ม",.105,"b1eaff")
+	a.lamp(self,Vector3(-2.81,2.12,3.87),"ffd094",1.02,2.93)
+	a.lamp(self,Vector3(-7.61,3.14,6.47),"ffc590",.91,3.26)
 	rotor=assembly.find_child("FanRotor",true,false) as Node3D
 	a.sign_text(self,Vector3(-0.327,2.52,-4.82),"十七號印務",0.285,"ff89ab")
 	a.sign_text(self,Vector3(4.44,2.75,-5.52),"BAR   ↑",0.38,a.PINK)
@@ -25,5 +40,16 @@ func build(a) -> void:
 		a.lamp(self,Vector3(side*6.5,3,6.1),"ffd7a3",1.0,5.8)
 	print("SOI17_BLENDER_LOADED ",assembly.get_child_count())
 func spin(dt: float) -> void:
+	if cooler!=null:
+		cooler.rotation.z-=dt*8.15
 	if rotor!=null:
 		rotor.rotation.z-=dt*1.42
+
+func shift(sim) -> void:
+	if hour_hand==null or minute_hand==null:
+		return
+	var minutes:=float(sim.s.tick)/20.0
+	minute_hand.rotation.z=-TAU*fmod(minutes,60.0)/60.0
+	hour_hand.rotation.z=-TAU*fmod(minutes,720.0)/720.0
+	shift_title.text="สมุดส่งกะ   /   %s"%sim.time_text()
+	log_entry.text="青轮 %d   红匣 %d   •   ฿ %d"%[sim.s.paid[0],sim.s.paid[1],sim.s.cash]

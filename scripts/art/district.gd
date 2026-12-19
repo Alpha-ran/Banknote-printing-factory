@@ -133,6 +133,10 @@ func bar(p: Node3D) -> void:
 func cellar(p: Node3D, cfg: Dictionary) -> void:
 	p.add_child(print_room)
 	print_room.build(a)
+	targets.meal=a.group(p,Vector3(-2.94,0,3.66),"Meal")
+	a.pick(targets.meal,"meal",Vector3.UP*.62,Vector3(1.98,1.24,.94),2)
+	targets.logbook=a.group(p,Vector3(-7.81,0,5.98),"Logbook")
+	a.pick(targets.logbook,"logbook",Vector3.UP*1.55,Vector3(2.84,3.1,.98),2)
 	var sides := print_room.find_child("Sides",true,false)
 	if sides!=null:
 		panels.append([sides,Vector3.RIGHT,2])

@@ -131,7 +131,7 @@ func dispatch(action: String) -> void:
 		drawer=false
 		nav.hide()
 	if action=="onsite":
-		if station>=0 and onsite.visible:
+		if (station>=0 or view=="meal") and onsite.visible:
 			command.emit(str(onsite_action.get_meta("command","close")))
 		return
 	command.emit(action)
@@ -292,7 +292,7 @@ func show_view(key: String) -> void:
 	mode_key = ""
 	station=["m0","m1"].find(key)
 	onsite.hide()
-	report.visible = station<0 and not key.is_empty()
+	report.visible = station<0 and key!="meal" and not key.is_empty()
 
 func set_actions(key: String, items: Array) -> void:
 	if key == mode_key:
@@ -371,6 +371,15 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 		event_box.position = Vector2(screen.x-event_box.size.x-18,82)
 	else:
 		shown_offer = ""
+	if view=="meal":
+		var resting: bool=not s.tour and s.task==-1
+		onsite_action.text="聚焦" if preview else (("休息中" if s.state=="rest" else "前往中") if resting else "叫阿猜用餐")
+		onsite_action.tooltip_text="疲劳 %d%%   ·   到达休息区后恢复体力，保留设备进度。"%int(s.fatigue/10)
+		onsite_action.set_meta("command","focus" if preview else ("close" if resting else "meal_break"))
+		onsite.visible=Rect2(Vector2.ZERO,screen).has_point(target)
+		onsite.reset_size()
+		onsite.position=Vector2(clampf(target.x-onsite.size.x*.5,6,screen.x-onsite.size.x-6),clampf(target.y+9,82,deck.position.y-onsite.size.y-8)).round()
+		return
 	if station>=0:
 		var m: Dictionary=sim.cfg.machines[station]
 		var cmd: String="job"+str(station)

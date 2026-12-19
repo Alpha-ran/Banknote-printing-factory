@@ -117,7 +117,11 @@ func run() -> void:
 		game.handle("cut")
 		game.handle("light")
 		if cycle == 0:
-			game.handle("ledger")
+			await world_click("meal",.82)
+			check(game.hud.view=="meal" and game.hud.onsite.visible,"meal action on table")
+			await escape()
+			await world_click("logbook",2.0)
+			check(game.hud.view=="ledger","wall ledger")
 			await check_time("ledger")
 			await escape()
 		await wait_frames(3)

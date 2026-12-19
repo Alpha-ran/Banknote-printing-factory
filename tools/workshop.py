@@ -508,7 +508,6 @@ if __name__ == "__main__":
     for k in range(12):
         t=k*pi/6
         box((-6.94+.223*sin(t),-5.75,2.3+.223*cos(t)),(.014,.012,.049),iron,0,(0,t,0))
-    for dx,dz in [(.14,.086),(-.04,.2)]:rod((-6.94,-5.766,2.3),(-6.94+dx,-5.766,2.3+dz),.012,ink)
     for k in range(4):
         box((-8.49,-5.998,1.531+.086*k),(.663,.495,.084),paper,.006,(0,0,k*.107))
     # Break cooler and stacked returnable water bottles.
@@ -525,6 +524,117 @@ if __name__ == "__main__":
         rod((xx,4.924,.41),(xx,4.924,.64),.18,paper)
         box((xx,4.924,.932),(.37,.071,.051),brass)
         pipe([(xx,4.924,.84),(xx+.234,4.886,1.034),(xx+.254,4.781,.489)],.027,ink)
+    # Soi 17 staff corner. Each enamel layer, lid, spoon and condiment is a mesh.
+    pivot("Supper",(0,0,0))
+    rice=surface("Jasmine rice","fff3cc",0,.83)
+    basil=surface("Basil","397638",0,.68)
+    curry=surface("Stir fry","833719",0,.56)
+    mango=surface("Egg yolk","f49c15",0,.33)
+    enamel=surface("Enamel","c3e4d6",.13,.26)
+    def dish(x,y,z,r,h,m,n=24):
+        rod((x,y,z),(x,y,z+h),r,m,n)
+    def bead(x,y,z,rx,ry,rz,m):
+        bmesh.ops.create_icosphere(geom(m,0),subdivisions=2,radius=1,matrix=Matrix.Translation((x,y,z))@Matrix.Diagonal((rx,ry,rz,1)))
+    import random
+    food=random.Random(158)
+    tx,ty=-2.94,-3.66
+    for dx in [-.83,.83]:
+        for dy in [-.373,.373]:
+            rod((tx+dx,ty+dy,.021),(tx+dx,ty+dy,.746),.036,steel)
+            dish(tx+dx,ty+dy,0,.045,.059,ink)
+        rod((tx+dx,ty-.373,.276),(tx+dx,ty+.373,.276),.026,steel)
+    box((tx,ty,.756),(1.953,.954,.087),wood,.026)
+    box((tx,ty,.801),(1.904,.917,.01),leather,.003)
+    # Woven plaid lunch cloth
+    for i in range(16):
+        box((tx-.897+i*.12,ty,.809),(.024,.909,.004),red if i%3==0 else jade,0)
+    for i in range(8):
+        box((tx,ty-.416+i*.12,.811),(1.907,.021,.003),paper if i%3==0 else jade,0)
+    for xx in [tx-.532,tx+.389]:
+        yy=ty-.144
+        for r,z,h,m in [(.18,.814,.022,enamel),(.216,.836,.018,blue),(.208,.854,.008,paper)]:
+            dish(xx,yy,z,r,h,m,48)
+        bead(xx-.053,yy,.869,.104,.139,.057,rice)
+        for j in range(105):
+            a=food.uniform(0,2*pi)
+            r=food.random()**.5
+            bead(xx-.056+.1*r*cos(a),yy+.131*r*sin(a),.874+.05*math.sqrt(max(0,1-r*r)),.01,.005,.006,rice if j%4 else paper)
+        for j in range(90):
+            a=food.uniform(0,2*pi)
+            r=food.random()**.5
+            bead(xx+.082+.075*r*cos(a),yy+.123*r*sin(a),.876+.035*(1-r)+food.random()*.008,.016,.012,.012,[basil,curry,curry,wood,curry,curry,red][j%7])
+        for j in range(8):
+            t=j*pi/4
+            bead(xx-.054+.042*cos(t),yy+.014+.049*sin(t),.927,.048,.041,.009,rice)
+        bead(xx-.054,yy+.014,.932,.045,.047,.023,mango)
+        for dx in [-.25,.25]:
+            rod((xx+dx,yy-.131,.829),(xx+dx,yy+.078,.829),.009,steel)
+            if dx<0:
+                for dd in [-.018,-.006,.006,.018]:
+                    rod((xx+dx+dd,yy+.071,.829),(xx+dx+dd,yy+.127,.829),.003,steel)
+                box((xx+dx,yy+.072,.829),(.044,.025,.008),steel)
+            else:bead(xx+dx,yy+.102,.83,.029,.046,.009,steel)
+    # Steel condiment rack, chilli flakes, vinegar, fish sauce, sugar.
+    box((tx,ty+.226,.835),(.597,.177,.031),steel)
+    for j,m in enumerate([red,brass,curry,rice]):
+        xx=tx-.225+j*.15
+        dish(xx,ty+.226,.85,.062,.114,m)
+        dish(xx,ty+.226,.949,.068,.022,steel)
+        bead(xx,ty+.226,.983,.015,.015,.014,ink)
+        rod((xx+.046,ty+.226,.939),(xx+.071,ty+.205,1.044),.006,steel)
+    pipe([(tx-.321,ty+.226,.857),(tx-.321,ty+.226,1.086),(tx+.321,ty+.226,1.086),(tx+.321,ty+.226,.857)],.009,steel)
+    xx,yy=tx-.741,ty+.19
+    for j in range(3):
+        dish(xx,yy,.813+j*.114,.119,.115,[enamel,jade,enamel][j])
+        dish(xx,yy,.913+j*.114,.123,.018,iron)
+    dish(xx,yy,1.157,.124,.025,jade)
+    pipe([(xx-.129,yy,.849),(xx-.129,yy,1.246),(xx+.129,yy,1.246),(xx+.129,yy,.849)],.011,steel)
+    # Small radio with a grooved tuner, speaker slats and telescopic antenna
+    xx,yy=tx+.697,ty+.21
+    box((xx,yy,.976),(.422,.16,.306),iron,.022)
+    box((xx,yy-.085,.976),(.397,.022,.277),wood)
+    for j in range(10):box((xx-.073,yy-.099,.877+j*.022),(.216,.011,.012),ink,.002)
+    for j in range(2):rod((xx+.126,yy-.099,.926+j*.096),(xx+.126,yy-.125,.926+j*.096),.035,steel)
+    box((xx+.12,yy-.1,1.066),(.131,.008,.029),paper)
+    rod((xx+.13,yy,1.1),(xx+.287,yy,1.526),.006,steel)
+    for xx in [tx-.53,tx+.39]:
+        for dx in [-1,1]:
+            for dy in [-1,1]:
+                rod((xx+.166*dx,-4.457+.166*dy,0),(xx+.109*dx,-4.457+.109*dy,.398),.036,red)
+        dish(xx,-4.457,.389,.229,.074,red)
+        dish(xx,-4.457,.465,.054,.003,ink)
+    # Freestanding enamel fan with separate driven impeller.
+    pivot("Pedestal",(0,0,0))
+    fx,fy=-5.32,-.786
+    dish(fx,fy,0,.306,.092,jade)
+    dish(fx,fy,.092,.224,.042,leather)
+    dish(fx,fy,.134,.063,.791,jade)
+    dish(fx,fy,.925,.038,.528,steel)
+    rod((fx,fy+.162,1.48),(fx,fy-.131,1.48),.173,jade)
+    for r in [.184,.293,.462]:
+        ring(fx,fy-.273,1.48,r,.009,.016,steel,64)
+    ring(fx,fy-.157,1.48,.465,.016,.136,jade,64)
+    for j in range(36):
+        t=j*pi/18
+        rod((fx,fy-.279,1.48),(fx+.466*cos(t),fy-.266,1.48+.466*sin(t)),.005,steel,6)
+    rod((fx,fy-.26,1.48),(fx,fy-.316,1.48),.086,brass)
+    pivot("CoolRotor",(fx,fy-.17,1.48))
+    for j in range(4):
+        a=pi*j/2
+        box((.216*cos(a),0,.216*sin(a)),(.383,.042,.159),leather,.022,(.28,-a,0))
+    # Handwritten sign and ticket rack. Text and clock hands are set at runtime.
+    pivot("ShiftBook",(0,0,0))
+    box((-7.81,-5.527,2.996),(2.74,.12,.324),iron)
+    box((-7.81,-5.601,2.996),(2.615,.019,.249),leather)
+    for j in range(5):
+        box((-7.731+.21*j,-6.044,1.527),(.192,.309,.065),[paper,jade,wood,red,paper][j],.004,(0,0,.092*j))
+    for j in range(3):
+        xx=7.16+.38*j
+        dish(xx,-6.536,1.367,.062,.131,enamel)
+        dish(xx,-6.536,1.499,.054,.006,ink)
+    for name,h,w,y,m in [("MinuteNeedle",.211,.01,-5.783,ink),("HourNeedle",.145,.013,-5.796,red)]:
+        pivot(name,(-6.94,y,2.3))
+        rod((0,0,-.038),(0,0,h),w,m)
     export_set("Workshop")
     area('Softbox',(-4,-4,8),890,(1,.82,.66),5)
     area('Window',(1,3,5),710,(.44,.86,1),4)
