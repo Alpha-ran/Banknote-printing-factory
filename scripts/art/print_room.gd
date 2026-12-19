@@ -12,7 +12,7 @@ func build(a) -> void:
 		return
 	var assembly := packed.instantiate()
 	add_child(assembly)
-	for part in ["Masonry","JadeHull","CoralHull","Stair","SupplyRack","FanRotor","BreakArea","Cart","Sides","Maintenance","TimeClock","Supper","Pedestal","CoolRotor","ShiftBook","HourNeedle","MinuteNeedle","Dormitory","LoadingLane","SoiVan","Expansion"]:
+	for part in ["Masonry","JadeHull","CoralHull","Stair","SupplyRack","FanRotor","BreakArea","Cart","Sides","Maintenance","TimeClock","Supper","Pedestal","CoolRotor","ShiftBook","HourNeedle","MinuteNeedle","Dormitory","LoadingLane","SoiVan","Expansion","Bunk1","Bunk2","Bunk3","Bunk4","Washroom","BenchEast"]:
 		if assembly.find_child(part,true,false)==null:
 			push_error("Missing Blender group "+part)
 	hour_hand=assembly.find_child("HourNeedle",true,false) as Node3D
@@ -39,18 +39,19 @@ func build(a) -> void:
 	a.lamp(self,Vector3(-4.14,2.3,1.14),"58d7c7",1.26,3.25)
 	a.lamp(self,Vector3(4.43,2.67,-1.35),a.PINK,1.7,3.12)
 	for side in [-1,1]:
-		a.lamp(self,Vector3(side*7.78,2.18,-1.71),"d1ffea",1.21,2.97)
-		a.sign_text(self,Vector3(side*7.78,2.72,-2.06),"A  /  ซ่อมบำรุง" if side<0 else "B  /  เครื่องมือ",.22,"ffda8e",true)
+		a.lamp(self,Vector3(side*7.78,2.18,-4.75),"d1ffea",1.21,2.97)
+		a.sign_text(self,Vector3(side*7.78,2.52,-4.35),"A  /  ซ่อมบำรุง" if side<0 else "B  /  เครื่องมือ",.22,"ffda8e",true)
 		a.lamp(self,Vector3(side*8.5,3,-3),"79d6de" if side<0 else "ffb270",1.4,5.6)
 		a.lamp(self,Vector3(side*6.5,3,6.1),"ffd7a3",1.0,5.8)
-	a.sign_text(self,Vector3(-7.75,2.44,3.29),"员工宿舍  /  ห้องพัก",.22,"ffe1ac",true)
+	a.sign_text(self,Vector3(-8.83,2.39,2.82),"员工宿舍  /  ห้องพัก",.22,"ffe1ac",true)
 	for i in 3:
-		var mark: Label3D=a.sign_text(self,Vector3(-3.52+3.79*i,.047,7.25),"＋  0%d   /   预留"%(i+3),.32,"f9d980")
+		var mark: Label3D=a.sign_text(self,Vector3(-3.52+3.79*i,.047,6.17),"＋  0%d   /   预留"%(i+3),.32,"f9d980")
 		mark.rotation.x=-PI/2
-	a.sign_text(self,Vector3(-12.227,.94,8.046),"กท  1717",.068,"242124")
-	a.lamp(self,Vector3(-7.91,2.17,4.42),"ffb472",1.51,3.83)
-	a.lamp(self,Vector3(-9.52,1.98,5.6),"9bfff2",1.04,2.53)
-	a.lamp(self,Vector3(-12.1,3.65,3.45),"ffb050",1.56,5.1)
+	a.sign_text(self,Vector3(-10.71,2.29,-.59),"洗手间 · ห้องน้ำ",.207,"bbfafa",true)
+	a.lamp(self,Vector3(-10.64,2.36,.65),"c5eeff",1.11,2.74)
+	a.lamp(self,Vector3(-8.83,2.92,4.96),"ffb472",1.51,3.83)
+	a.lamp(self,Vector3(-8.83,1.98,7.64),"9bfff2",1.04,2.53)
+	a.lamp(self,Vector3(-6.1,3.65,9.4),"ffb050",1.56,5.1)
 	print("SOI17_BLENDER_LOADED ",assembly.get_child_count())
 func spin(dt: float) -> void:
 	if cooler!=null:

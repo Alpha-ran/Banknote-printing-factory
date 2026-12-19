@@ -144,15 +144,15 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 	targets.logbook=a.group(p,Vector3(7.81,0,5.98),"Logbook")
 	a.pick(targets.logbook,"logbook",Vector3.UP*1.55,Vector3(2.84,3.1,.98),2)
 	for key in ["alley","return_room","van"]:
-		var spot:=Vector3(-12.227,.41,5.81) if key=="van" else Vector3(-9.49,0,5.61)
+		var spot:=Vector3(-8.274,0,10.174) if key=="van" else Vector3(-8.83,0,7.74)
 		var anchor: Node3D=a.group(p,spot,key)
 		targets[key]=anchor
-		a.pick(anchor,key,Vector3.UP*1.11,Vector3(2.05,2.22,4.42 if key=="van" else 1.55),2 if key=="alley" else 3)
-	rear_sign=a.sign_text(p,Vector3(-9.49,.57,5.61),"← 后门 · 后巷",.246,"adffdc",true)
-	return_sign=a.sign_text(p,Vector3(-9.49,.57,5.61),"回宿舍  →",.219,"adffdc",true)
+		a.pick(anchor,key,Vector3.UP*1.11,Vector3(4.42 if key=="van" else 1.55,2.22,2.05 if key=="van" else 1.22),2 if key=="alley" else 3)
+	rear_sign=a.sign_text(p,Vector3(-8.83,.91,7.74),"后门 ↓ 后巷",.246,"adffdc",true)
+	return_sign=a.sign_text(p,Vector3(-8.83,.91,7.74),"↑ 回宿舍",.219,"adffdc",true)
 	rear_sign.no_depth_test=true
 	return_sign.no_depth_test=true
-	street_sign=a.sign_text(p,Vector3(-12.227,2.67,5.71),"乘车离开  →  街道",.205,"ffe6ac",true)
+	street_sign=a.sign_text(p,Vector3(-8.274,2.19,10.38),"乘车离开  →  街道",.205,"ffe6ac",true)
 	var sides := print_room.find_child("Sides",true,false)
 	if sides!=null:
 		panels.append([sides,Vector3.RIGHT,2])

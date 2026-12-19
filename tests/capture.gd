@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -109,8 +109,8 @@ func capture() -> void:
 	review.position=worker.position+Vector3(2.08,2.04,1.61)
 	review.look_at(worker.position+Vector3(0,1.055,-.46))
 	await shot("14-on-duty")
-	review.position=Vector3(-6.52,3.2,2.07)
-	review.look_at(Vector3(-7.78,1.45,-1.65))
+	review.position=Vector3(-6.52,3.2,-.97)
+	review.look_at(Vector3(-7.78,1.45,-4.69))
 	await shot("15-tools")
 	review.fov=43
 	review.position=Vector3(-2.49,2.43,5.119)
@@ -122,9 +122,17 @@ func capture() -> void:
 	await shot("17-logbook")
 	review.projection=Camera3D.PROJECTION_ORTHOGONAL
 	review.size=5.97
-	review.position=Vector3(-9.22,10.4,12.45)
-	review.look_at(Vector3(-9.22,0.43,6.06))
+	review.position=Vector3(-8.66,11.4,11.45)
+	review.look_at(Vector3(-8.66,0.67,5.28))
 	await shot("20-dorm")
+	review.size=3.79
+	review.position=Vector3(-8.98,6.8,4.42)
+	review.look_at(Vector3(-10.55,.72,.95))
+	await shot("23-wc")
+	review.size=3.27
+	review.position=Vector3(-7.83,2.71,5.86)
+	review.look_at(Vector3(-9.55,1.09,3.64))
+	await shot("24-bunks")
 	game.cam.current=true
 	for hint in hints:
 		hint.show()

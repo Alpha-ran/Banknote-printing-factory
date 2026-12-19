@@ -319,7 +319,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	for box in [head,clock_panel,deck,actions]:
 		box.reset_size()
 	clock_panel.position=Vector2(screen.x-clock_panel.size.x-20,16)
-	deck.position=Vector2(20,screen.y-deck.size.y-16)
+	deck.position=Vector2(minf(screen.x*.30,screen.x-actions.size.x-deck.size.x-55) if level==2 and screen.x>=1100 else 20,screen.y-deck.size.y-16)
 	actions.position=Vector2(screen.x-actions.size.x-20,screen.y-actions.size.y-16)
 	place.text = ["曼谷街头","酒吧   /   1F","工厂   /   B1","装卸后巷"][level]
 	wallet.text="฿  %s"%s.cash
@@ -369,7 +369,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 		status.text = "跟随中  ·  "+status.text
 	duration -= dt
 	notice.visible = duration > 0
-	notice.position = Vector2(16,deck.position.y-49)
+	notice.position = Vector2(deck.position.x,deck.position.y-49)
 	event_box.visible = not s.pending.is_empty()
 	if event_box.visible:
 		shown_offer = s.pending.id

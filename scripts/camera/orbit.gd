@@ -4,7 +4,7 @@ const TILT := PI * 46.0 / 180.0
 const SCALES := [10.8, 9.0, 7.2, 5.4]
 const FACTORY := Rect2(-12.0,-7.19,24.0,13.87)
 const ROOM := Rect2(-9.68,-4.57,19.36,10.95)
-const ALLEY := Rect2(-20.42,-8.41,13.2,9.32)
+const ALLEY := Rect2(-16.5,-12.4,31.5,9.3)
 const STREET := Rect2(-10.75,-7.08,21.5,13.90)
 const WHOLE := Vector2(0.0,0.92)
 const FRONT := Vector2(0.0,-0.18)
@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func home() -> Vector2:
 	if level==3:
-		return Vector2(-12.96,-3.2)
+		return Vector2(-7.58,-7.22)
 	if level==2:
 		return Vector2(0,-0.25)
 	return FRONT if level == 0 else WHOLE
@@ -86,7 +86,7 @@ func frame_map() -> void:
 	if level==2:
 		height*=1.25
 	elif level==3:
-		height*=.56
+		height*=.61
 	# The small interiors fit the screen at the default scale. Only larger maps scroll.
 	size = minf(height,height*16.0/9.0/aspect) if level!=0 else maxf(height,height*1.35/aspect)
 	var half_w := size*aspect*0.5

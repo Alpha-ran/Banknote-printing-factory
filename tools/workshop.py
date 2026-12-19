@@ -48,8 +48,8 @@ def surface(name,hexcolor,metal,rough,wear=0):
         if name in ["Petrol cotton","Woven trim","Indigo twill"]:
             pix=c*.62+pix*.38
         if name in ["Petrol cotton","Indigo twill","Woven trim"]:
-            fade=np.clip((pat-.585)*4.3,0,.43)[:,:,None]
-            grease=np.clip((.377-pat)*5.5,0,.53)[:,:,None]
+            fade=np.clip((pat-.584)*3.2,0,.26)[:,:,None]
+            grease=np.clip((.35-pat)*3.8,0,.32)[:,:,None]
             pix=pix*(1-grease)*(1-fade)+fade*np.array([.42,.445,.373])
             pix*=1+.038*np.sin(np.arange(N)[:,None,None]*2.62)
         if wear==3:
@@ -280,10 +280,10 @@ if __name__ == "__main__":
     for j in range(7):
         box((-.482+j*.16,-.363,0),(.083,.028,.159),gold,.004,(0,.316,0))
     pivot("Masonry",(0,0,0))
-    box((0,-2,-.229),(24.24,16.24,.377),iron,.035)
+    box((0,-1,-.229),(24.24,14.24,.377),iron,.035)
     for i in range(24):
-        for j in range(16):
-            box((i-11.5,j-9.5,-.04),(.993,.993,.079),floor,.008)
+        for j in range(14):
+            box((i-11.5,j-7.5,-.04),(.993,.993,.079),floor,.008)
     pivot("RearWall",(0,2,0))
     box((0,4,1.61),(24.21,.24,3.34),plaster)
     box((0,3.84,.69),(24,.142,1.38),jade)
@@ -317,8 +317,8 @@ if __name__ == "__main__":
     rod((0,-.099,0),(0,.15,0),.113,brass)
     pivot("Sides",(0,0,0))
     for x in [12]:
-        box((x,-2,1.638),(.172,16,3.29),plaster)
-        box((x,-2,3.315),(.23,16,.099),iron)
+        box((x,-1,1.638),(.172,14,3.29),plaster)
+        box((x,-1,3.315),(.23,14,.099),iron)
     pivot("ServiceBays",(0,0,0))
     # Aisles link two loading bays, a paper store and the work floor.
     for side in [-1,1]:
@@ -327,8 +327,8 @@ if __name__ == "__main__":
         for y in [4.65,-.28,-4.62,-8.55]:
             for x in [6.28,9.27]:
                 box((side*x,y,.006),(.73,.055,.01),gold,0)
-        for y in ([-6.8,1.32,3.42] if side==1 else [3.42]):
-            x=side*10.78
+        for y in ([-6.82,1.32,3.42] if side==1 else [3.42]):
+            x=side*11.014
             for dx in [-.63,.63]:
                 for dy in [-.88,.88]:
                     box((x+dx,y+dy,1.07),(.082,.082,2.14),jade)
@@ -341,13 +341,13 @@ if __name__ == "__main__":
                         box((x+col,y+dy,z+.32),(.59,.74,.51),card if side==1 else paper)
                         box((x+col,y+dy,z+.32),(.07,.75,.52),paper if side==1 else wood)
         for j in range(3):
-            x=side*(7.03+j*.74)
-            rod((x,4.02,0),(x,4.02,.94),.324,[jade,red,steel][j])
+            x=side*(6.56+j*.74)
+            rod((x,.439,0),(x,.439,.94),.324,[jade,red,steel][j])
             for z in [.05,.5,.91]:
-                rod((x,4.02,z),(x,4.02,z+.045),.339,iron)
+                rod((x,.439,z),(x,.439,z+.045),.339,iron)
         if side>0:
             for z in [1.6,2.08]:
-                rod((11.66,5.48,z),(11.66,-9.9,z),.095,brass)
+                rod((11.66,5.48,z),(11.66,-7.82,z),.095,brass)
     box((4.44,4.61,.945),(1.94,1.83,1.89),iron)
     box((4.44,4.61,1.91),(1.94,1.83,.05),steel)
     pivot("Stair",(4.44,0,0))
@@ -407,9 +407,9 @@ if __name__ == "__main__":
                 box((x,y,z),(.079,.793,.562),paper)
                 box((x+.21,y-.398,z),(.204,.012,.142),paper)
     pipe([(.91,-.687,.36),(.91,-.687,1.37),(.91,.687,1.37),(.91,.687,.36)],.041,iron)
-    pivot("Maintenance",(0,0,0))
     # Workshop bench, tool drawers, pegboard, looped hoses and switchgear.
     for s in [-1,1]:
+        pivot("Maintenance" if s<0 else "BenchEast",(0,3.04,0))
         x=s*7.78
         for dx in [-1.16,1.16]:
             for dy in [-.38,.38]:
@@ -454,7 +454,7 @@ if __name__ == "__main__":
             xx=x-.956+j*.261
             rod((xx,1.25,1.026),(xx+.157,1.361,1.026),.026,red if j==1 else brass)
             rod((xx+.157,1.361,1.026),(xx+.301,1.46,1.026),.009,steel)
-        pivot("ServiceCartWest" if s<0 else "ServiceCartEast",(0,1.05 if s<0 else 0,0))
+        pivot("ServiceCartWest" if s<0 else "ServiceCartEast",(-.93 if s<0 else 1.07,1.13 if s<0 else 0,0))
         # Upright gas-free hydraulic service trolley with removable trays.
         for dx in [-.48,.48]:
             for dy in [-.28,.28]:
@@ -641,7 +641,7 @@ if __name__ == "__main__":
     for name,h,w,y,m in [("MinuteNeedle",.211,.01,-5.783,ink),("HourNeedle",.145,.013,-5.796,red)]:
         pivot(name,(8.68,y,2.3))
         rod((0,0,-.038),(0,0,h),w,m)
-    # Cutaway staff room. The delivery lane sits three risers above B1.
+    # Cutaway staff room and a flush service exit to the south.
     pivot("Dormitory",(0,0,0))
     sheet=surface("Washed cotton","99b8ac",0,.91,2)
     blanket=surface("Indigo blanket","354969",0,.89,2)
@@ -652,114 +652,164 @@ if __name__ == "__main__":
     tire=surface("Tread","1e2123",.02,.86)
     def soft(c,r,m):
         bmesh.ops.create_uvsphere(geom(m,0),u_segments=24,v_segments=12,radius=1,matrix=Matrix.Translation(c)@Matrix.Diagonal((*r,1)),calc_uvs=False)
-    for i in range(23):
-        box((-7.65,-3.346-i*.291,.038),(3.75,.284,.075),wood if i%4 else card,.005)
-    box((-7.68,-3.18,1.045),(3.86,.142,2.09),plaster,.009)
-    box((-7.68,-3.27,.526),(3.86,.064,1.051),leather)
-    for z in [.14,1.038,2.094]:
-        box((-7.68,-3.322,z),(3.89,.095,.074),wood)
-    # A permanently clear passage separates beds, with an opening on each side.
-    for x in [-9.53,-5.765]:
-        for y,d in [(-4.013,1.655),(-8.18,3.58)]:
-            box((x,y,.5),(.137,d,.988),plaster)
-            box((x,y,1.016),(.163,d,.081),wood)
-            for s in [-1,1]:
-                box((x,y+s*(d*.5-.069),.544),(.161,.14,1.088),jade)
-    for x in [-9.53,-5.765]:
-        for y in [-4.832,-6.382]:
-            box((x,y,1.14),(.16,.168,2.29),iron)
-            box((x,y,1.84),(.174,.173,.126),gold)
-    # Sliding door parks on the outside of the wall, never across the path.
-    box((-9.659,-4.032,1.121),(.086,1.43,2.16),jade)
-    for j in range(7):box((-9.714,-3.452-j*.19,1.123),(.037,.051,2.106),steel)
-    box((-9.526,-5.604,.105),(.192,1.426,.071),brass)
-    box((-9.54,-5.606,2.29),(.14,1.692,.128),jade)
-    box((-9.54,-5.606,2.207),(.142,.811,.071),lamp)
-    # Two individual tubular-frame beds with rolled quilts, piping and slats.
-    for j,cy in enumerate([-4.077,-7.29]):
-        cx=-7.994
-        for s in [-1,1]:
-            for d in [-1,1]:
-                xx=cx+s*1.09;yy=cy+d*.526
-                rod((xx,yy,.075),(xx,yy,.902 if s<0 else .626),.038,iron)
-                soft((xx,yy,.902 if s<0 else .626),(.045,.045,.046),brass)
-            rod((cx+s*1.09,cy-.526,.862 if s<0 else .594),(cx+s*1.09,cy+.526,.862 if s<0 else .594),.035,iron)
-            rod((cx-1.089,cy+s*.528,.367),(cx+1.089,cy+s*.528,.367),.032,steel)
-        for t in range(9):
-            box((cx-.98+.245*t,cy,.337),(.15,1.052,.061),wood)
-        box((cx,cy,.475),(2.106,1.04,.226),sheet if j==0 else linen,.071)
-        soft((cx-.758,cy,.654),(.261,.442,.112),paper)
-        box((cx+.526,cy,.601),(.921,1.107,.084),blanket if j==0 else jade,.032)
-        for n in range(5):
-            box((cx+.206+.086*n,cy,.646),(.019,1.095,.009),brass if n==2 else linen,.002)
-        for d in [-1,1]:
-            box((cx+.526,cy+d*.534,.506),(.926,.039,.219),blanket if j==0 else jade,.012)
-        for n in range(3):
-            rod((cx-1.092,cy-.287+.29*n,.358),(cx-1.092,cy-.287+.29*n,.857),.017,iron)
-        for s in [-1,1]:
-            soft((-6.427+s*.101,cy,.094),(.077,.169,.025),ink)
-            pipe([(-6.427+s*.101-.058,cy,.107),(-6.427+s*.101,cy+.067,.158),(-6.427+s*.101+.058,cy,.107)],.015,red if j else jade)
-    # Window louvers, bedside lamp and bag hooks.
-    box((-8.21,-3.356,1.536),(1.714,.089,.822),iron)
-    for j in range(5):box((-8.21,-3.426,1.251+.145*j),(1.587,.091,.109),blue,.009,(-.23,0,0))
-    box((-8.21,-3.495,1.971),(1.1,.145,.065),lamp)
-    for j in range(2):
-        xx=-6.68+.32*j
-        box((xx,-3.383,1.529),(.268,.04,.421),wood)
-        box((xx,-3.411,1.529),(.229,.021,.371),paper)
-        box((xx,-3.43,1.576),(.186,.009,.177),jade if j else red)
-    for j in range(3):
-        xx=-7.56+j*.565
-        box((xx,-8.923,.813),(.538,.577,1.485),iron)
-        box((xx,-9.224,.823),(.492,.052,1.382),leather if j!=1 else jade)
-        for r in range(5):box((xx,-9.259,1.228+.047*r),(.323,.027,.019),steel)
-        box((xx+.144,-9.289,.773),(.032,.081,.18),brass)
-    box((-8.719,-8.976,.311),(.811,.56,.402),blanket,.095)
-    pipe([(-8.92,-8.981,.472),(-8.89,-8.981,.615),(-8.61,-8.981,.614),(-8.57,-8.981,.46)],.028,ink)
+    # Four bunks in two banks. Continuous aisle to the south, factory access east.
+    porcelain=surface("Glazed ceramic","d8e1d8",.04,.24)
+    ochre=surface("Saffron cotton","b2733c",0,.93,2)
+    moss=surface("Olive blanket","55674c",0,.91,2)
+    for j in range(19):
+        box((-8.83,-2.924-j*.26,.04),(6.07,.256,.078),wood,.003)
+    for x in [-11.91,11.91]:
+        box((x,.95,.48),(.15,13.9,.96),plaster)
+        box((x,.95,.99),(.18,13.9,.07),jade)
+    box((-8.83,-2.77,1.02),(6.16,.14,2.04),plaster)
+    box((-8.83,-2.86,.61),(6.16,.05,1.18),jade)
+    for h in [.18,1.19,2.04]:box((-8.83,-2.91,h),(6.16,.08,.05),wood)
+    for x in [-10.63,-7.03]:
+        box((x,-2.93,1.58),(1.48,.08,.65),iron)
+        for j in range(5):box((x,-2.99,1.35+j*.106),(1.4,.09,.087),steel,.007,(-.36,0,0))
+        box((x,-3.08,1.947),(1.03,.12,.055),lamp)
+    for y in [-3.58,-6.87]:
+        box((-5.76,y,.492),(.12,1.69,.984),plaster)
+        box((-5.76,y,1.006),(.155,1.69,.06),wood)
+    for j in range(4):
+        s=-1 if j%2==0 else 1
+        x=-8.83+s*1.715
+        y=-3.69 if j<2 else -6.63
+        approach=-1 if j<2 else 1
+        pivot("Bunk"+str(j+1),(x,y,0))
+        for u in [-1,1]:
+            for v in [-1,1]:
+                rod((u*1.007,v*.466,.08),(u*1.007,v*.466,1.922),.031,iron)
+                soft((u*1.007,v*.466,1.918),(.034,.034,.039),brass)
+            for h in [.51,1.56,1.716,1.873]:
+                rod((u*1.008,-.46,h),(u*1.008,.46,h),.021,steel)
+        for tier,h in enumerate([.343,1.383]):
+            m=[blanket,ochre,jade,moss][(j+tier)%4]
+            for r in range(10):box((-.9+r*.2,0,h),(.157,.89,.034),wood,.004)
+            for v in [-1,1]:
+                box((0,v*.464,h),(2.01,.049,.08),iron)
+                if tier:
+                    for z in [1.73,1.86]:
+                        rod((s*.99,v*.466,z),(-s*.53,v*.466,z),.02,iron)
+                    rod((-s*.53,v*.466,h),(-s*.53,v*.466,1.86),.022,iron)
+            box((0,0,h+.095),(1.975,.89,.159),linen if tier else sheet,.047)
+            soft((s*.708,.026*cos(j),h+.231),(.244,.376,.103),paper if j!=2 else sheet)
+            box((-s*.448,0,h+.221),(.922,.899,.104),m,.037,(0,0,.023*sin(j)))
+            for a in range(6):
+                box((-s*(.114+.043*a),0,h+.275),(.014,.863,.005),linen if a%3 else brass,0)
+            for a in range(12):
+                box((-s*(.071+.068*a),approach*.453,h+.14+.019*cos(2*a)),(.073,.043,.223+.034*sin(a)),m,.014)
+        for u in [.576,.941]:
+            rod((-s*u,approach*.49,.08),(-s*u,approach*.49,1.855),.022,steel)
+        for r in range(6):
+            h=.26+r*.264
+            rod((-s*.576,approach*.49,h),(-s*.941,approach*.49,h),.022,brass)
+        box((s*.34,0,.194),(.765,.8,.208),leather,.034)
+        box((s*.34,approach*.406,.21),(.21,.055,.046),steel)
+        for u in [-1,1]:
+            xx=s*.18+u*.094; yy=approach*.703
+            soft((xx,yy,.107),(.076,.151,.023),ink)
+            pipe([(xx-.058,yy,.118),(xx,yy+.051,.156),(xx+.058,yy,.118)],.014,red if j%2 else jade)
+        # Individually vented lockers against the outer ends.
+        xx=s*1.246
+        box((xx,0,.89),(.371,.841,1.62),iron)
+        for q in range(2):
+            z=.505+q*.777
+            box((xx,approach*.433,z),(.328,.031,.74),jade if q else leather)
+            for a in range(3):box((xx,approach*.457,z+.182+a*.039),(.231,.029,.015),steel)
+            box((xx+.096,approach*.467,z),(.034,.061,.117),brass)
+        box((s*1.235,0,1.838),(.334,.68,.266),m,.074)
+        box((s*1.235,0,1.986),(.053,.236,.061),ink,.016)
+    pivot("DormDetails",(0,0,0))
+    for i in range(3):
+        xx=-9.24+i*.408
+        box((xx,-2.944,1.48),(.369,.052,.587),wood)
+        box((xx,-2.983,1.48),(.327,.036,.54),paper)
+        box((xx,-3.01,1.566),(.306,.023,.318),[red,blue,moss][i])
+        for row in range(3):box((xx,-3.011,1.256+row*.041),(.256,.02,.011),ink)
+    # Sliding shutter, recessed threshold, clear opening of 1.36 m.
+    for x in [-10.71,-6.95]:
+        box((x,-7.741,.397),(2.38,.145,.795),plaster)
+        box((x,-7.741,.798),(2.39,.184,.07),jade)
+    for x in [-9.51,-8.15]:
+        box((x,-7.732,1.121),(.117,.166,2.244),iron)
+        box((x,-7.732,2.246),(.148,.201,.063),lamp)
+    box((-10.256,-7.88,1.072),(1.314,.081,2.142),jade)
+    for j in range(7):box((-10.82+j*.187,-7.93,1.061),(.043,.047,2.061),steel)
+    box((-8.83,-7.77,.088),(1.329,.27,.041),brass)
+    # Separate tiled WC with east entrance behind a privacy return.
+    pivot("Washroom",(0,0,0))
+    for i in range(8):
+        for j in range(11):
+            box((-11.689+i*.294,.43-j*.297,.038),(.288,.291,.074),sheet if (i+j)%2 else porcelain,.003)
+    box((-10.67,.663,1.087),(2.463,.15,2.174),jade)
+    for i in range(8):
+        for j in range(6):
+            box((-11.701+i*.297,.573,.19+.292*j),(.289,.044,.283),porcelain if j!=4 else blue,.003)
+    for x,y,d in [(-9.483,-.071,1.47),(-9.483,-2.286,.94),(-10.378,-.932,1.74)]:
+        box((x,y,.827),(.088,d,1.647),jade)
+        box((x,y,1.66),(.115,d,.058),steel)
+    box((-9.54,-2.278,.966),(.041,.901,1.922),wood)
+    box((-11.151,.356,.628),(.572,.271,.866),porcelain,.069)
+    box((-11.151,.352,1.069),(.598,.299,.058),paper,.017)
+    rod((-11.153,.362,1.099),(-11.153,.362,1.129),.038,steel)
+    soft((-11.153,-.134,.291),(.252,.394,.26),porcelain)
+    soft((-11.153,-.161,.487),(.279,.416,.067),paper)
+    soft((-11.153,-.161,.527),(.194,.313,.04),ink)
+    soft((-11.153,-.161,.539),(.172,.293,.034),blue)
+    pipe([(-11.647,.512,.56),(-11.647,.161,.179),(-11.722,-.276,.23),(-11.722,-.261,.834)],.017,steel)
+    rod((-11.724,-.263,.831),(-11.645,-.308,.987),.029,steel)
+    box((-10.013,.451,1.474),(.635,.074,.844),iron)
+    box((-10.013,.396,1.474),(.573,.051,.783),window)
+    box((-10.013,.264,.819),(.691,.507,.211),porcelain,.066)
+    soft((-10.013,.228,.917),(.247,.149,.026),steel)
+    pipe([(-10.012,.44,.903),(-10.012,.44,1.131),(-10.012,.247,1.131),(-10.012,.247,1.061)],.024,steel)
+    rod((-10.01,.272,.081),(-10.01,.272,.746),.071,steel)
+    rod((-9.762,.335,.918),(-9.762,.335,1.082),.054,ochre)
+    box((-10.7,.403,2.08),(1.55,.168,.075),lamp)
+    box((-11.364,-2.193,.083),(.292,.297,.02),iron)
+    for i in range(6):box((-11.48+.046*i,-2.193,.102),(.022,.279,.022),steel)
+    rod((-11.503,-1.414,.083),(-11.503,-1.414,.419),.178,blue)
+    rod((-11.503,-1.414,.42),(-11.503,-1.414,.431),.149,ink)
     # Standard service envelopes match the width and depth of the largest current press.
     pivot("Expansion",(0,0,0))
     for k in range(3):
         x=-3.52+3.79*k
         for s in [-1,1]:
-            box((x+1.643*s,-7.62,.012),(.046,3.23,.018),gold,0)
+            box((x+1.643*s,-6.35,.012),(.046,3.23,.018),gold,0)
             for d in [-1,1]:
-                box((x+d*1.313,-7.62+s*1.588,.012),(.694,.06,.018),gold,0)
+                box((x+d*1.313,-6.35+s*1.588,.012),(.694,.06,.018),gold,0)
             for t in range(6):
-                box((x-.758+.302*t,-7.62+s*1.588,.013),(.165,.036,.016),brass,0)
+                box((x-.758+.302*t,-6.35+s*1.588,.013),(.165,.036,.016),brass,0)
         # Flush, capped utility connections at back edge
-        box((x,-8.941,.017),(.786,.247,.028),iron,.004)
+        box((x,-7.671,.017),(.786,.247,.028),iron,.004)
         for t in range(3):
-            rod((x-.212+t*.212,-8.941,.031),(x-.212+t*.212,-8.941,.044),.072,brass if t==1 else steel,12)
+            rod((x-.212+t*.212,-7.671,.031),(x-.212+t*.212,-7.671,.044),.072,brass if t==1 else steel,12)
     pivot("LoadingLane",(0,0,0))
-    box((-15.531,-6.544,.145),(10.05,11.08,.608),cement,.009)
-    for j in range(3):
-        h=.135*(j+1)
-        box((-9.783-j*.272,-5.608,h/2),(.272,1.542,h),floor,.004)
-        box((-9.676-j*.272,-5.608,h+.009),(.031,1.547,.012),gold,0)
-    for y,d in [(-3.015,3.58),(-9.24,5.602)]:
-        box((-9.976,y,.226),(.91,d,.45),floor,.009)
-    for j in range(15):
-        y=-1.41-j*.737
-        box((-10.731,y,.468),(.52,.721,.033),floor,.009)
-        box((-10.995,y,.469),(.127,.717,.041),paper if j%2 else red,.007)
-        if j%2:box((-14.782,y,.46),(.061,.723,.011),paper,0)
-    box((-15.022,-1.298,2.12),(11.089,.263,3.388),plaster)
-    for j in range(3):
-        x=-11.621-j*3.318
-        box((x,-1.496,1.991),(3.127,.169,3.122),iron)
-        for r in range(17):box((x,-1.607,.571+.154*r),(2.971,.112,.143),jade if j!=1 else steel,.012)
-        box((x,-1.892,3.546),(3.191,.879,.141),red if j==1 else leather)
-        box((x,-1.836,3.367),(1.856,.223,.043),lamp)
-        for a in [-1,1]:
-            rod((x+1.58*a,-1.74,.46),(x+1.58*a,-1.74,3.483),.063,iron)
-    for j in range(4):
-        x=-17.528+.467*j
-        rod((x,-3.03,.45),(x,-3.03,1.21),.232,red if j==2 else jade)
-        rod((x,-3.03,1.17),(x,-3.03,1.246),.244,ink)
-    box((-16.36,-7.218,.477),(.643,1.26,.043),iron)
-    for i in range(13):box((-16.36,-7.779+i*.094,.505),(.606,.041,.028),steel)
-    # Hand-built short wheelbase van, nose points toward the end of the lane.
-    pivot("SoiVan",(-12.227,-5.81,.452))
+    box((0,-12.98,-.12),(36.2,10.17,.224),cement,.004)
+    for i in range(44):
+        x=-17.2+i*.8
+        box((x,-8.328,.031),(.789,.728,.082),floor,.005)
+        box((x,-8.771,.029),(.793,.153,.084),red if i%2 else paper,.004)
+        if i%3:box((x,-12.38,.001),(.792,.065,.01),linen,0)
+        if i%7==0:
+            box((x,-9.161,.009),(.684,.436,.021),iron,.005)
+            for t in range(10):box((x-.295+t*.065,-9.161,.024),(.033,.397,.016),steel)
+    for x in [-3.51,3.63,10.45,-14.492]:
+        box((x,-7.894,.382),(7.08,.138,.788),plaster)
+        box((x,-7.921,.783),(7.1,.143,.061),jade)
+    for x in [-11.458,-4.517,1.72]:
+        for t in [-1,0,1]:
+            rod((x+t*.467,-8.292,.075),(x+t*.467,-8.292,.666),.19,jade if t else red)
+            rod((x+t*.467,-8.292,.66),(x+t*.467,-8.292,.699),.2,iron)
+        for dx in [-.67,.67]:
+            rod((x+dx,-8.746,.066),(x+dx,-8.746,.722),.056,gold)
+            rod((x+dx,-8.746,.456),(x+dx,-8.746,.58),.061,ink)
+    for x in [-13.12,-3.19]:
+        for i in range(5):
+            box((x+i*.147,-11.429,.009),(.067,1.08,.017),ochre,0,(0,0,-.26))
+    pivot("SoiVan",(-8.274,-10.174,.003))
+    parts["SoiVan"][0].rotation_euler.z=pi/2
     box((0,0,.578),(1.876,4.256,.684),bluecoat,.147)
     box((0,.417,1.193),(1.829,3.266,1.132),bluecoat,.156)
     box((0,-1.583,.881),(1.812,1.067,.308),bluecoat,.102)
