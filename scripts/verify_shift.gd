@@ -108,12 +108,17 @@ func run() -> void:
 	game.handle("worker")
 	game.handle("follow")
 	game.handle("close")
-	for n in 120:
+	# The 5.71 m return route needs 43 fixed steps. Check arrival, with a bounded timeout.
+	for n in 180:
 		await get_tree().process_frame
 		game.cam.azimuth += 0.028
 		game._process(1.0/30.0)
-		if n in [10,50,95,119]:
+		if n in [10,50,95]:
 			await photo("turn-%03d"%n)
+		if game.sim.s.state=="rest":
+			print("SHIFT rest after ",n+1," frames")
+			await photo("turn-rest")
+			break
 	check(game.sim.s.state=="rest" and game.cam.follow==game.town.actor,"rest and orbit")
 	game.handle("up")
 	await photo("return-bar")

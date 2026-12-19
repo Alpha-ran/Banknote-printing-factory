@@ -1,6 +1,10 @@
 # 地下印钞工厂 · Soi 17
 
-0.2.0-dev 是待运行验证的 Godot 源码快照。首次交付目标为 Apple 芯片 Mac。按 V1.2 设计文档开发，固定酒吧开局。设计文档原件单独存放在私人项目页，未打进游戏。
+0.2.0-dev 面向 Apple 芯片 Mac 的 25% 试玩验收。按 V1.2 设计文档开发，固定酒吧开局。设计文档原件单独存放在私人项目页，未打进游戏。
+
+## 下载试玩
+
+在本次提交对应的 Actions 页面确认 build 和 apple-silicon 均为绿色，下载 Soi17-0.2.0-Mac 开头的产物。解压外层归档，内含 Soi17-macOS.zip、SHA256SUMS.txt 和验证日志。再解压内层 ZIP，打开《地下印钞工厂》。这是临时签名的内部测试版，未进行 Apple 公证。macOS 可能阻止启动。不要关闭系统安全功能。若启动被拦截，请记录提示和系统版本。
 
 ## 第一班怎么玩
 
@@ -10,7 +14,7 @@
 
 ## 云端工作流
 
-.github/workflows/soi17.yml 在 codex/soi17-mvp 及其带连字符后缀的分支推送时运行。先用 Linux 云端环境和 Godot 4.4.1 运行规则与交互测试，采集两档分辨率的截图，导出候选包并独立启动其中的 PCK。再在 macOS 云端检查 arm64、签名和应用无界面启动。只有最终的 Soi17-0.2.0-Mac 产物是交给玩家的候选版本。Soi17-evidence 存放日志与画面，人工验收需复核截图、跟随、点击、帧率等。
+.github/workflows/soi17.yml 在 codex/soi17-mvp 及其带连字符后缀的分支推送时运行。先用 Linux 云端环境和 Godot 4.4.1 运行规则与交互测试，采集两档分辨率的截图，导出候选包并独立启动其中的 PCK。再在 macOS 云端检查 arm64、签名、图形界面交互、跨日结算以及重新打包后的独立启动。只有最终的 Soi17-0.2.0-Mac 产物是交给玩家的候选版本。Soi17-evidence 存放日志与画面，人工验收需复核截图、跟随、点击、帧率等。
 
 正式 Developer ID 签名及 Apple 公证尚未配置。工作流不使用个人证书、不发布 Release。未运行或任何失败都要单独记录。
 
@@ -22,7 +26,7 @@
 2. 在图形环境执行 godot --path . -- --m1。只看三层往返、巡视、跟随和手动日夜。
 3. 执行 godot --path . 进入经营试验。默认从下午四点和 ฿3000 开始。1× 下每两秒走一分钟。切层、开卡和打开账本不会暂停，无离线收益。
 4. 用 godot --path . --resolution 1280x720 --script res://tests/capture.gd 采集画面，改成 1920x1080 再采集一次。核查 build/evidence 下图片实际尺寸及内容。需另录跟随与切层视频。
-5. 在装好与引擎匹配的导出模板、Bash 和 Python 3.9+ 的云端执行 bash tools/package_macos.sh --graphics。目标为 build/Soi17-macOS.zip，检查脚本会读取 ZIP、Info.plist、可执行文件的 arm64 架构和游戏数据包，检查 ZIP 执行位，再在隔离目录用云端 Godot 加载导出的 PCK，输出 SHA-256。请核对 build/pack-check.log 以及本次打包成功消息，只交付该次校验通过的包。打包预设仍待验证。静态检查不能证明能在 Mac 上启动。没有配置 Developer ID 证书或公证凭据，应在受控 Mac 上检查实际签名与启动情况。
+5. 在装好与引擎匹配的导出模板、Bash 和 Python 3.9+ 的云端执行 bash tools/package_macos.sh --graphics。目标为 build/Soi17-macOS.zip，检查脚本会读取 ZIP、Info.plist、可执行文件的 arm64 架构和游戏数据包，检查 ZIP 执行位，再在隔离目录用云端 Godot 加载导出的 PCK，输出 SHA-256。请核对 build/pack-check.log 以及本次打包成功消息，只交付该次校验通过的包。这是导出候选包，后续须完成 apple-silicon 作业。
 
 ## 首班操作
 

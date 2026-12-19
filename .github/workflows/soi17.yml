@@ -23,7 +23,9 @@ jobs:
       - name: Set up display, font and OpenGL
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+      - name: Bundle Noto fonts and license notices
+        run: /usr/bin/python3 tools/prepare_fonts.py
       - name: Get matching editor and macOS template
         shell: bash
         run: |

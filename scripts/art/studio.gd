@@ -10,11 +10,24 @@ const BRASS := "d49850"
 const WOOD := "865045"
 const LIGHT := "ffbc66"
 var finishes := {}
-var font := SystemFont.new()
+var font: Font
 
 func _init() -> void:
-	font.font_names = PackedStringArray(["PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", "Arial"])
-	font.font_weight = 650
+	if ResourceLoader.exists("res://fonts/Chinese.otf"):
+		var bundled := load("res://fonts/Chinese.otf") as FontFile
+		bundled.allow_system_fallback = false
+		var extras: Array[Font] = []
+		for path in ["res://fonts/Thai.ttf","res://fonts/Symbols.ttf"]:
+			var extra := load(path) as FontFile
+			extra.allow_system_fallback = false
+			extras.append(extra)
+		bundled.fallbacks = extras
+		font = bundled
+		return
+	var local := SystemFont.new()
+	local.font_names = PackedStringArray(["PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", "Arial"])
+	local.font_weight = 650
+	font = local
 
 func group(parent: Node, at: Vector3, id := "") -> Node3D:
 	var n := Node3D.new()
