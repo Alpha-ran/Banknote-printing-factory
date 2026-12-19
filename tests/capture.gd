@@ -42,19 +42,17 @@ func capture() -> void:
 	game.lighting = 1
 	await shot("04-cellar-night")
 	game.choose("worker",false)
-	game.cam.point_at(game.town.actor)
-	game.cam.radius = 2.35
-	game.cam.elevation = 0.21
-	game.cam.place(1.0)
+	game.cam.point_at(game.town.actor,true)
+	game.cam.zoom(-3)
 	await shot("05-worker")
 	game.cam.reset_view()
 	await shot("06-worker-card")
 	game.choose("m0",false)
 	await shot("07-machine-card")
 	game.close()
-	game.cam.azimuth = PI
-	game.cam.place(1.0)
-	await shot("08-rear")
+	game.cam.zoom(-1)
+	game.cam.point_at(game.town.actor,true)
+	await shot("08-follow")
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)

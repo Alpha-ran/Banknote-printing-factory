@@ -75,6 +75,7 @@ func run() -> void:
 	await press_button("跟随")
 	check(game.cam.follow==game.town.actor,"follow")
 	game.handle("close")
+	game.cam.zoom(-2)
 	for f in 90:
 		if native:
 			game._process(1.0/30.0)
@@ -91,6 +92,7 @@ func run() -> void:
 			check(false,"walk frames")
 			break
 	check(game.sim.s.state=="work","arrival")
+	game.cam.zoom(2)
 	game._process(37.0)
 	check(game.sim.s.cash==3240 and game.sim.s.paid==[1,0],"jade paid")
 	await press_button("存档")
@@ -121,7 +123,8 @@ func run() -> void:
 	for n in 180:
 		if not native or n%30==0:
 			await get_tree().process_frame
-		game.cam.azimuth += 0.028
+		if n==0:
+			game.cam.zoom(-3)
 		game._process(1.0/30.0)
 		if n in [10,50,95]:
 			await photo("turn-%03d"%n)
@@ -129,7 +132,8 @@ func run() -> void:
 			print("SHIFT rest after ",n+1," frames")
 			await photo("turn-rest")
 			break
-	check(game.sim.s.state=="rest" and game.cam.follow==game.town.actor,"rest and orbit")
+	check(game.sim.s.state=="rest" and game.cam.follow==game.town.actor,"rest and fixed follow")
+	game.handle("reset")
 	game.handle("up")
 	await photo("return-bar")
 	game.handle("exit")

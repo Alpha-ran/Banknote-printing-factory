@@ -76,5 +76,5 @@ func pose(at: Vector3, motion: Vector3, state: String, dt: float, speed: int) ->
 		limbs[1].rotation.x = -1.0 + sin(timer*6.0)*0.21
 		limbs[3].rotation.x = -1.15 - sin(timer*6.0)*0.2
 	head.rotation.y = sin(timer*1.8)*0.56 if tea else 0.0
-	head.rotation.x = maxf(0.0,sin(timer*0.96))*0.3 if tea else 0.08
+	head.rotation.x = -0.36 + maxf(0.0,sin(timer*0.96))*0.32 if tea else -0.14
 	brow.position.y = 0.244 + pow(maxf(0.0,sin(timer*2.3)),6.0)*0.034

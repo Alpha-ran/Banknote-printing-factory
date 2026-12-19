@@ -65,12 +65,9 @@ func run() -> void:
 	var ids: Array = [game.town.machines[0].get_instance_id(),game.town.machines[1].get_instance_id()]
 	check(game.level==0 and game.town.levels.size()==3,"M1-01 initial street")
 	for cycle in 5:
-		if cycle == 1:
-			game.cam.azimuth = PI
-			game.cam.place(1.0)
-			await wait_frames(3)
-			check(game.town.shop_pick.collision_layer==0,"M1-04 hidden facade")
-		await world_click("enter",2.38)
+		check(game.cam.projection==Camera3D.PROJECTION_ORTHOGONAL and game.cam.step_index==0,"parallel map")
+		check(game.town.shop_pick.collision_layer==1,"M1-04 stable facade")
+		await world_click("enter",1.20)
 		check(game.level==1,"M1-03 street to bar")
 		if game.level!=1:
 			break
@@ -86,10 +83,10 @@ func run() -> void:
 			await world_click(key,1.22)
 			check(game.hud.view==key,"M1-05 picked "+key)
 			var card: Rect2 = game.hud.report.get_global_rect()
-			var dist: float = game.cam.radius
+			var dist: float = game.cam.size
 			await mouse(card.get_center(),MOUSE_BUTTON_WHEEL_UP)
 			await mouse(card.get_center(),MOUSE_BUTTON_LEFT)
-			check(game.hud.view==key and game.cam.radius==dist,"M1-07 card consumes pointer")
+			check(game.hud.view==key and game.cam.size==dist,"M1-07 card consumes pointer")
 			await escape()
 			check(game.hud.view=="","M1-07 ESC closes card")
 		await world_click("worker",0.91,true)
@@ -99,9 +96,22 @@ func run() -> void:
 		check(game.cam.follow==game.town.actor and game.hud.view=="","M1-07 ESC leaves follow active")
 		await escape()
 		check(game.cam.follow==null,"M1-06 ESC stops follow")
-		game.cam.zoom(-100.0)
-		game.cam.mouse_drag(Vector2(450,950),true)
-		check(game.cam.elevation<=1.34 and game.cam.radius==2.0,"M1-02 orbit limits")
+		var left: Vector2 = game.cam.unproject_position(Vector3(-2,0,-1))
+		var right: Vector2 = game.cam.unproject_position(Vector3(2,0,-1))
+		var front: Vector2 = game.cam.unproject_position(Vector3(2,0,2))
+		var front_left: Vector2 = game.cam.unproject_position(Vector3(-2,0,2))
+		check(is_equal_approx(right.x,front.x) and is_equal_approx(left.y,right.y) and front.y>right.y,"map axes")
+		check(is_equal_approx(right.distance_to(left),front.distance_to(front_left)),"constant scale")
+		var pose: Basis = game.cam.transform.basis
+		game.cam.zoom(-100)
+		game.cam.point_at(game.town.actor,true)
+		var snapshot: Dictionary = game.cam.capture()
+		check(game.cam.step_index==3 and absf(game.cam.center.x)<=1.34 and absf(game.cam.center.y)<=2.64,"edge clamps")
+		game.cam.zoom(100)
+		game.cam.restore(snapshot,game.town.actor)
+		check(game.cam.step_index==3 and game.cam.follow==game.town.actor and game.cam.transform.basis.is_equal_approx(pose),"restore follow")
+		game.cam.restore({"yaw":2.7,"pitch":0.25,"r":3.0,"x":0.1,"y":0.4,"z":1.2},game.town.actor)
+		check(game.cam.step_index==0 and game.cam.transform.basis.is_equal_approx(pose),"legacy fixed map")
 		game.handle("reset")
 		game.handle("cut")
 		game.handle("light")

@@ -8,7 +8,10 @@ const BLUSH := Color("ff9a73")
 var ui := Control.new()
 var stats: Label
 var place: Label
-var route := HBoxContainer.new()
+var route := VBoxContainer.new()
+var nav: PanelContainer
+var head: PanelContainer
+var scale_label: Label
 var tip: Label
 var report: PanelContainer
 var card_title: Label
@@ -25,7 +28,6 @@ var mode_key := ""
 var panel_on_left := false
 var panel_pos_set := false
 var badge: Label
-var preferences: Button
 var speed_buttons: Array[Button] = []
 var split: Button
 var light: Button
@@ -109,7 +111,7 @@ func build(font: Font) -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.theme = Theme.new()
 	ui.theme.default_font = font
-	var head := panel(Vector2(18,16))
+	head = panel(Vector2(14,9))
 	var line := row(head)
 	place = caption(line,"",20,TEAL)
 	stats = caption(line,"",17)
@@ -118,11 +120,14 @@ func build(font: Font) -> void:
 	business.append(button(line,"读档","load",INK))
 	light = button(line,"日夜 · 自动","light",GOLD)
 	split = button(line,"剖切","cut",GOLD)
-	preferences = button(line,"灵敏度 1.0","gain",CREAM)
-	var nav := panel(Vector2(18,82),INK)
+	button(line,"−","wider",CREAM)
+	scale_label = caption(line,"100%",15,INK)
+	button(line,"＋","closer",CREAM)
+	nav = panel(Vector2(14,84),INK)
 	nav.add_child(route)
 	route.add_theme_constant_override("separation",8)
-	tip = caption(route,"固定开局  /  巷尾十七号",15,CREAM)
+	tip = caption(route,"巷尾十七号",16,CREAM)
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	buttons.enter = button(route,"进酒吧 →","enter",GOLD)
 	buttons.exit = button(route,"← 回街道","exit",CREAM)
 	buttons.down = button(route,"下楼去工厂 ↓","down",GOLD)
@@ -137,10 +142,11 @@ func build(font: Font) -> void:
 	var info := column(bottom)
 	objective = caption(info,"",15,INK)
 	status = caption(info,"",17,TEAL)
-	caption(info,"WASD 平移   右拖旋转   中拖平移   滚轮缩放   双击跟随   F 聚焦   空格复位   Esc 返回",14,INK)
+	var help := caption(route,"滚轮  缩放\n双击  跟随\nF  聚焦    Esc  返回",13,CREAM)
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for rate in [1,2,4]:
 		speed_buttons.append(button(bottom,str(rate)+"×","rate"+str(rate),INK))
-	button(bottom,"重置镜头","reset",GOLD)
+	button(bottom,"全景","reset",GOLD)
 	event_box = panel(Vector2.ZERO,BLUSH)
 	var event_col := column(event_box)
 	offer = caption(event_col,"",17)
@@ -193,24 +199,25 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 	var s: Dictionary = sim.s
 	var screen := ui.size
 	var deck: PanelContainer = ui.get_node("Controls")
-	deck.position = Vector2(18.0,screen.y-deck.size.y-16.0)
+	head.position.x = floorf((screen.x-head.size.x)*0.5)
+	deck.position = Vector2(floorf((screen.x-deck.size.x)*0.5),screen.y-deck.size.y-8.0)
 	place.text = ["曼谷街头","酒吧  1F","工厂  B1"][level]
 	stats.text = "   ฿%d   ·   %s   ·   %d×  " % [s.cash,sim.time_text(),s.speed]
 	light.text = ["日夜 · 自动","预设 · 白天","预设 · 霓虹"][lighting+1]
 	split.visible = level != 0
 	split.text = "剖切视图" if cut else "内部视图"
-	preferences.text = "灵敏度 %.1f" % cam.pan_gain
+	scale_label.text = ["100%","120%","150%","200%"][cam.step_index]
 	for key in buttons:
 		buttons[key].visible = key in [["enter"],["exit","down"],["worker","m0","m1","up"]][level]
 	for i in 3:
 		var rate: int = [1,2,4][i]
 		speed_buttons[i].text = ("● " if rate == s.speed else "")+str(rate)+"×"
-	status.text = ["点击粉色招牌下的入口，或按左上方的进酒吧按钮。","穿过吧台，点击右侧楼梯前往地下工厂。","选一台机器，安排阿猜值守。"][level]
+	status.text = ["点击粉色招牌下的入口，或按左侧的进酒吧按钮。","穿过吧台，点击右侧楼梯前往地下工厂。","选一台机器，安排阿猜值守。"][level]
 	if level == 2 or not s.tour:
 		status.text = "%s    /    青轮 %s %d%%    ·    红匣 %s %d%%    ·    已交付 %d 批" % [sim.task_text(),sim.status(0),percent(sim,0),sim.status(1),percent(sim,1),s.paid[0]+s.paid[1]]
 	objective.visible = not preview
 	if not preview:
-		order_button.text = sim.order_text()
+		order_button.text = sim.order_text().replace(" · ","\n")
 		route.get_parent().reset_size()
 		var total: int = s.paid[0]+s.paid[1]
 		if not s.order.is_empty() and s.order.status=="active":
@@ -232,7 +239,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 		status.text = "跟随中  ·  "+status.text
 	duration -= dt
 	notice.visible = duration > 0
-	notice.position = Vector2(20,deck.position.y-54)
+	notice.position = Vector2(16,deck.position.y-49)
 	event_box.visible = not s.pending.is_empty()
 	if event_box.visible:
 		shown_offer = s.pending.id
@@ -247,8 +254,8 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 	if not panel_pos_set or absf(target_x - screen.x*0.5) > screen.x*0.12:
 		panel_on_left = target_x > screen.x*0.5
 		panel_pos_set = true
-	var x := 18.0 if panel_on_left else screen.x-report.size.x-18.0
-	report.position = Vector2(x,210.0 if event_box.visible and x>40 else 158.0)
+	var x := nav.position.x+nav.size.x+8.0 if panel_on_left else screen.x-report.size.x-15.0
+	report.position = Vector2(x,210.0 if event_box.visible and not panel_on_left else 144.0)
 
 func percent(sim, id: int) -> int:
 	return int(100.0*sim.s.progress[id]/sim.cfg.machines[id].ticks)

@@ -1,16 +1,16 @@
-# 0.2.0-dev · 试玩验收
+# 0.2.1-dev · 试玩验收
 
 在 [云端构建记录](https://github.com/Alpha-ran/Banknote-printing-factory/actions/workflows/soi17.yml) 中按提交查找结果。每个运行独立判定。只有 build 和 apple-silicon 都成功的运行才交付。源代码的版本号保持不变，以提交、运行编号和游戏 ZIP 的 SHA-256 区分包。
 
 ## M1 · 探索
 
-- M1-01 至 07 由 tests/route.gd 在 Godot 4.4.1 下驱动鼠标、键盘和物理拾取。动作覆盖五轮切层、选择、跟随与解除、镜头极限和卡片拦截。核对 route.log 末尾 Route failures 0。
+- M1-01 至 07 由 tests/route.gd 在 Godot 4.4.1 下驱动鼠标、键盘和物理拾取。动作覆盖五轮切层、选择、跟随与解除、平行投影、倍率、边界、旧档重置和卡片拦截。核对 route.log 末尾 Route failures 0。
 - 08a 检查 01-street 和 02-bar。初测发现街道门口浮字被遮阳棚遮挡，已下移到门前。
 - 08b 检查 05-worker 和 Linux 的 walk 连续帧。角色为分件模型，眉眼与摆臂使用程序动画。
-- 08c 对照 03-cellar-day 和 08-rear。青轮有横向轮盘，红匣为窄立柜。已让背墙管道和招牌跟随剖切隐藏。
+- 08c 对照 03-cellar-day 和 08-follow。地砖横平竖直，青轮为宽式设备，红匣为窄立柜。两种倍率之间不改变相机方向。
 - 08d 对照 03-cellar-day 与 04-cellar-night。两张图使用同一机位和角色位置，照明单独切换。
 - 08e 对照 1280×720 与 1920×1080 下的 06-worker-card 和 07-machine-card，检查选中目标与卡片布局。
-- 08f 复看 Linux 的 walk、turn、return 图像，检查跟随到岗、向休息区转身和返回街道。连续帧和关键帧没有覆盖全部自由视角。
+- 08f 复看 Linux 的 walk、turn、return 图像，检查跟随到岗、向休息区移动和返回街道。连续帧和关键帧没有覆盖全部自由视角。
 
 ## M2 · 经营
 
@@ -23,7 +23,7 @@
 
 - 云端 Linux 运行日志与 16 张画面见 Soi17-evidence。第三次构建已通过导出和独立数据包启动，随后在 Mac 的 lipo 参数顺序处停止。已改为先指定程序路径，再指定验证架构。
 - 云端 Mac 的 Soi17-native-evidence 包含单独的首班操作日志与画面。仅当应用以 --verify-shift 启动且存在 GitHub Actions 环境标记时运行，使用临时存档。
-- 最终产物 Soi17-0.2.0-Mac 包含游戏 ZIP、校验值、两次启动记录和图形场景测试记录。临时签名，没有 Developer ID 和 Apple 公证。下载后首次打开须由玩家验证。
+- 最终产物 Soi17-0.2.1-Mac 包含游戏 ZIP、校验值、两次启动记录和图形场景测试记录。临时签名，没有 Developer ID 和 Apple 公证。下载后首次打开须由玩家验证。
 
 ## 已知限制
 
