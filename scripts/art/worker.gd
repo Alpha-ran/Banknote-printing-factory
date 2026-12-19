@@ -69,11 +69,11 @@ func pose(at: Vector3, motion: Vector3, state: String, dt: float, speed: int) ->
 		var upper:=.38*swing*sign_side-.025
 		var elbow:=-.15
 		if working:
-			upper=-.87+reach*.14
+			upper=-.93+reach*.14
 			elbow=-.67-reach*.23
 		elif tea and side=="L":
 			upper=-.13
 			elbow=-1.44
-		joints["Arm"+side].rotation=Vector3(upper,0,sign_side*(.075 if working else .119))
+		joints["Arm"+side].rotation=Vector3(upper,0,sign_side*(.095 if working else .124))
 		joints["Forearm"+side].rotation.x=elbow
 		joints["Hand"+side].rotation.x=.12 if working else 0.0

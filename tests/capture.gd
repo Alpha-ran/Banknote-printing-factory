@@ -76,7 +76,7 @@ func capture() -> void:
 	var review:=Camera3D.new()
 	game.add_child(review)
 	review.current=true
-	review.fov=28
+	review.fov=29
 	var worker: Node3D=game.town.actor
 	review.position=worker.position+Vector3(.56,1.65,2.11)
 	review.look_at(worker.position+Vector3(0,1.29,0))
@@ -92,7 +92,7 @@ func capture() -> void:
 	review.look_at(worker.position+Vector3(0,1.055,-.46))
 	await shot("14-on-duty")
 	review.position=Vector3(-6.52,3.2,2.07)
-	review.look_at(Vector3(-7.78,1.26,-1.65))
+	review.look_at(Vector3(-7.78,1.45,-1.65))
 	await shot("15-tools")
 	game.queue_free()
 	await process_frame

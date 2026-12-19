@@ -45,6 +45,8 @@ def surface(name,hexcolor,metal,rough,wear=0):
         for j in range(80 if wear==1 else 28):
             x,y=rng.integers(0,N,2)
             pix[y:y+1,x:x+rng.integers(3,39)]*=rng.uniform(.42,1.68)
+        if name in ["Petrol cotton","Woven trim","Indigo twill"]:
+            pix=c*.62+pix*.38
         im=bpy.data.images.new(name+'_worn',N,N,alpha=False)
         rgba=np.ones((N,N,4),dtype=np.float32)
         rgba[:,:,:3]=np.clip(pix,0,1)
@@ -442,6 +444,21 @@ if __name__ == "__main__":
             rod((xx,1.77,1.25),(xx,1.77,1.266),.097,paper)
         box((x+.13,1.46,1.019),(.412,.343,.033),paper,.002,(0,0,.23))
         box((x+.13,1.46,1.041),(.276,.023,.022),ink,.003,(0,0,.56))
+        # Swivelling bench vise with two steel jaws and sliding screw handle.
+        vx=x+.57
+        rod((vx,1.39,1.004),(vx,1.39,1.091),.171,iron)
+        box((vx,1.39,1.155),(.508,.151,.145),jade,.029)
+        for dx in [-.127,.063]:
+            box((vx+dx,1.39,1.261),(.103,.291,.215),jade,.019)
+            box((vx+dx,1.39,1.352),(.118,.304,.042),steel,.007)
+        rod((vx-.407,1.39,1.155),(vx-.214,1.39,1.155),.033,steel)
+        rod((vx-.371,1.268,1.027),(vx-.371,1.525,1.302),.013,steel)
+        for j in range(5):
+            box((x-.019,1.338+j*.051,1.04),(.17,.006,.003),iron,0,(0,0,.23))
+        for j in range(3):
+            xx=x-.956+j*.261
+            rod((xx,1.25,1.026),(xx+.157,1.361,1.026),.026,red if j==1 else brass)
+            rod((xx+.157,1.361,1.026),(xx+.301,1.46,1.026),.009,steel)
         # Upright gas-free hydraulic service trolley with removable trays.
         for dx in [-.48,.48]:
             for dy in [-.28,.28]:
