@@ -57,6 +57,22 @@ func press_button(label: String) -> void:
 			return
 	check(false,"button missing "+label)
 
+func pick_station(i: int) -> void:
+	await settle()
+	var at: Vector2=game.cam.unproject_position(game.town.machines[i].global_position+Vector3.UP*1.22)
+	for down in [true,false]:
+		var ev:=InputEventMouseButton.new()
+		ev.position=at
+		ev.global_position=at
+		ev.button_index=MOUSE_BUTTON_LEFT
+		ev.pressed=down
+		root.push_input(ev,true)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await settle()
+	check(game.hud.station==i and game.hud.onsite.visible and not game.hud.report.visible,"world station "+str(i))
+	await press_button("派阿猜值守")
+
 func run() -> void:
 	print("QA_DRIVER ",DisplayServer.get_name()," ",RenderingServer.get_video_adapter_name()," ",root.size)
 	await press_button("进酒吧 →")
@@ -66,7 +82,8 @@ func run() -> void:
 	await press_button("今日加单")
 	await photo("01-board")
 	await press_button("双店联单")
-	await press_button("值守青轮")
+	await press_button("关闭")
+	await pick_station(0)
 	check(game.sim.s.order.get("status")=="active" and game.sim.s.task==0,"dispatch")
 	if failed:
 		get_tree().quit(1)
@@ -99,9 +116,7 @@ func run() -> void:
 	await press_button("管理")
 	await press_button("存档")
 	check(FileAccess.file_exists(game.slot.path),"save")
-	await press_button("管理")
-	await press_button("红匣 02")
-	await press_button("派阿猜值守")
+	await pick_station(1)
 	game._process(22.0)
 	check(game.sim.s.cash==3540 and game.sim.s.order.get("status")=="won","switch and bonus")
 	await photo("02-delivery")
@@ -109,9 +124,7 @@ func run() -> void:
 	await press_button("读档")
 	await press_button("确认读取")
 	check(game.sim.s.cash==3240 and game.sim.s.paid==[1,0] and game.sim.s.order.get("status")=="active","reload")
-	await press_button("管理")
-	await press_button("红匣 02")
-	await press_button("派阿猜值守")
+	await pick_station(1)
 	game._process(22.0)
 	check(game.sim.s.cash==3540 and game.sim.s.ledger.size()==3,"replay once")
 	await press_button("婉拒")

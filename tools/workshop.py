@@ -207,17 +207,18 @@ box((0,0,0),(1.18,.708,.165),iron,.025)
 for j in range(7):
     box((-.482+j*.16,-.363,0),(.083,.028,.159),gold,.004,(0,.316,0))
 pivot("Masonry",(0,0,0))
-box((0,0,-.229),(12.24,8.24,.377),iron,.035)
-for i in range(12):
-    for j in range(8):
-        box((i-5.5,j-3.5,-.04),(.993,.993,.079),floor,.008)
-box((0,4,1.61),(12.21,.24,3.34),plaster)
-box((0,3.84,.69),(12,.142,1.38),jade)
-for x in [-5.8,-3.91,-.34,3.24,5.82]:
+box((0,-2,-.229),(24.24,16.24,.377),iron,.035)
+for i in range(24):
+    for j in range(16):
+        box((i-11.5,j-9.5,-.04),(.993,.993,.079),floor,.008)
+pivot("RearWall",(0,2,0))
+box((0,4,1.61),(24.21,.24,3.34),plaster)
+box((0,3.84,.69),(24,.142,1.38),jade)
+for x in [-11.86,-9.34,-5.8,-3.91,-.34,3.24,5.82,9.34,11.86]:
     box((x,3.612,1.67),(.25,.437,3.35),iron)
     for z in [.19,2.94]:
         box((x,3.6,z),(.35,.5,.266),steel)
-for x in [-2.12,1.49]:
+for x in [-7.57,-2.12,1.49,7.57]:
     box((x,3.716,2.154),(3.12,.15,1.408),iron)
     for i in range(6):
         box((x-1.27+.506*i,3.611,2.154),(.462,.06,1.3),blue)
@@ -226,7 +227,7 @@ for x in [-2.12,1.49]:
     box((x,3.17,2.895),(2.31,.38,.15),iron)
     rod((x-1.056,2.958,2.849),(x+1.056,2.958,2.849),.047,lamp)
 for z in [3.12,3.34]:
-    rod((-5.57,3.53,z),(3.12,3.53,z),.078,brass)
+    rod((-11.84,3.53,z),(11.84,3.53,z),.078,brass)
     for i in range(9):
         x=-5.44+i*.999
         rod((x,3.53,z),(x+.067,3.53,z),.101,steel)
@@ -236,15 +237,59 @@ box((-4.894,3.58,2.08),(1.49,.32,1.59),ink)
 ring(-4.894,3.31,2.08,.661,.069,.17,steel)
 for i in range(7):
     rod((-5.41+i*.169,3.192,1.63),(-5.41+i*.169,3.192,2.51),.011,iron)
-pivot("FanRotor",(-4.894,3.307,2.08))
+pivot("FanRotor",(-4.894,5.307,2.08))
 for j in range(6):
     t=j*pi/3
     box((.312*cos(t),0,.312*sin(t)),(.49,.037,.182),steel,.011,(.42,-t,0))
 rod((0,-.099,0),(0,.15,0),.113,brass)
 pivot("Sides",(0,0,0))
-for x in [-6,6]:
-    box((x,0,1.638),(.172,8,3.29),plaster)
-    box((x,0,3.315),(.23,8,.099),iron)
+for x in [-12,12]:
+    box((x,-2,1.638),(.172,16,3.29),plaster)
+    box((x,-2,3.315),(.23,16,.099),iron)
+pivot("ServiceBays",(0,0,0))
+# Aisles link two loading bays, a paper store and the work floor.
+for side in [-1,1]:
+    for x in [5.92,9.63]:
+        box((side*x,-1.9,.005),(.044,13.3,.009),gold,0)
+    for y in [4.65,-.28,-4.62,-8.55]:
+        for x in [6.28,9.27]:
+            box((side*x,y,.006),(.73,.055,.01),gold,0)
+    for y in [-6.8,1.32,3.42]:
+        x=side*10.78
+        for dx in [-.63,.63]:
+            for dy in [-.88,.88]:
+                box((x+dx,y+dy,1.07),(.082,.082,2.14),jade)
+        for tier in range(3):
+            z=.12+tier*.75
+            box((x,y,z),(1.42,1.88,.104),iron)
+            box((x,y-.91,z), (1.43,.055,.084),brass)
+            for col in [-.325,.325]:
+                for dy in [-.4,.4]:
+                    box((x+col,y+dy,z+.32),(.59,.74,.51),card if side==1 else paper)
+                    box((x+col,y+dy,z+.32),(.07,.75,.52),paper if side==1 else wood)
+    for j in range(3):
+        x=side*(7.03+j*.74)
+        rod((x,4.02,0),(x,4.02,.94),.324,[jade,red,steel][j])
+        for z in [.05,.5,.91]:
+            rod((x,4.02,z),(x,4.02,z+.045),.339,iron)
+    for j in range(2):
+        x=side*(2.03+3.13*j)
+        box((x,-7.14,.07),(2.64,1.43,.117),iron)
+        for a in range(12):
+            box((x-1.21+.22*a,-7.14,.17),(.187,1.42,.086),wood)
+        for a in range(3):
+            for b in range(2):
+                xx=x-.83+a*.83
+                yy=-7.46+b*.66
+                if (a+b+j)%4==0:continue
+                box((xx,yy,.54),(.774,.616,.65),card)
+                box((xx,yy,.54),(.084,.625,.66),paper)
+    for j in range(13):
+        box((side*(1.07+j*.68),-5.25,.01),(.38,.046,.012),gold,0)
+    for z in [1.6,2.08]:
+        rod((side*11.66,5.48,z),(side*11.66,-9.9,z),.095,brass)
+box((4.44,4.61,.945),(1.94,1.83,1.89),iron)
+box((4.44,4.61,1.91),(1.94,1.83,.05),steel)
 pivot("Stair",(4.44,0,0))
 for i in range(8):
     h=(i+1)*.237

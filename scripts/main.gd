@@ -69,12 +69,14 @@ func present(dt: float) -> void:
 	if not sim.message.is_empty():
 		hud.toast(sim.message)
 		sim.message = ""
-	var target_x := 0.0
+	var anchor := Vector2(-1,-1)
 	if town.targets.has(selected):
 		var at: Vector3 = town.targets[selected].global_position
 		if not cam.is_position_behind(at):
-			target_x = cam.unproject_position(at).x
-	hud.refresh(sim,cam,level,lighting,town.section,dt,target_x)
+			if selected in ["m0","m1"]:
+				at.z+=1.15
+			anchor = cam.unproject_position(at)
+	hud.refresh(sim,cam,level,lighting,town.section,dt,anchor)
 
 func travel(key: String) -> void:
 	if not EXITS[level].has(key):
@@ -102,7 +104,13 @@ func choose(key: String, twice: bool) -> void:
 			selected = key
 			hud.toast("巷尾十七号   ·   双击店面进入")
 	elif level == 2 and key in ["worker","m0","m1"]:
-		cam.point_at(town.targets[key],key=="worker" and (twice or cam.follow==town.actor))
+		if key=="worker":
+			cam.point_at(town.actor,twice or cam.follow==town.actor)
+		else:
+			cam.follow=null
+			if selected==key:
+				close()
+				return
 		selected = key
 		hud.show_view(key)
 	else:

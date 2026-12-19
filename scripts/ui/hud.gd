@@ -13,6 +13,10 @@ var nav: PanelContainer
 var head: PanelContainer
 var scale_label: Label
 var tip: Label
+var onsite: HBoxContainer
+var onsite_action: Button
+var onsite_close: Button
+var station := -1
 var report: PanelContainer
 var card_title: Label
 var card_body: Label
@@ -93,7 +97,7 @@ func caption(parent: Node, value: String, px := 16, color := CREAM) -> Label:
 	if px>=17:
 		label.add_theme_font_override("font",display_face if px>=20 else strong)
 	label.add_theme_color_override("font_color",color)
-	label.add_theme_font_size_override("font_size",px)
+	label.add_theme_font_size_override("font_size",maxi(11,roundi(px*0.85)))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(label)
 	return label
@@ -104,8 +108,8 @@ func button(parent: Node, text: String, action: String, tint := TEAL) -> Button:
 	b.add_theme_font_override("font",strong)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_force_pass_scroll_events = false
-	b.add_theme_font_size_override("font_size",15)
-	b.custom_minimum_size = Vector2(38,34)
+	b.add_theme_font_size_override("font_size",13)
+	b.custom_minimum_size = Vector2(36,32)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var solid := tint==GOLD or tint==BLUSH or action=="orders"
 	var fill:=Color("ff729f") if action=="orders" else tint
@@ -126,6 +130,10 @@ func dispatch(action: String) -> void:
 	if action not in ["wider","closer","cut","light","reset","rate1","rate2","rate4"]:
 		drawer=false
 		nav.hide()
+	if action=="onsite":
+		if station>=0 and onsite.visible:
+			command.emit(str(onsite_action.get_meta("command","close")))
+		return
 	command.emit(action)
 
 func toggle_menu() -> void:
@@ -197,8 +205,6 @@ func build(font: Font) -> void:
 	caption(route,"运营中心      /      OPERATIONS",13,Color("ffa6c6"))
 	shortcuts=row(route)
 	buttons.worker=button(shortcuts,"阿猜","worker")
-	buttons.m0=button(shortcuts,"青轮 01","m0",INK)
-	buttons.m1=button(shortcuts,"红匣 02","m1",INK)
 	var records:=row(route)
 	business.append(button(records,"账本","ledger"))
 	business.append(button(records,"存档","save",INK))
@@ -249,6 +255,13 @@ func build(font: Font) -> void:
 	notice = caption(ui,"",17,CREAM)
 	notice.add_theme_stylebox_override("normal",style(INK,Color("ff6baf"),15))
 	notice.visible = false
+	onsite=row(ui)
+	onsite.mouse_filter=Control.MOUSE_FILTER_STOP
+	onsite.mouse_force_pass_scroll_events=false
+	onsite_action=button(onsite,"派阿猜值守","onsite",GOLD)
+	onsite_close=button(onsite,"×","close",INK)
+	onsite_close.add_theme_stylebox_override("normal",style(INK,Color("81506d"),10,18))
+	onsite.hide()
 	report = panel(Vector2(18,165))
 	skin(report,"card")
 	var content := column(report)
@@ -277,7 +290,9 @@ func show_view(key: String) -> void:
 	view = key
 	panel_pos_set = false
 	mode_key = ""
-	report.visible = not key.is_empty()
+	station=["m0","m1"].find(key)
+	onsite.hide()
+	report.visible = station<0 and not key.is_empty()
 
 func set_actions(key: String, items: Array) -> void:
 	if key == mode_key:
@@ -290,9 +305,10 @@ func set_actions(key: String, items: Array) -> void:
 		button(card_buttons,item[0],item[1],item[2])
 	report.reset_size()
 
-func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x: float) -> void:
+func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: Vector2) -> void:
 	var s: Dictionary = sim.s
 	var screen := ui.size
+	var target_x:=target.x
 	var deck: PanelContainer = ui.get_node("Controls")
 	menu.text="收起" if drawer else "管理"
 	shortcuts.visible=level==2
@@ -332,7 +348,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 			var contract: Dictionary = sim.cfg.offers[s.order.kind]
 			objective.text = "%s   青轮 %d/%d   红匣 %d/%d   ·   按时交付另得 ฿%d" % [contract.name,sim.order_count(0),contract.goal[0],sim.order_count(1),contract.goal[1],contract.bonus]
 		elif total==0 and s.tour:
-			objective.text = "首班目标   到地下工厂选一台设备派工，或先接加单。"
+			objective.text = "首班目标   点选机器派工，或先接加单。"
 		elif total==0:
 			objective.text = "首班目标   交付第一批。阿猜到岗后才开始计时。"
 		elif s.order.is_empty():
@@ -342,7 +358,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 	if preview:
 		stats.text = "  仅探索  ·  固定酒吧开局  "
 		if level == 2:
-			status.text = "巡视中   /   双击跟随阿猜，点选两台设备查看档案。"
+			status.text = "巡视中   /   双击跟随阿猜，点机器即可聚焦。"
 	if is_instance_valid(cam.follow):
 		status.text = "跟随中  ·  "+status.text
 	duration -= dt
@@ -355,6 +371,26 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 		event_box.position = Vector2(screen.x-event_box.size.x-18,82)
 	else:
 		shown_offer = ""
+	if station>=0:
+		var m: Dictionary=sim.cfg.machines[station]
+		var cmd: String="job"+str(station)
+		var label: String="派阿猜值守"
+		if preview:
+			cmd="focus"
+			label="聚焦"
+		elif s.fault[station]:
+			cmd="fix"+str(station)
+			label="检修  ฿65"
+		elif not s.tour and s.task==station:
+			cmd="rest"
+			label="休息"
+		onsite_action.text=label
+		onsite_action.tooltip_text="%s   %d%%   ·   每批 ฿%d   ·   %d 分钟   ·   维护 ฿%d/日"%[m.name,percent(sim,station),m.revenue,int(m.ticks/20),m.maintenance]
+		onsite_action.set_meta("command",cmd)
+		onsite.visible=Rect2(Vector2.ZERO,screen).has_point(target)
+		onsite.reset_size()
+		onsite.position=Vector2(clampf(target.x-onsite.size.x*0.5,6,screen.x-onsite.size.x-6),clampf(target.y+6,82,deck.position.y-onsite.size.y-8)).round()
+		return
 	if view.is_empty():
 		return
 	fill_card(sim)
@@ -370,18 +406,12 @@ func percent(sim, id: int) -> int:
 
 func fill_card(sim) -> void:
 	var s: Dictionary = sim.s
-	if preview and view in ["worker","m0","m1"]:
+	if preview and view=="worker":
 		if view == "worker":
 			card_title.text = sim.cfg.worker_name+"    /    工人 01"
 			badge.text = "「两只手，可我只有一个人。」"
 			card_body.text = "熟练工  ·  嘴硬，爱喝冰茶\n巡视路线    青轮、休息区、红匣"
 			set_actions(view,[["跟随","follow",GOLD],["聚焦","focus",INK]])
-		else:
-			var index := 0 if view == "m0" else 1
-			card_title.text = sim.cfg.machines[index].name
-			badge.text = "独立工位  ·  需要一人值守"
-			card_body.text = "机身编号   "+sim.cfg.machines[index].id+"\n巡视预览期间不结算订单。"
-			set_actions(view,[["聚焦","focus",INK]])
 		return
 	match view:
 		"worker":
@@ -389,16 +419,6 @@ func fill_card(sim) -> void:
 			badge.text = "「两只手，可我只有一个人。」"
 			card_body.text = "熟练工  ·  嘴硬，爱喝冰茶\n当前    %s\n疲劳    %d%%     ·     日薪 ฿%d\n关系    酒吧的第一名搭档" % [sim.task_text(),int(s.fatigue/10),sim.cfg.wage]
 			set_actions(view,[["跟随","follow",GOLD],["休息","rest",TEAL],["聚焦","focus",INK]])
-		"m0","m1":
-			var i := 0 if view == "m0" else 1
-			var m: Dictionary = sim.cfg.machines[i]
-			card_title.text = m.name+"   /   Lv.1"
-			badge.text = sim.status(i)+"   ·   需要一人值守"
-			card_body.text = "虚构订单    %d%%   ·   已交付 %d 批\n每批  ฿%d     ·     工时 %d 分钟\n每日维护  ฿%d\n改派时保留未完成的进度。" % [percent(sim,i),s.paid[i],m.revenue,int(m.ticks/20),m.maintenance]
-			if s.fault[i]:
-				set_actions(view+"fix",[["检修  ฿65","fix"+str(i),BLUSH],["聚焦","focus",INK]])
-			else:
-				set_actions(view,[["派阿猜值守","job"+str(i),GOLD],["休息","rest",TEAL],["聚焦","focus",INK]])
 		"orders":
 			card_title.text = "巷尾订单板"
 			badge.text = "每天限选一份   ·   到期只失去奖金"
@@ -422,10 +442,7 @@ func fill_card(sim) -> void:
 				var o: Dictionary = sim.cfg.offers[s.order.kind]
 				badge.text = sim.order_text()
 				card_body.text = "%s   ·   奖金 ฿%d\n青轮 %d/%d 批    红匣 %d/%d 批\n普通订单按原价另结。\n到午夜可再次接单。" % [o.name,o.bonus,sim.order_count(0),o.goal[0],sim.order_count(1),o.goal[1]]
-				if buttons.worker.visible:
-					set_actions("dispatch",[["值守青轮","job0",TEAL],["值守红匣","job1",GOLD],["休息","rest",INK]])
-				else:
-					set_actions("away",[["关闭","close",INK]])
+				set_actions("away",[["关闭","close",INK]])
 		"ledger":
 			card_title.text = "收支小票"
 			badge.text = "今日  +%d  /  −%d    ·    余额  ฿%d" % [s.income,s.expense,s.cash]
