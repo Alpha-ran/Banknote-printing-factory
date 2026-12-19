@@ -317,6 +317,10 @@ for tag,(parent,groups) in parts.items():
         bm.to_mesh(mesh)
         bm.free()
         mesh.update()
+        if hasattr(mesh,"use_auto_smooth"):
+            mesh.use_auto_smooth=True
+            mesh.auto_smooth_angle=math.radians(46)
+        for poly in mesh.polygons: poly.use_smooth=True
         o=obj(mesh.name,mesh)
         o.parent=parent
         mesh.materials.append(mat)
@@ -352,8 +356,8 @@ camera.location=(4.1,-8.1,5.25)
 camera.rotation_euler=(Vector((-.32,1.29,1.12))-camera.location).to_track_quat('-Z','Y').to_euler()
 cam.lens=48
 scene.render.engine='CYCLES'
-scene.cycles.samples=12
-scene.cycles.use_denoising=True
+scene.cycles.samples=32
+scene.cycles.use_denoising=False
 scene.render.resolution_x=1440
 scene.render.resolution_y=810
 scene.render.resolution_percentage=100
