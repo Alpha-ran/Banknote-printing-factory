@@ -1,0 +1,48 @@
+{
+  "building_id": "soi_17_bar",
+  "title": "巷尾十七号",
+  "worker_id": "chai_01",
+  "worker_name": "阿猜",
+  "wage": 180,
+  "rent": 200,
+  "balance": 3000,
+  "start_hour": 16,
+  "machines": [
+    {
+      "id": "jade_01",
+      "name": "青轮一号",
+      "ticks": 300,
+      "revenue": 240,
+      "maintenance": 40,
+      "x": -2.35
+    },
+    {
+      "id": "coral_02",
+      "name": "红匣二号",
+      "ticks": 180,
+      "revenue": 125,
+      "maintenance": 25,
+      "x": 1.8
+    }
+  ],
+  "offers": [
+    {
+      "name": "夜市急单",
+      "goal": [
+        0,
+        2
+      ],
+      "minutes": 26,
+      "bonus": 95
+    },
+    {
+      "name": "双店联单",
+      "goal": [
+        1,
+        1
+      ],
+      "minutes": 32,
+      "bonus": 175
+    }
+  ]
+}

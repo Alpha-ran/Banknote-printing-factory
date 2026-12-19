@@ -1,0 +1,105 @@
+name: Soi17 cloud acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/soi17-mvp', 'codex/soi17-mvp-*']
+permissions:
+  contents: read
+concurrency:
+  group: soi17-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GODOT_VERSION: '4.4.1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up display, font and OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+      - name: Get matching editor and macOS template
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          v="$GODOT_VERSION"
+          base="https://github.com/godotengine/godot/releases/download/$v-stable"
+          editor="Godot_v${v}-stable_linux.x86_64"
+          pack="Godot_v${v}-stable_export_templates.tpz"
+          for file in SHA512-SUMS.txt "$editor.zip" "$pack"; do
+            curl --fail --silent --show-error --location --retry 3 "$base/$file" -o "$file"
+          done
+          for file in "$editor.zip" "$pack"; do
+            awk -v file="$file" '$2==file || $2=="*"file {print $1 "  " file}' SHA512-SUMS.txt | sha512sum --check --strict -
+          done
+          unzip -q "$editor.zip"
+          chmod +x "$editor"
+          echo "GODOT_BIN=$RUNNER_TEMP/$editor" >> "$GITHUB_ENV"
+          tpl="$HOME/.local/share/godot/export_templates/$v.stable"
+          mkdir -p "$tpl"
+          unzip -j "$pack" 'templates/macos.zip' -d "$tpl"
+          test -s "$tpl/macos.zip"
+      - name: Run M1 and M2, render both screen sizes and export
+        run: bash tools/package_macos.sh --graphics
+      - name: Keep test logs and engine images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-evidence-${{ github.run_attempt }}
+          path: |
+            build/*.log
+            build/engine.txt
+            build/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Stage the verified package for the Mac runner
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-candidate-${{ github.run_id }}
+          path: build/Soi17-macOS.zip
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  apple-silicon:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Soi17-candidate-${{ github.run_id }}
+      - name: Verify signature and launch on Apple silicon
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -a
+          test "$(uname -m)" = arm64
+          ditto -x -k Soi17-macOS.zip "$RUNNER_TEMP/play"
+          app="$(find "$RUNNER_TEMP/play" -type d -name '*.app' -prune | head -n 1)"
+          test -n "$app"
+          exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          bin="$app/Contents/MacOS/$exe"
+          test -x "$bin"
+          lipo -verify_arch arm64 "$bin"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
+          grep -F 'SOI17_PACK_OK 0.2.0-dev' launch.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
+          shasum -a 256 Soi17-macOS.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-0.2.0-Mac-${{ github.run_attempt }}
+          path: |
+            Soi17-macOS.zip
+            SHA256SUMS.txt
+            launch.log
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,7 @@
+.godot/
+build/
+dist/
+.DS_Store
+*.tmp
+*.blend1
+*.log

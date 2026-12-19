@@ -1,0 +1,238 @@
+extends Node3D
+
+const Simulation = preload("res://scripts/core/simulation.gd")
+const SaveSlot = preload("res://scripts/core/save_slot.gd")
+const District = preload("res://scripts/art/district.gd")
+const Orbit = preload("res://scripts/camera/orbit.gd")
+const Hud = preload("res://scripts/ui/hud.gd")
+const EXITS := [{"enter":1},{"exit":0,"down":2},{"up":1}]
+var sim := Simulation.new()
+var slot := SaveSlot.new()
+var town := District.new()
+var cam := Orbit.new()
+var hud := Hud.new()
+var level := 0
+var selected := ""
+var lighting := -1
+var request := {}
+var last_change := -1000
+var last_click := Vector2(-10000,-10000)
+var drag := 0
+var preview_only := false
+
+func _ready() -> void:
+	if sim.s.is_empty():
+		get_tree().quit(1)
+		return
+	preview_only = "--m1" in OS.get_cmdline_user_args()
+	add_child(town)
+	town.build(sim.cfg)
+	town.actor.position = sim.position()
+	add_child(cam)
+	add_child(hud)
+	hud.build(town.a.font)
+	hud.command.connect(handle)
+	if preview_only:
+		hud.tip.text = "M1  /  巡视预览"
+		hud.set_preview()
+		lighting = 0
+	hud.toast("巷尾十七号  ·  固定酒吧开局")
+	present(0.0)
+	if "--check-pack" in OS.get_cmdline_user_args():
+		if town.machines.size() != 2 or not town.actor.is_inside_tree() or sim.cfg.machines.size()!=2:
+			get_tree().quit(1)
+			return
+		print("SOI17_PACK_OK ",ProjectSettings.get_setting("application/config/version"))
+		get_tree().quit()
+
+func _process(delta: float) -> void:
+	if preview_only:
+		sim.remainder += delta*10.0
+		while sim.remainder >= 1.0:
+			sim.remainder -= 1.0
+			sim.preview_step()
+	else:
+		sim.advance(delta)
+	present(delta)
+
+func present(dt: float) -> void:
+	var old := town.actor.position
+	var point := old.lerp(sim.position(),1.0-exp(-17.0*dt*int(sim.s.speed)))
+	town.actor.pose(point,point-old,sim.s.state,dt,int(sim.s.speed))
+	cam.advance(dt)
+	for i in 2:
+		town.machines[i].animate(town.a,sim.status(i),dt*int(sim.s.speed))
+	var night := sim.night() if lighting == -1 else float(lighting)
+	town.update_view(cam,selected,night,dt)
+	if not sim.message.is_empty():
+		hud.toast(sim.message)
+		sim.message = ""
+	var target_x := 0.0
+	if town.targets.has(selected):
+		var at: Vector3 = town.targets[selected].global_position
+		if not cam.is_position_behind(at):
+			target_x = cam.unproject_position(at).x
+	hud.refresh(sim,cam,level,lighting,town.section,dt,target_x)
+
+func travel(key: String) -> void:
+	if not EXITS[level].has(key):
+		return
+	request.clear()
+	last_change = Time.get_ticks_msec()
+	drag = 0
+	close()
+	level = EXITS[level][key]
+	town.show_level(level)
+	cam.go(level)
+
+func close() -> void:
+	hud.show_view("")
+	selected = ""
+
+func choose(key: String, twice: bool) -> void:
+	if EXITS[level].has(key):
+		travel(key)
+	elif key == "building" and level == 0:
+		if twice:
+			travel("enter")
+		else:
+			selected = key
+			hud.toast("巷尾十七号   ·   双击店面进入")
+	elif level == 2 and key in ["worker","m0","m1"]:
+		if key != "worker":
+			cam.follow = null
+			for machine in town.machines:
+				machine.clear_sightline(Vector3.ZERO,Vector3.ZERO,false)
+		selected = key
+		hud.show_view(key)
+		if key == "worker" and twice:
+			cam.point_at(town.actor,true)
+	else:
+		close()
+
+func handle(key: String) -> void:
+	if EXITS[level].has(key):
+		travel(key)
+		return
+	if preview_only and key in ["job0","job1","fix0","fix1","rest","tea","skip","ledger","load","save","rate1","rate2","rate4","orders","accept0","accept1"]:
+		return
+	match key:
+		"worker","m0","m1":
+			choose(key,false)
+		"close":
+			close()
+		"accept0","accept1":
+			if hud.view=="orders" and sim.take_order(int(key.right(1))):
+				hud.show_view("orders")
+		"ledger","load","orders":
+			selected = ""
+			hud.show_view(key)
+		"confirm_backup":
+			hud.show_view("backup")
+		"save":
+			var ok := slot.write(sim,level,cam.capture(),lighting,town.section)
+			hud.toast("已保存当前班次" if ok else "保存失败，请检查可用空间")
+		"read_load","read_backup":
+			var restored := slot.restore(sim,key=="read_backup")
+			if restored.is_empty():
+				hud.toast("存档缺失或校验失败，已保留当前进度")
+				return
+			request.clear()
+			close()
+			level = restored.level
+			town.show_level(level)
+			town.section = restored.cut
+			town.actor.position = sim.position()
+			cam.go(level)
+			cam.restore(restored.camera)
+			lighting = restored.light
+			hud.toast("已恢复班次")
+		"follow":
+			if level == 2:
+				cam.point_at(town.actor,true)
+		"focus":
+			if town.targets.has(selected):
+				cam.point_at(town.targets[selected])
+		"reset":
+			cam.reset_view()
+		"gain":
+			var factor := cam.pan_gain + 0.5
+			cam.set_gain(0.5 if factor>2.0 else factor)
+		"cut":
+			town.section = not town.section
+		"light":
+			lighting = (lighting+1)%2 if preview_only else ((lighting+2)%3)-1
+		"job0","job1","rest":
+			sim.assign(-1 if key=="rest" else int(key.right(1)))
+		"fix0","fix1":
+			sim.repair(int(key.right(1)))
+		"rate1","rate2","rate4":
+			sim.s.speed = int(key.right(1))
+		"tea","skip":
+			sim.respond(hud.shown_offer,key=="tea")
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and not event.pressed and event.button_index == drag:
+		drag = 0
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		drag = 0
+		request.clear()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				if event.double_click and Time.get_ticks_msec()-last_change < 450 and last_click.distance_to(event.position) < 10.0:
+					return
+				last_click = event.position
+				var origin := cam.project_ray_origin(event.position)
+				request = {"ray":cam.project_ray_normal(event.position),"origin":origin,
+					"level":level,"double":event.double_click}
+			MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE:
+				drag = event.button_index
+			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
+				cam.zoom(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+	elif event is InputEventMouseMotion and drag != 0:
+		cam.mouse_drag(event.relative,drag==MOUSE_BUTTON_RIGHT)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.is_action_pressed("focus_target"):
+			handle("focus")
+		elif event.is_action_pressed("reset_view"):
+			handle("reset")
+		elif event.is_action_pressed("toggle_light"):
+			handle("light")
+		elif event.is_action_pressed("toggle_cut"):
+			handle("cut")
+		elif event.keycode == KEY_ESCAPE:
+			if not hud.view.is_empty():
+				close()
+			elif is_instance_valid(cam.follow):
+				cam.follow = null
+			else:
+				close()
+
+func _physics_process(_delta: float) -> void:
+	if request.is_empty():
+		return
+	var click := request
+	request = {}
+	if click.level != level:
+		return
+	var ray := PhysicsRayQueryParameters3D.create(click.origin,click.origin+click.ray*90.0,1 << level)
+	ray.collide_with_areas = true
+	ray.collide_with_bodies = false
+	var space := get_world_3d().direct_space_state
+	var hidden: Array[RID] = []
+	# Visibility may update a frame ahead of physics.
+	for i in town.targets.size()+1:
+		ray.exclude = hidden
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty():
+			break
+		if hit.collider.is_visible_in_tree():
+			choose(hit.collider.get_meta("key",""),click.double)
+			return
+		hidden.append(hit.rid)
+	close()
