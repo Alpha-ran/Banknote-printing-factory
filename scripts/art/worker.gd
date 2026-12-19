@@ -54,7 +54,7 @@ func pose(at: Vector3, motion: Vector3, state: String, dt: float, speed: int) ->
 	if walking:
 		heading=atan2(motion.x,motion.z) if motion.length_squared()>0.0000001 else rotation.y
 	rotation.y=lerp_angle(rotation.y,heading,1.0-exp(-11.0*dt*speed))
-		var blend:=1.0-exp(-dt*12.0*speed)
+	var blend:=1.0-exp(-dt*12.0*speed)
 	gait=lerpf(gait,1.0 if walking else 0.0,blend)
 	effort=lerpf(effort,1.0 if working else 0.0,blend)
 	sip=lerpf(sip,1.0 if tea else 0.0,blend)
