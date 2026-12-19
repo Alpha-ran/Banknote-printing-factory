@@ -94,13 +94,13 @@ func capture() -> void:
 	review.look_at(worker.position+Vector3(0,1.54,0))
 	await shot("21-detail")
 	game.handle("job0")
-	for i in 34:
+	for i in 28:
 		game._process(1.0/30.0)
 	review.position=worker.position+Vector3(-2.71,1.381,1.75)
 	review.look_at(worker.position+Vector3(0,.88,0))
 	review.fov=36
 	await shot("22-walking")
-	for i in 111:
+	for i in 117:
 		game._process(1.0/30.0)
 	if game.sim.s.state!="work":
 		push_error("Chai did not arrive")

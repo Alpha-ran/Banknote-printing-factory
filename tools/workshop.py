@@ -52,6 +52,9 @@ def surface(name,hexcolor,metal,rough,wear=0):
             grease=np.clip((.377-pat)*5.5,0,.53)[:,:,None]
             pix=pix*(1-grease)*(1-fade)+fade*np.array([.42,.445,.373])
             pix*=1+.038*np.sin(np.arange(N)[:,None,None]*2.62)
+        if wear==3:
+            pix=c*(.97+.23*(pat-.5)+.113*(grain-.5))[:,:,None]
+            pix[:,:,0]+=.025*(pat-.5)
         im=bpy.data.images.new(name+'_worn',N,N,alpha=False)
         rgba=np.ones((N,N,4),dtype=np.float32)
         rgba[:,:,:3]=np.clip(pix,0,1)
