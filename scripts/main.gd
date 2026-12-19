@@ -187,7 +187,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
 				cam.zoom(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.is_action_pressed("focus_target"):
+		if event.keycode==KEY_TAB or (event.keycode==KEY_ESCAPE and hud.drawer):
+			hud.toggle_menu()
+		elif event.is_action_pressed("focus_target"):
 			handle("focus")
 		elif event.is_action_pressed("reset_view"):
 			handle("reset")

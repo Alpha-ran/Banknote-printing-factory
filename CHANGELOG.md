@@ -1,4 +1,4 @@
-# 0.2.4-dev · Blender 车间
+# 0.2.5-dev · Blender 车间
 
 云端 Blender 生成可编辑模型和 GLB。场景与机器独立分组，保留工位状态及存档。
 

@@ -1,10 +1,10 @@
 extends CanvasLayer
 signal command(action: String)
-const INK := Color("242237")
-const CREAM := Color("fff1d2")
-const GOLD := Color("f6b62f")
-const TEAL := Color("226d68")
-const BLUSH := Color("ff9a73")
+const INK := Color("101d21")
+const CREAM := Color("ede9da")
+const GOLD := Color("dfb775")
+const TEAL := Color("78cebb")
+const BLUSH := Color("ef9676")
 var ui := Control.new()
 var stats: Label
 var place: Label
@@ -35,6 +35,13 @@ var status: Label
 var order_button: Button
 var objective: Label
 var preview := false
+var drawer := false
+var menu: Button
+var clock_panel: PanelContainer
+var actions: PanelContainer
+var brand: Label
+var wallet: Label
+var shortcuts: HBoxContainer
 var business: Array[Button] = []
 
 func set_preview() -> void:
@@ -44,18 +51,18 @@ func set_preview() -> void:
 	for b in speed_buttons:
 		b.hide()
 
-func style(color: Color, stroke: Color, pad: int, radius := 9) -> StyleBoxFlat:
+func style(color: Color, stroke: Color, pad: int, radius := 4) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.border_color = stroke
-	s.set_border_width_all(2)
+	s.set_border_width_all(1)
 	s.set_corner_radius_all(radius)
 	s.content_margin_left = pad
 	s.content_margin_right = pad
 	s.content_margin_top = 7.0
 	s.content_margin_bottom = 7.0
-	s.shadow_size = 3
-	s.shadow_offset = Vector2(0,2)
+	s.shadow_size = 5
+	s.shadow_offset = Vector2(0,3)
 	s.shadow_color = Color(0.08,0.06,0.17,0.24)
 	return s
 
@@ -64,7 +71,7 @@ func panel(at: Vector2, tint := CREAM) -> PanelContainer:
 	p.position = at
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.mouse_force_pass_scroll_events = false
-	p.add_theme_stylebox_override("panel",style(tint,INK,12,13))
+	p.add_theme_stylebox_override("panel",style(Color("101c20f5"),Color("53615c") if tint!=BLUSH else GOLD,13,5))
 	ui.add_child(p)
 	return p
 
@@ -80,7 +87,7 @@ func column(parent: Node) -> VBoxContainer:
 	parent.add_child(c)
 	return c
 
-func caption(parent: Node, value: String, px := 16, color := INK) -> Label:
+func caption(parent: Node, value: String, px := 16, color := CREAM) -> Label:
 	var label := Label.new()
 	label.text = value
 	label.add_theme_color_override("font_color",color)
@@ -94,16 +101,42 @@ func button(parent: Node, text: String, action: String, tint := TEAL) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_force_pass_scroll_events = false
-	b.add_theme_font_size_override("font_size",16)
-	b.add_theme_color_override("font_color",CREAM if tint == TEAL or tint == INK else INK)
+	b.add_theme_font_size_override("font_size",15)
+	b.custom_minimum_size = Vector2(38,34)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var solid := tint==GOLD or tint==BLUSH
+	b.add_theme_color_override("font_color",INK if solid else (TEAL if tint==TEAL else CREAM))
 	b.add_theme_color_override("font_hover_color",INK)
 	b.add_theme_color_override("font_pressed_color",INK)
-	b.add_theme_stylebox_override("normal",style(tint,INK,10))
-	b.add_theme_stylebox_override("hover",style(GOLD,INK,10))
-	b.add_theme_stylebox_override("pressed",style(BLUSH,INK,10))
-	b.pressed.connect(func(): command.emit(action))
+	b.add_theme_stylebox_override("normal",style(tint if solid else Color("203136"),tint if solid else Color("34484a"),11))
+	b.add_theme_stylebox_override("hover",style(Color("f1d39f"),GOLD,11))
+	b.add_theme_stylebox_override("pressed",style(TEAL,TEAL,11))
+	b.pressed.connect(func(): dispatch(action))
 	parent.add_child(b)
 	return b
+
+func dispatch(action: String) -> void:
+	if action=="menu":
+		toggle_menu()
+		return
+	if action not in ["wider","closer","cut","light","reset","rate1","rate2","rate4"]:
+		drawer=false
+		nav.hide()
+	command.emit(action)
+
+func toggle_menu() -> void:
+	if not view.is_empty():
+		command.emit("close")
+	drawer=not drawer
+	nav.visible=drawer
+	menu.text="收起" if drawer else "管理"
+
+func divider(parent: Node) -> void:
+	var d := ColorRect.new()
+	d.color=Color("425250")
+	d.custom_minimum_size=Vector2(1,1)
+	d.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(d)
 
 func build(font: Font) -> void:
 	add_child(ui)
@@ -111,42 +144,70 @@ func build(font: Font) -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.theme = Theme.new()
 	ui.theme.default_font = font
-	head = panel(Vector2(14,9))
+	head = panel(Vector2(20,16))
 	var line := row(head)
-	place = caption(line,"",20,TEAL)
-	stats = caption(line,"",17)
-	business.append(button(line,"账本","ledger",INK))
-	business.append(button(line,"存档","save"))
-	business.append(button(line,"读档","load",INK))
-	light = button(line,"日夜 · 自动","light",GOLD)
-	split = button(line,"剖切","cut",GOLD)
-	button(line,"−","wider",CREAM)
-	scale_label = caption(line,"100%",15,INK)
-	button(line,"＋","closer",CREAM)
-	nav = panel(Vector2(14,84),INK)
-	nav.add_child(route)
-	route.add_theme_constant_override("separation",8)
-	tip = caption(route,"巷尾十七号",16,CREAM)
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	buttons.enter = button(route,"进酒吧 →","enter",GOLD)
-	buttons.exit = button(route,"← 回街道","exit",CREAM)
-	buttons.down = button(route,"下楼去工厂 ↓","down",GOLD)
-	buttons.up = button(route,"↑ 回酒吧","up",GOLD)
-	buttons.worker = button(route,"阿猜","worker",CREAM)
-	buttons.m0 = button(route,"青轮 01","m0",CREAM)
-	buttons.m1 = button(route,"红匣 02","m1",CREAM)
-	order_button = button(route,"今日加单","orders",GOLD)
-	business.append(order_button)
-	var deck := panel(Vector2.ZERO)
-	var bottom := row(deck)
-	var info := column(bottom)
-	objective = caption(info,"",15,INK)
-	status = caption(info,"",17,TEAL)
-	var help := caption(route,"滚轮  缩放\n双击  跟随\nF  聚焦    Esc  返回",13,CREAM)
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation",14)
+	brand=caption(line,"17",22,INK)
+	brand.add_theme_stylebox_override("normal",style(GOLD,GOLD,8,2))
+	place = caption(line,"",17)
+	divider(line)
+	menu=button(line,"管理","menu",TEAL)
+	menu.tooltip_text="管理菜单   Tab"
+	clock_panel=panel(Vector2.ZERO)
+	var clock_row:=row(clock_panel)
+	clock_row.add_theme_constant_override("separation",12)
+	wallet=caption(clock_row,"",18,GOLD)
+	divider(clock_row)
+	stats=caption(clock_row,"",16)
+	var speeds:=row(clock_row)
+	speeds.add_theme_constant_override("separation",2)
 	for rate in [1,2,4]:
-		speed_buttons.append(button(bottom,str(rate)+"×","rate"+str(rate),INK))
-	button(bottom,"全景","reset",GOLD)
+		speed_buttons.append(button(speeds,str(rate)+"×","rate"+str(rate),INK))
+	nav=panel(Vector2(20,80),INK)
+	nav.add_child(route)
+	route.add_theme_constant_override("separation",11)
+	tip=caption(route,"十七號印務    /    管理",18,GOLD)
+	divider(route)
+	shortcuts=row(route)
+	buttons.worker=button(shortcuts,"阿猜","worker")
+	buttons.m0=button(shortcuts,"青轮 01","m0",INK)
+	buttons.m1=button(shortcuts,"红匣 02","m1",INK)
+	var records:=row(route)
+	business.append(button(records,"账本","ledger"))
+	business.append(button(records,"存档","save",INK))
+	business.append(button(records,"读档","load",INK))
+	buttons.exit=button(route,"← 回街道","exit",INK)
+	divider(route)
+	caption(route,"镜头与灯光",14,TEAL)
+	var modes:=row(route)
+	light=button(modes,"日夜 · 自动","light",INK)
+	split=button(modes,"剖切","cut",INK)
+	var zoom:=row(route)
+	button(zoom,"−","wider",INK)
+	scale_label=caption(zoom,"100%",15)
+	scale_label.custom_minimum_size.x=50
+	scale_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	button(zoom,"＋","closer",INK)
+	button(zoom,"全景","reset",INK)
+	caption(route,"滚轮缩放    双击跟随    F 聚焦    Esc 返回",13,Color("a1b4b2"))
+	nav.hide()
+	var deck:=panel(Vector2.ZERO)
+	var bottom:=row(deck)
+	var accent:=ColorRect.new()
+	accent.custom_minimum_size.x=3
+	accent.color=GOLD
+	bottom.add_child(accent)
+	var info:=column(bottom)
+	info.add_theme_constant_override("separation",3)
+	objective=caption(info,"",15,GOLD)
+	status=caption(info,"",14,Color("c1d5cf"))
+	actions=panel(Vector2.ZERO)
+	var quick:=row(actions)
+	order_button=button(quick,"今日加单","orders",TEAL)
+	business.append(order_button)
+	buttons.enter=button(quick,"进酒吧 →","enter",GOLD)
+	buttons.down=button(quick,"下楼去工厂 ↓","down",GOLD)
+	buttons.up=button(quick,"↑ 回酒吧","up",INK)
 	event_box = panel(Vector2.ZERO,BLUSH)
 	var event_col := column(event_box)
 	offer = caption(event_col,"",17)
@@ -155,7 +216,7 @@ func build(font: Font) -> void:
 	button(offer_row,"婉拒","skip",CREAM)
 	event_box.visible = false
 	notice = caption(ui,"",17,CREAM)
-	notice.add_theme_stylebox_override("normal",style(INK,INK,15))
+	notice.add_theme_stylebox_override("normal",style(INK,Color("44645b"),15))
 	notice.visible = false
 	report = panel(Vector2(18,165))
 	var content := column(report)
@@ -164,7 +225,7 @@ func build(font: Font) -> void:
 	card_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button(header,"×","close",CREAM)
 	badge = caption(content,"",16,INK)
-	badge.add_theme_stylebox_override("normal",style(GOLD,INK,9))
+	badge.add_theme_stylebox_override("normal",style(Color("b5dacd"),INK,9))
 	card_body = caption(content,"",16)
 	card_body.custom_minimum_size.x = 312.0
 	card_body.add_theme_constant_override("line_spacing",6)
@@ -179,6 +240,8 @@ func toast(t: String) -> void:
 	notice.reset_size()
 
 func show_view(key: String) -> void:
+	drawer=false
+	nav.hide()
 	view = key
 	panel_pos_set = false
 	mode_key = ""
@@ -199,10 +262,18 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 	var s: Dictionary = sim.s
 	var screen := ui.size
 	var deck: PanelContainer = ui.get_node("Controls")
-	head.position.x = floorf((screen.x-head.size.x)*0.5)
-	deck.position = Vector2(floorf((screen.x-deck.size.x)*0.5),screen.y-deck.size.y-8.0)
-	place.text = ["曼谷街头","酒吧  1F","工厂  B1"][level]
-	stats.text = "   ฿%d   ·   %s   ·   %d×  " % [s.cash,sim.time_text(),s.speed]
+	menu.text="收起" if drawer else "管理"
+	shortcuts.visible=level==2
+	nav.reset_size()
+	for box in [head,clock_panel,deck,actions]:
+		box.reset_size()
+	clock_panel.position=Vector2(screen.x-clock_panel.size.x-20,16)
+	deck.position=Vector2(20,screen.y-deck.size.y-16)
+	actions.position=Vector2(screen.x-actions.size.x-20,screen.y-actions.size.y-16)
+	place.text = ["曼谷街头","酒吧   /   1F","工厂   /   B1"][level]
+	wallet.text="฿  %s"%s.cash
+	wallet.visible=not preview
+	stats.text=sim.time_text()
 	light.text = ["日夜 · 自动","预设 · 白天","预设 · 霓虹"][lighting+1]
 	split.visible = level != 0
 	split.text = "剖切视图" if cut else "内部视图"
@@ -211,13 +282,18 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 		buttons[key].visible = key in [["enter"],["exit","down"],["worker","m0","m1","up"]][level]
 	for i in 3:
 		var rate: int = [1,2,4][i]
-		speed_buttons[i].text = ("● " if rate == s.speed else "")+str(rate)+"×"
-	status.text = ["点击粉色招牌下的入口，或按左侧的进酒吧按钮。","穿过吧台，点击右侧楼梯前往地下工厂。","选一台机器，安排阿猜值守。"][level]
+		var active: bool=rate==s.speed
+		var speed:=speed_buttons[i]
+		if speed.get_meta("active",null)!=active:
+			speed.set_meta("active",active)
+			speed.add_theme_color_override("font_color",INK if active else Color("abc1bc"))
+			speed.add_theme_stylebox_override("normal",style(TEAL if active else Color("1a292c"),TEAL if active else Color("1a292c"),8))
+	status.text = ["点击粉色招牌下的入口，或按右下角的进酒吧按钮。","穿过吧台，点击右侧楼梯前往地下工厂。","选一台机器，安排阿猜值守。"][level]
 	if level == 2 or not s.tour:
 		status.text = "%s    /    青轮 %s %d%%    ·    红匣 %s %d%%    ·    已交付 %d 批" % [sim.task_text(),sim.status(0),percent(sim,0),sim.status(1),percent(sim,1),s.paid[0]+s.paid[1]]
 	objective.visible = not preview
 	if not preview:
-		order_button.text = sim.order_text().replace(" · ","\n")
+		order_button.text = sim.order_text()
 		route.get_parent().reset_size()
 		var total: int = s.paid[0]+s.paid[1]
 		if not s.order.is_empty() and s.order.status=="active":
@@ -254,8 +330,8 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 	if not panel_pos_set or absf(target_x - screen.x*0.5) > screen.x*0.12:
 		panel_on_left = target_x > screen.x*0.5
 		panel_pos_set = true
-	var x := nav.position.x+nav.size.x+8.0 if panel_on_left else screen.x-report.size.x-15.0
-	report.position = Vector2(x,210.0 if event_box.visible and not panel_on_left else 144.0)
+	var x := 20.0 if panel_on_left else screen.x-report.size.x-20.0
+	report.position = Vector2(x,minf(228.0,screen.y-report.size.y-95) if event_box.visible and not panel_on_left else 86.0)
 
 func percent(sim, id: int) -> int:
 	return int(100.0*sim.s.progress[id]/sim.cfg.machines[id].ticks)
