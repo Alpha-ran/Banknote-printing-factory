@@ -284,7 +284,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target_x
 		var rate: int = [1,2,4][i]
 		var active: bool=rate==s.speed
 		var speed:=speed_buttons[i]
-		if speed.get_meta("active",null)!=active:
+		if not speed.has_meta("active") or speed.get_meta("active")!=active:
 			speed.set_meta("active",active)
 			speed.add_theme_color_override("font_color",INK if active else Color("abc1bc"))
 			speed.add_theme_stylebox_override("normal",style(TEAL if active else Color("1a292c"),TEAL if active else Color("1a292c"),8))
