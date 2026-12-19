@@ -333,7 +333,26 @@ for tag,(parent,groups) in parts.items():
             mod.harden_normals=True
             o.modifiers.new("Face normals","WEIGHTED_NORMAL")
 bpy.context.view_layer.update()
+# A Blender bump height field is not a tangent-space RGB normal.
+# Keep bump for Cycles, export albedo and metal/roughness independently.
+links=[]
+for material in bpy.data.materials:
+    if not material.use_nodes: continue
+    t=material.node_tree
+    for link in list(t.links):
+        if link.from_node.type=="BUMP" and link.to_socket.name=="Normal":
+            links.append((t,link.from_socket,link.to_socket))
+            t.links.remove(link)
 bpy.ops.export_scene.gltf(filepath=str(assets/'Workshop.glb'),export_format='GLB',export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+for t,src,dst in links: t.links.new(src,dst)
+import json
+with (assets/'Workshop.glb').open('rb') as stream:
+    stream.seek(12)
+    size=int.from_bytes(stream.read(4),'little')
+    stream.read(4)
+    materials=json.loads(stream.read(size))['materials']
+    assert not any('normalTexture' in m for m in materials)
+    assert any('baseColorTexture' in m['pbrMetallicRoughness'] for m in materials)
 def area(name,at,power,color,scale):
     a=bpy.data.lights.new(name,'AREA')
     a.energy=power
