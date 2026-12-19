@@ -35,7 +35,6 @@ func build(cfg: Dictionary) -> void:
 	street(levels[0])
 	interior(levels[1],1)
 	bar(levels[1])
-	interior(levels[2],2)
 	cellar(levels[2],cfg)
 	pointer = a.ring(self,Vector3(0,0.035,0),0.54,0.04,a.GOLD)
 	pointer.material_override = a.finish(a.GOLD,"neon")
@@ -171,35 +170,25 @@ func rails(p: Node3D, upstairs: bool) -> void:
 		rail.rotation.x = 0.616 if upstairs else 0.0
 
 func cellar(p: Node3D, cfg: Dictionary) -> void:
+	p.add_child(print_room)
+	print_room.build(a)
+	var sides := print_room.find_child("Sides",true,false)
+	if sides!=null:
+		panels.append([sides,Vector3.RIGHT,2])
 	for i in 2:
 		var machine := Machine.new()
 		p.add_child(machine)
-		machine.build(a,i,cfg.machines[i])
+		machine.build(a,i,cfg.machines[i],print_room)
 		machines.append(machine)
 		targets["m"+str(i)] = machine
 		var x: float = cfg.machines[i].x
 		a.lamp(p,Vector3(x,2.95,0.36),"ffca80" if i==0 else "91e3d3",1.26,4.1)
 		a.ring(p,Vector3(x,0.038,-0.02),0.38,0.023,a.CREAM)
-	var fittings := a.group(p,Vector3.ZERO,"CellarBackFittings")
-	panels.append([fittings,Vector3.FORWARD,2])
-	p.add_child(print_room)
-	print_room.build(a)
-	for j in 8:
-		var h := (j+1)*0.237
-		a.box(p,Vector3(4.44,h/2,-1.03-j*0.34),Vector3(1.99,h,0.345),"35424a")
-		a.box(p,Vector3(4.44,h,-1.0-j*0.34),Vector3(1.96,0.035,0.29),"78858a")
-	rails(p,true)
-	a.sign_text(fittings,Vector3(4.44,2.75,-3.68),"BAR    ↑",0.45,a.PINK)
 	portal(p,Vector3(4.44,0,-0.76),"up","▲   回酒吧",2)
-	a.box(p,Vector3(-4.85,0.29,2.48),Vector3(1.07,0.58,2.19),a.TEAL)
-	a.box(p,Vector3(-5.32,0.76,2.48),Vector3(0.22,0.82,2.19),a.TEAL)
-	a.round_part(p,Vector3(-3.93,0.30,3.21),0.28,0.6,a.RED)
-	a.sign_text(p,Vector3(-4.91,1.56,2.52),"休息区",0.23,a.CREAM,true)
 	p.add_child(actor)
 	actor.name = cfg.worker_id
 	actor.build(a)
 	targets.worker = actor
-	print_room.weather(p,actor)
 
 func update_view(_cam, selected: String, night: float, dt: float) -> void:
 	fan.rotation.y += dt*1.2

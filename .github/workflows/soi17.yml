@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 42
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
       GODOT_VERSION: '4.4.1'
@@ -23,7 +23,26 @@ jobs:
       - name: Set up display, font and OpenGL
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+          sudo apt-get install -y --no-install-recommends blender python3-numpy xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+      - name: Build Blender scene, export GLB and render inspection view
+        run: |
+          set -euo pipefail
+          mkdir -p build/models
+          touch build/.gdignore
+          blender --background --factory-startup --python-exit-code 1 --python tools/workshop.py 2>&1 | tee build/blender.log
+          grep 'WORKSHOP_READY' build/blender.log
+          test -s build/models/Soi17-Workshop.blend
+          test -s build/models/presses.jpg
+          cp models/Workshop.glb build/models/
+      - name: Upload editable Blender source and render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-Blender-${{ github.run_attempt }}
+          path: |
+            build/models/
+            build/blender.log
+          retention-days: 30
       - name: Bundle Noto fonts and license notices
         run: /usr/bin/python3 tools/prepare_fonts.py
       - name: Get matching editor and macOS template
@@ -48,6 +67,11 @@ jobs:
           mkdir -p "$tpl"
           unzip -j "$pack" 'templates/macos.zip' -d "$tpl"
           test -s "$tpl/macos.zip"
+      - name: Import Blender assets
+        run: |
+          "$GODOT_BIN" --headless --path . --import 2>&1 | tee build/import-model.log
+          test -s models/Workshop.glb.import
+          if grep -Eq 'ERROR:|Parse Error' build/import-model.log; then exit 1; fi
       - name: Run M1 and M2, render both screen sizes and export
         run: bash tools/package_macos.sh --graphics
       - name: Render the full shift and capture follow frames
@@ -105,7 +129,7 @@ jobs:
           codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
-          grep -F 'SOI17_PACK_OK 0.2.3-dev' launch.log
+          grep -F 'SOI17_PACK_OK 0.2.4-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           arch -arm64 "$bin" --resolution 960x540 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
           grep -Fx 'SOI17_SHIFT_OK' shift.log
@@ -119,7 +143,7 @@ jobs:
           roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
           codesign --verify --deep --strict --verbose=2 "$roundtrip"
           arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
-          test "$(grep -cF 'SOI17_PACK_OK 0.2.3-dev' launch.log)" -eq 2
+          test "$(grep -cF 'SOI17_PACK_OK 0.2.4-dev' launch.log)" -eq 2
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           cp launch.log shift.log verified/
           cd verified
@@ -136,7 +160,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Soi17-0.2.3-Mac-${{ github.run_attempt }}
+          name: Soi17-0.2.4-Mac-${{ github.run_attempt }}
           path: |
             verified/Soi17-macOS.zip
             verified/SHA256SUMS.txt

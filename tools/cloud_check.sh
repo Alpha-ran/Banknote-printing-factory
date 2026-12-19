@@ -17,6 +17,7 @@ run_stage() {
 }
 run_stage import --editor --quit
 run_stage entry --quit-after 12 -- --m1
+grep -q "SOI17_BLENDER_LOADED" build/entry.log
 run_stage route --fixed-fps 60 --script res://tests/route.gd
 grep -q 'Route failures 0' build/route.log
 run_stage rules --script res://tests/rules.gd
