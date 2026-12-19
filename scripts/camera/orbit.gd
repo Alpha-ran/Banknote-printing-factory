@@ -1,125 +1,105 @@
 extends Camera3D
-
-const DEFAULTS = [
-	[Vector3(0, 1.65, 1.35), -0.29, 0.39, 13.0, 5.0, 19.0],
-	[Vector3(0, 0.62, 0.1), 0.27, 0.67, 12.1, 2.4, 16.0],
-	[Vector3(0, 0.72, 0.0), -0.18, 0.59, 11.2, 2.0, 15.0]
-]
+# Fixed north-up map projection. Coordinates in the screen plane are measured in metres.
+const TILT := PI * 46.0 / 180.0
+const SCALES := [10.8, 9.0, 7.2, 5.4]
+const ROOM := Rect2(-6.13,-3.25,12.26,8.58)
+const STREET := Rect2(-10.75,-7.08,21.5,13.90)
+const WHOLE := Vector2(0.0,0.92)
+const FRONT := Vector2(0.0,-0.18)
 var level := 0
-var focus := Vector3.ZERO
-var azimuth := 0.0
-var elevation := 0.0
-var radius := 0.0
-var anchor := Vector3.ZERO
-var view_angle := 0.0
-var slope := 0.0
-var distance := 0.0
+var step_index := 0
 var follow: Node3D
-var history := {}
-var rotate_gain := 1.0
-var pan_gain := 1.0
-var zoom_gain := 1.0
+var aim := FRONT
+var center := FRONT
+var basis_up := Vector3(0.0,cos(TILT),-sin(TILT))
+var back := Vector3(0.0,sin(TILT),cos(TILT))
 
 func _ready() -> void:
-	fov = 48
-	near = 0.05
-	far = 100.0
+	projection = Camera3D.PROJECTION_ORTHOGONAL
+	keep_aspect = Camera3D.KEEP_HEIGHT
+	near = 0.1
+	far = 65.0
 	current = true
-	var prefs := ConfigFile.new()
-	if prefs.load("user://camera.cfg") == OK:
-		rotate_gain = clampf(prefs.get_value("input", "orbit", 1.0), 0.25, 3.0)
-		pan_gain = clampf(prefs.get_value("input", "pan", 1.0), 0.25, 3.0)
-		zoom_gain = clampf(prefs.get_value("input", "zoom", 1.0), 0.25, 3.0)
 	reset_view()
+	get_viewport().size_changed.connect(frame_map)
 
-func set_gain(value: float) -> void:
-	rotate_gain = value
-	pan_gain = value
-	zoom_gain = value
-	var prefs := ConfigFile.new()
-	for key in ["orbit", "pan", "zoom"]:
-		prefs.set_value("input", key, value)
-	if prefs.save("user://camera.cfg") != OK:
-		push_warning("无法保存相机偏好")
+func home() -> Vector2:
+	return FRONT if level == 0 else WHOLE
 
 func reset_view() -> void:
+	step_index = 0
 	follow = null
-	var d: Array = DEFAULTS[level]
-	focus = d[0]
-	azimuth = d[1]
-	elevation = d[2]
-	radius = d[3]
-	place(1.0)
+	aim = home()
+	frame_map()
 
 func go(to: int) -> void:
-	follow = null
-	history[level] = [focus, azimuth, elevation, radius]
 	level = to
-	if history.has(to):
-		var saved: Array = history[to]
-		focus = saved[0]
-		azimuth = saved[1]
-		elevation = saved[2]
-		radius = saved[3]
-		place(1.0)
-	else:
-		reset_view()
+	follow = null
+	aim = home()
+	frame_map()
 
 func point_at(target: Node3D, tracking := false) -> void:
 	if not is_instance_valid(target) or not target.is_visible_in_tree():
 		return
 	follow = target if tracking else null
-	focus = target.global_position + Vector3.UP * 0.9
-	if level == 0:
-		focus = Vector3(0,1.95,1.42)
-		azimuth = -0.18
-	radius = 4.8 if tracking else 5.1
-	elevation = 0.43
+	aim = project_subject(target)
+	frame_map()
 
-func move_on_plane(axes: Vector2, scale_factor: float) -> void:
-	follow = null
-	focus += Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, azimuth) * scale_factor * pan_gain
-	var w := 6.0 if level == 0 else 4.85
-	focus.x = clampf(focus.x, -w, w)
-	focus.z = clampf(focus.z, -2.7 if level else -0.5, 2.7 if level else 4.0)
+func project_subject(target: Node3D) -> Vector2:
+	var pos := target.global_position + Vector3.UP*0.86
+	return Vector2(pos.x, pos.dot(basis_up))
 
-func mouse_drag(relative: Vector2, rotating: bool) -> void:
-	if rotating:
-		azimuth -= relative.x * 0.007 * rotate_gain
-		elevation = clampf(elevation + relative.y * 0.006 * rotate_gain, 0.20, 1.34)
-	else:
-		move_on_plane(-relative, radius / get_viewport().get_visible_rect().size.y)
+func zoom(steps: int) -> void:
+	step_index = clampi(step_index-steps,0,SCALES.size()-1)
+	frame_map()
 
-func zoom(steps: float) -> void:
-	radius = clampf(radius * exp(steps * zoom_gain * 0.14), DEFAULTS[level][4], DEFAULTS[level][5])
+func focus_subject(target: Node3D) -> void:
+	step_index = maxi(step_index,2)
+	point_at(target,target==follow)
 
-func advance(delta: float) -> void:
-	var axes := Input.get_vector("cam_left", "cam_right", "cam_forward", "cam_back")
-	if not axes.is_zero_approx():
-		move_on_plane(axes, delta * radius * 0.64)
+func advance(_delta: float) -> void:
 	if is_instance_valid(follow) and follow.is_visible_in_tree():
-		focus = follow.global_position + Vector3.UP * 0.95
+		aim = project_subject(follow)
 	else:
 		follow = null
-	place(1.0 - exp(-12.0 * delta))
+	frame_map()
 
-func place(weight: float) -> void:
-	anchor = anchor.lerp(focus, weight)
-	view_angle = lerp_angle(view_angle, azimuth, weight)
-	slope = lerpf(slope, elevation, weight)
-	distance = lerpf(distance, radius, weight)
-	var ray := Vector3(0, sin(slope), cos(slope)).rotated(Vector3.UP, view_angle)
-	position = anchor + ray * distance
-	look_at(anchor, Vector3.UP)
+func limited(value: float, lo: float, hi: float, half_span: float, middle: float) -> float:
+	if hi-lo<=2.0*half_span:
+		return middle
+	return clampf(value,lo+half_span,hi-half_span)
+
+func frame_map() -> void:
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.y<=0 or vp.x<=0:
+		return
+	var aspect := vp.x/vp.y
+	var bounds := STREET if level == 0 else ROOM
+	var base := home()
+	var height: float = SCALES[step_index]
+	# The small interiors fit the screen at the default scale. Only larger maps scroll.
+	size = maxf(height,height*1.35/aspect)
+	var half_w := size*aspect*0.5
+	var half_h := size*0.5
+	center.x = limited(aim.x,bounds.position.x,bounds.end.x,half_w,base.x)
+	center.y = limited(aim.y,bounds.position.y,bounds.end.y,half_h,base.y)
+	if step_index==0:
+		center = base
+	var origin := Vector3.RIGHT*center.x + basis_up*center.y + back*28.0
+	transform = Transform3D(Basis(Vector3.RIGHT,basis_up,back),origin)
 
 func capture() -> Dictionary:
-	return {"x":focus.x, "y":focus.y, "z":focus.z, "yaw":azimuth, "pitch":elevation, "r":radius}
+	return {"map":1,"x":center.x,"y":0.0,"z":center.y,"yaw":0.0,"pitch":TILT,"r":float(SCALES[step_index]),"tracking":is_instance_valid(follow)}
 
-func restore(v: Dictionary) -> void:
-	follow = null
-	history.clear()
-	focus = Vector3(v.x, v.y, v.z)
-	azimuth = v.yaw
-	elevation = v.pitch
-	radius = clampf(v.r, DEFAULTS[level][4], DEFAULTS[level][5])
-	place(1.0)
+func restore(v: Dictionary, actor: Node3D) -> void:
+	# Old perspective coordinates and angles have no equivalent on the map.
+	reset_view()
+	if v.get("map",0)!=1:
+		if level==2:
+			point_at(actor,true)
+		return
+	step_index = maxi(0,SCALES.find(v.r))
+	aim = Vector2(v.x,v.z)
+	if level==2 and v.get("tracking",false) is bool and v.get("tracking",false):
+		point_at(actor,true)
+	frame_map()

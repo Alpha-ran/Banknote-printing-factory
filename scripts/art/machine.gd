@@ -6,8 +6,6 @@ var label: Label3D
 var id: int
 var phase := 0.0
 var hitbox: Area3D
-var bounds: AABB
-var cutaway := false
 
 func build(a, which: int, config: Dictionary) -> void:
 	id = which
@@ -40,20 +38,10 @@ func build(a, which: int, config: Dictionary) -> void:
 		shuttle = a.box(self,Vector3(0,1.178,0.723),Vector3(0.39,0.10,0.085),a.CREAM)
 		a.sign_text(self,Vector3(0,0.56,0.66),"CORAL   /   02",0.14)
 	lamp = a.round_part(self,Vector3(w*0.36,h+0.33,0.30),0.105,0.18,a.GOLD)
-	label = a.sign_text(self,Vector3(0,h+0.65,0.0),config.name,0.23,a.CREAM,true)
+	label = a.sign_text(self,Vector3(0,h+0.84,-0.55),config.name,0.23,a.CREAM,true)
 	var size := Vector3(w+0.12,h+0.33,1.63)
 	var center := Vector3(0,h*0.5+0.16,0.08)
 	hitbox = a.pick(self,"m"+str(id),center,size,2)
-	bounds = AABB(center - size*0.5,size)
-
-func clear_sightline(eye: Vector3, target: Vector3, tracking: bool) -> void:
-	var blocked: bool = tracking and bounds.intersects_segment(to_local(eye),to_local(target)) != null
-	if cutaway == blocked:
-		return
-	cutaway = blocked
-	# The independent work lights remain visible during a foreground cut.
-	visible = not blocked
-	hitbox.collision_layer = 0 if blocked else 4
 
 func animate(a, status: String, dt: float) -> void:
 	if status == "运转":

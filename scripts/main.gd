@@ -3,13 +3,13 @@ extends Node3D
 const Simulation = preload("res://scripts/core/simulation.gd")
 const SaveSlot = preload("res://scripts/core/save_slot.gd")
 const District = preload("res://scripts/art/district.gd")
-const Orbit = preload("res://scripts/camera/orbit.gd")
+const MapCamera = preload("res://scripts/camera/orbit.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
 const EXITS := [{"enter":1},{"exit":0,"down":2},{"up":1}]
 var sim := Simulation.new()
 var slot := SaveSlot.new()
 var town := District.new()
-var cam := Orbit.new()
+var cam := MapCamera.new()
 var hud := Hud.new()
 var level := 0
 var selected := ""
@@ -17,7 +17,6 @@ var lighting := -1
 var request := {}
 var last_change := -1000
 var last_click := Vector2(-10000,-10000)
-var drag := 0
 var preview_only := false
 
 func _ready() -> void:
@@ -33,11 +32,14 @@ func _ready() -> void:
 	hud.build(town.a.font)
 	hud.command.connect(handle)
 	if preview_only:
-		hud.tip.text = "M1  /  巡视预览"
+		hud.tip.text = "巡视预览"
 		hud.set_preview()
 		lighting = 0
 	hud.toast("巷尾十七号  ·  固定酒吧开局")
 	present(0.0)
+	if "--verify-shift" in OS.get_cmdline_user_args() and OS.get_environment("GITHUB_ACTIONS")=="true":
+		add_child(preload("res://scripts/verify_shift.gd").new())
+		return
 	if "--check-pack" in OS.get_cmdline_user_args():
 		if town.machines.size() != 2 or not town.actor.is_inside_tree() or sim.cfg.machines.size()!=2:
 			get_tree().quit(1)
@@ -79,11 +81,12 @@ func travel(key: String) -> void:
 		return
 	request.clear()
 	last_change = Time.get_ticks_msec()
-	drag = 0
 	close()
 	level = EXITS[level][key]
 	town.show_level(level)
 	cam.go(level)
+	if level==2:
+		cam.point_at(town.actor,true)
 
 func close() -> void:
 	hud.show_view("")
@@ -99,14 +102,9 @@ func choose(key: String, twice: bool) -> void:
 			selected = key
 			hud.toast("巷尾十七号   ·   双击店面进入")
 	elif level == 2 and key in ["worker","m0","m1"]:
-		if key != "worker":
-			cam.follow = null
-			for machine in town.machines:
-				machine.clear_sightline(Vector3.ZERO,Vector3.ZERO,false)
+		cam.point_at(town.targets[key],key=="worker" and (twice or cam.follow==town.actor))
 		selected = key
 		hud.show_view(key)
-		if key == "worker" and twice:
-			cam.point_at(town.actor,true)
 	else:
 		close()
 
@@ -144,7 +142,7 @@ func handle(key: String) -> void:
 			town.section = restored.cut
 			town.actor.position = sim.position()
 			cam.go(level)
-			cam.restore(restored.camera)
+			cam.restore(restored.camera,town.actor)
 			lighting = restored.light
 			hud.toast("已恢复班次")
 		"follow":
@@ -152,12 +150,13 @@ func handle(key: String) -> void:
 				cam.point_at(town.actor,true)
 		"focus":
 			if town.targets.has(selected):
-				cam.point_at(town.targets[selected])
+				cam.focus_subject(town.targets["enter" if selected=="building" else selected])
 		"reset":
 			cam.reset_view()
-		"gain":
-			var factor := cam.pan_gain + 0.5
-			cam.set_gain(0.5 if factor>2.0 else factor)
+		"closer":
+			cam.zoom(-1)
+		"wider":
+			cam.zoom(1)
 		"cut":
 			town.section = not town.section
 		"light":
@@ -171,13 +170,8 @@ func handle(key: String) -> void:
 		"tea","skip":
 			sim.respond(hud.shown_offer,key=="tea")
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and not event.pressed and event.button_index == drag:
-		drag = 0
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		drag = 0
 		request.clear()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -190,12 +184,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				var origin := cam.project_ray_origin(event.position)
 				request = {"ray":cam.project_ray_normal(event.position),"origin":origin,
 					"level":level,"double":event.double_click}
-			MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE:
-				drag = event.button_index
 			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
 				cam.zoom(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
-	elif event is InputEventMouseMotion and drag != 0:
-		cam.mouse_drag(event.relative,drag==MOUSE_BUTTON_RIGHT)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action_pressed("focus_target"):
 			handle("focus")

@@ -23,7 +23,9 @@ jobs:
       - name: Set up display, font and OpenGL
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+      - name: Bundle Noto fonts and license notices
+        run: /usr/bin/python3 tools/prepare_fonts.py
       - name: Get matching editor and macOS template
         shell: bash
         run: |
@@ -48,6 +50,15 @@ jobs:
           test -s "$tpl/macos.zip"
       - name: Run M1 and M2, render both screen sizes and export
         run: bash tools/package_macos.sh --graphics
+      - name: Render the full shift and capture follow frames
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT_BIN" --path . --audio-driver Dummy --disable-vsync --fixed-fps 30 --resolution 1280x720 --quit-after 1800 -- --verify-shift 2>&1 | tee build/shift.log
+          grep -Fx 'SOI17_SHIFT_OK' build/shift.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' build/shift.log; then exit 1; fi
+          mkdir -p build/evidence/shift
+          cp "$RUNNER_TEMP"/soi17-qa/*.png build/evidence/shift/
+          test "$(find build/evidence/shift -name 'walk-*.png' | wc -l)" -eq 30
       - name: Keep test logs and engine images
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,7 +82,7 @@ jobs:
   apple-silicon:
     needs: build
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -88,18 +99,48 @@ jobs:
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
           bin="$app/Contents/MacOS/$exe"
           test -x "$bin"
-          lipo -verify_arch arm64 "$bin"
+          lipo "$bin" -verify_arch arm64
+          lipo "$bin" -archs
+          # Internal test build only. Seal it on the target OS with an ad hoc signature.
+          codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
-          grep -F 'SOI17_PACK_OK 0.2.0-dev' launch.log
+          grep -F 'SOI17_PACK_OK 0.2.1-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
+          arch -arm64 "$bin" --resolution 960x540 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
+          grep -Fx 'SOI17_SHIFT_OK' shift.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' shift.log; then exit 1; fi
+          test -s "$RUNNER_TEMP/soi17-qa/04-next-day.png"
+          test -s "$RUNNER_TEMP/soi17-qa/01-board.png"
+          test -s "$RUNNER_TEMP/soi17-qa/03-ledger.png"
+          mkdir -p verified
+          ditto -c -k --keepParent "$app" verified/Soi17-macOS.zip
+          ditto -x -k verified/Soi17-macOS.zip "$RUNNER_TEMP/roundtrip"
+          roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
+          codesign --verify --deep --strict --verbose=2 "$roundtrip"
+          arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
+          test "$(grep -cF 'SOI17_PACK_OK 0.2.1-dev' launch.log)" -eq 2
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
+          cp launch.log shift.log verified/
+          cd verified
           shasum -a 256 Soi17-macOS.zip | tee SHA256SUMS.txt
+      - name: Save native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-native-evidence-${{ github.run_attempt }}
+          path: |
+            launch.log
+            shift.log
+            ${{ runner.temp }}/soi17-qa/*.png
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Soi17-0.2.0-Mac-${{ github.run_attempt }}
+          name: Soi17-0.2.1-Mac-${{ github.run_attempt }}
           path: |
-            Soi17-macOS.zip
-            SHA256SUMS.txt
-            launch.log
+            verified/Soi17-macOS.zip
+            verified/SHA256SUMS.txt
+            verified/launch.log
+            verified/shift.log
           if-no-files-found: error
           retention-days: 14

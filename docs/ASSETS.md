@@ -8,3 +8,7 @@
 - scripts/art/worker.gd 生成约 1.7 米高的阿猜，使用脚底原点、头部、眉毛、手臂和腿部的独立旋转节点。在休息点与手之间切换杯子，尚无完整放杯动作。
 - scripts/ui/hud.gd 绘制信息卡、楼层、速度、小票及通知。需复核字形、标牌、阴影与窄屏布局，补齐头像和音效。
 - 未提供 ABF-Day-Night.png 和 Style-Board.png，以 V1.2 第 3 章文字为准。后续正式角色使用骨骼与动画资源，保留设备运动件、剖切墙和灯光的独立控制。
+
+## 试玩版字体
+
+云端构建由 tools/prepare_fonts.py 从 Ubuntu 的 fonts-noto-cjk 和 fonts-noto-core 提取简体中文字体、泰文和符号字体，许可文件随游戏数据包存储在 fonts 目录。未准备资源的开发环境仍可使用系统字体。
