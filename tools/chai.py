@@ -219,7 +219,7 @@ def scalp(a,t,h=0):
     edge=.083+.049*exp(-((aa-1.52)/.64)**2)+.099*exp(-(aa/.978)**6)-.009*exp(-((aa-.88)/.175)**2)+.002*sin(13*a)+.001*sin(29*a)
     z=edge+(.24-edge)*t
     v=point(a,z)
-    n=Vector((sin(a)*(1-t*t),-cos(a)*(1-t*t),t**1.55)).normalized()
+    n=Vector((sin(a)*(1-t*t),-cos(a)*(1-t*t),max(0,t)**1.55)).normalized()
     return v+n*(.00072+.0026*t+h)
 grid([[scalp(i*pi/100,j/55) for i in range(200)] for j in range(56)],locks)
 def lock(mat,a,b,c,d,width,depth,segments=10):
