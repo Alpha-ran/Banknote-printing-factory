@@ -3,7 +3,7 @@ extends Camera3D
 const TILT := PI * 46.0 / 180.0
 const SCALES := [10.8, 9.0, 7.2, 5.4]
 const FACTORY := Rect2(-12.0,-7.19,24.0,13.87)
-const ROOM := Rect2(-6.13,-3.25,12.26,8.58)
+const ROOM := Rect2(-9.68,-4.57,19.36,10.95)
 const STREET := Rect2(-10.75,-7.08,21.5,13.90)
 const WHOLE := Vector2(0.0,0.92)
 const FRONT := Vector2(0.0,-0.18)
@@ -83,7 +83,7 @@ func frame_map() -> void:
 	if level==2:
 		height*=1.25
 	# The small interiors fit the screen at the default scale. Only larger maps scroll.
-	size = minf(height,height*16.0/9.0/aspect) if level==2 else maxf(height,height*1.35/aspect)
+	size = minf(height,height*16.0/9.0/aspect) if level!=0 else maxf(height,height*1.35/aspect)
 	var half_w := size*aspect*0.5
 	var half_h := size*0.5
 	center.x = limited(aim.x,bounds.position.x,bounds.end.x,half_w,base.x)

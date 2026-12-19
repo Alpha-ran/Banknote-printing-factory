@@ -33,7 +33,10 @@ jobs:
           grep 'WORKSHOP_READY' build/blender.log
           test -s build/models/Soi17-Workshop.blend
           test -s build/models/presses.jpg
-          cp models/Workshop.glb build/models/
+          blender --background --factory-startup --python-exit-code 1 --python tools/bar.py 2>&1 | tee build/bar.log
+          grep 'BAR_READY' build/bar.log
+          test -s build/models/Soi17-Bar.blend
+          cp models/{Workshop,Bar}.glb build/models/
       - name: Upload editable Blender source and render
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,6 +74,7 @@ jobs:
         run: |
           xvfb-run -a "$GODOT_BIN" --render-thread safe --rendering-driver opengl3 --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
           test -s models/Workshop.glb.import
+          test -s models/Bar.glb.import
           # Godot 4.4.1 Mesa can report RenderingDevice.finalize during editor shutdown.
           # Preserve this diagnostic and require independent fresh-process asset checks.
           if grep -E 'ERROR:|Parse Error' build/import-model.log | grep -Fv 'ERROR: This function (finalize) can only be called from the render thread.'; then exit 1; fi
@@ -78,6 +82,13 @@ jobs:
           test -n "$(find .godot/imported -name 'Workshop.glb-*.scn' -size +0c -print -quit)"
       - name: Run M1 and M2, render both screen sizes and export
         run: bash tools/package_macos.sh --graphics
+      - name: Upload bar game frames for approval
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-Bar-Review
+          path: build/evidence/*bar*.jpg
+          if-no-files-found: error
+          retention-days: 30
       - name: Render the full shift and capture follow frames
         run: |
           set -euo pipefail
@@ -133,7 +144,7 @@ jobs:
           codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
-          grep -F 'SOI17_PACK_OK 0.2.7-dev' launch.log
+          grep -F 'SOI17_PACK_OK 0.2.8-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
           grep -Fx 'SOI17_SHIFT_OK' shift.log
@@ -147,7 +158,7 @@ jobs:
           roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
           codesign --verify --deep --strict --verbose=2 "$roundtrip"
           arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
-          test "$(grep -cF 'SOI17_PACK_OK 0.2.7-dev' launch.log)" -eq 2
+          test "$(grep -cF 'SOI17_PACK_OK 0.2.8-dev' launch.log)" -eq 2
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           cp launch.log shift.log verified/
           cd verified
@@ -164,7 +175,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Soi17-0.2.7-Mac-${{ github.run_attempt }}
+          name: Soi17-0.2.8-Mac-${{ github.run_attempt }}
           path: |
             verified/Soi17-macOS.zip
             verified/SHA256SUMS.txt

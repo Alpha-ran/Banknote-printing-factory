@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","10-coral","07-jade"] and root.size.x==1280:
+		if label in ["02-bar","11-bar-night","12-bar-counter"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -40,6 +40,14 @@ func capture() -> void:
 	await shot("01-street")
 	game.handle("enter")
 	await shot("02-bar")
+	game.lighting=1
+	await shot("11-bar-night")
+	game.cam.zoom(-2)
+	game.cam.aim=Vector2(-1.12,2.7)
+	game.cam.frame_map()
+	await shot("12-bar-counter")
+	game.cam.reset_view()
+	game.lighting=0
 	game.handle("down")
 	await shot("03-cellar-day")
 	game.hud.toggle_menu()

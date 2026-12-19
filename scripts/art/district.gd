@@ -33,7 +33,6 @@ func build(cfg: Dictionary) -> void:
 	for level_name in ["Soi17","Bar","Cellar"]:
 		levels.append(a.group(self,Vector3.ZERO,level_name))
 	street(levels[0])
-	interior(levels[1],1)
 	bar(levels[1])
 	cellar(levels[2],cfg)
 	pointer = a.ring(self,Vector3(0,0.035,0),0.54,0.04,a.GOLD)
@@ -105,69 +104,31 @@ func street(p: Node3D) -> void:
 		a.round_part(p,Vector3(-4.55+i*0.48,0.42,3.54),0.196,0.10,a.CREAM)
 	portal(p,Vector3(0,0,1.55),"enter","▼   进入酒吧",0)
 
-func interior(p: Node3D, index: int) -> void:
-	if index==1:
-		a.tiles(p,12,8)
-	else:
-		a.box(p,Vector3(0,-0.22,0),Vector3(12.16,0.41,8.16),"283644")
-	for i in 4:
-		var axis: Vector3 = [Vector3.FORWARD,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT][i]
-		var side := i%2 == 1
-		var w := 8.15 if side else 12.15
-		var at := axis*(6.0 if side else 4.0)
-		var frame := a.group(p,at)
-		frame.rotation.y = -i*PI*0.5
-		a.box(frame,Vector3(0,0.135,0),Vector3(w,0.27,0.18),"674842")
-		var wall := a.group(frame,Vector3.ZERO)
-		panels.append([wall,axis,index])
-		a.box(wall,Vector3(0,1.78,0),Vector3(w,3.1,0.15),"f3c996" if index == 1 else "547273")
-		a.box(wall,Vector3(0,0.65,0),Vector3(w,0.8,0.18),a.TEAL if index==1 else "247771")
-		for y in [1.05,3.29]:
-			a.box(wall,Vector3(0,y,0),Vector3(w,0.095,0.26),a.WOOD)
-		for x in [-w*0.36,w*0.36]:
-			a.box(wall,Vector3(x,1.78,0),Vector3(0.17,3.1,0.22),"c58f6d")
-	if index==1:
-		a.plant(p,Vector3(-5.18,0,-3.08),1.16)
-	neons.append(a.lamp(p,Vector3(4.55,2.49,-2.34),a.PINK,1.0,4.6))
-
 func bar(p: Node3D) -> void:
-	a.box(p,Vector3(-1.58,0.51,-1.25),Vector3(5.97,1.02,1.0),a.TEAL)
-	a.box(p,Vector3(-1.58,1.065,-1.25),Vector3(6.25,0.15,1.3),a.WOOD)
-	for i in 4:
-		var x := -3.92+i*1.46
-		a.round_part(p,Vector3(x,0.34,0.21),0.09,0.68,a.INK)
-		a.round_part(p,Vector3(x,0.68,0.21),0.35,0.16,a.RED,"gloss")
-		a.round_part(p,Vector3(x,0.042,0.21),0.30,0.084,a.INK)
-		a.lamp(p,Vector3(x,2.1,-1.43),a.LIGHT,0.7,2.75)
-		a.round_part(p,Vector3(x,2.49,-1.43),0.25,0.19,a.LIGHT,"neon")
-		a.round_part(p,Vector3(x,2.98,-1.43),0.025,0.88,a.INK)
-	for y in [1.11,1.82]:
-		a.box(p,Vector3(-1.47,y,-3.55),Vector3(6.04,0.11,0.54),a.WOOD)
-		for j in 16:
-			var bottle_color: String = ["8bb975","eea14b","287f79","d45d51"][j%4]
-			var x := -4.1+j*0.35
-			a.round_part(p,Vector3(x,y+0.23,-3.48),0.091,0.35,bottle_color,"gloss")
-			a.round_part(p,Vector3(x,y+0.44,-3.48),0.049,0.11,bottle_color,"gloss")
-	a.sign_text(p,Vector3(-1.4,2.83,-3.57),"SOI   17     /     AFTER   FIVE",0.34,a.PINK)
-	for u in [2.9,4.72]:
-		a.round_part(p,Vector3(u,0.38,1.87),0.095,0.75,a.INK)
-		a.round_part(p,Vector3(u,0.79,1.87),0.65,0.12,a.WOOD)
-		a.plant(p,Vector3(u,0.86,1.87),0.29)
-	a.box(p,Vector3(4.44,0.024,-2.28),Vector3(2.13,0.046,2.82),a.INK)
-	for i in 8:
-		a.box(p,Vector3(4.44,0.06,-1.05-i*0.34),Vector3(1.75,0.046,0.22),"aa684a" if i<4 else "714542")
-	rails(p,false)
+	var packed:=load("res://models/Bar.glb") as PackedScene
+	if packed==null:
+		push_error("Missing Blender bar")
+		return
+	var hall:=packed.instantiate()
+	p.add_child(hall)
+	for part in ["BarSides","Parquet","Taproom","BottleLibrary","Bandstand","Stairwell","Snooker","Booths","IndoorGarden"]:
+		if hall.find_child(part,true,false)==null:
+			push_error("Missing bar group "+part)
+	panels.append([hall.find_child("BarSides",true,false),Vector3.RIGHT,1])
+	a.sign_text(p,Vector3(-1.12,3.05,-4.72),"SOI 17   •   สายลม   /   AFTER FIVE",0.294,"ffb1c1")
+	a.sign_text(p,Vector3(4.44,2.36,-4.84),"B1   /   STAFF",0.24,"81ffdb")
+	a.sign_text(p,Vector3(-7.28,0.92,-2.68),"17",0.30,"351c28")
+	for x in [-3.71,-1.25,1.21]:
+		a.lamp(p,Vector3(x,2.06,-2.68),"ffb368",1.62,3.32)
+	for x in [-7.41,-3.29,3.29,7.41]:
+		a.lamp(p,Vector3(x,1.62,3.59),"ffa766",1.38,2.88)
+	a.lamp(p,Vector3(-7.32,2.77,-2.82),"ff4e79",2.66,4.18)
+	a.lamp(p,Vector3(7.6,2.02,-1.78),"78ffdb",1.97,3.83)
+	a.lamp(p,Vector3(4.44,1.85,-3.98),"54ffdc",1.41,3.66)
+	neons.append(a.lamp(p,Vector3(-1.13,2.68,-4.16),"ff4476",1.0,4.18))
 	portal(p,Vector3(4.44,0,-1.18),"down","▼   地下工厂",1)
-	portal(p,Vector3(0,0,3.05),"exit","↩   回街道",1)
-
-func rails(p: Node3D, upstairs: bool) -> void:
-	for side in [-1,1]:
-		var x: float = 4.44 + float(side)*1.035
-		for i in 4:
-			var h := i*0.58 if upstairs else 0.0
-			a.round_part(p,Vector3(x,0.49+h,-1.0-i*0.82),0.048,0.94,a.INK)
-		var rail := a.box(p,Vector3(x,0.96+(0.87 if upstairs else 0.0),-2.23),Vector3(0.095,0.105,3.12 if upstairs else 2.62),a.BRASS)
-		rail.rotation.x = 0.616 if upstairs else 0.0
+	portal(p,Vector3(0,0,5.12),"exit","↩   回街道",1)
+	print("SOI17_BAR_LOADED ",hall.get_child_count())
 
 func cellar(p: Node3D, cfg: Dictionary) -> void:
 	p.add_child(print_room)
@@ -212,5 +173,9 @@ func update_view(_cam, selected: String, night: float, dt: float) -> void:
 		environment.ambient_light_color = Color("c4ded8").lerp(Color("93a1c0"),night)
 		environment.ambient_light_energy=lerpf(0.58,0.42,night)
 	sun.light_energy = lerpf(1.06,0.33,night)*(0.46 if active==2 else 1.0)
+	if active==1:
+		environment.ambient_light_color=Color("ffdfc6").lerp(Color("b1a8d9"),night)
+		environment.ambient_light_energy=lerpf(0.56,0.39,night)
+		sun.light_energy=lerpf(0.64,0.22,night)
 	for light in neons:
 		light.light_energy = 0.12 + night * 2.95
