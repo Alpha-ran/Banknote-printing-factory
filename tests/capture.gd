@@ -129,9 +129,11 @@ func capture() -> void:
 	review.position=Vector3(-8.98,6.8,4.42)
 	review.look_at(Vector3(-10.55,.72,.95))
 	await shot("23-wc")
-	review.size=2.64
-	review.position=Vector3(-9.22,2.06,5.81)
-	review.look_at(Vector3(-10.29,1.05,3.69))
+	# Stand inside the aisle, leaving the south bunks entirely behind the lens.
+	review.projection=Camera3D.PROJECTION_PERSPECTIVE
+	review.fov=65
+	review.position=Vector3(-9.78,1.32,6.01)
+	review.look_at(Vector3(-10.3,1.016,3.69))
 	await shot("24-bunks")
 	game.cam.current=true
 	for hint in hints:
