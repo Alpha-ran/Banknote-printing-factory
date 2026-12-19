@@ -104,6 +104,22 @@ func run() -> void:
 	await photo("03-ledger")
 	check(game.hud.view=="ledger" and game.sim.s.history.size()==1 and game.sim.s.task==-1,"ledger and rest")
 	game.handle("close")
+	game.handle("reset")
+	game.handle("worker")
+	game.handle("follow")
+	game.handle("close")
+	for n in 120:
+		await get_tree().process_frame
+		game.cam.azimuth += 0.028
+		game._process(1.0/30.0)
+		if n in [10,50,95,119]:
+			await photo("turn-%03d"%n)
+	check(game.sim.s.state=="rest" and game.cam.follow==game.town.actor,"rest and orbit")
+	game.handle("up")
+	await photo("return-bar")
+	game.handle("exit")
+	await photo("return-street")
+	check(game.level==0 and game.cam.follow==null,"exit and release camera")
 	game.handle("rate4")
 	await settle()
 	var start_tick: int = game.sim.s.tick

@@ -50,7 +50,9 @@ func portal(p: Node3D, at: Vector3, id: String, text: String, floor_id: int) -> 
 	var root := a.group(p,at,id)
 	targets[id] = root
 	a.pick(root,id,Vector3(0,1.30,0.08),Vector3(2.08,2.70,1.30),floor_id)
-	a.sign_text(root,Vector3(0,2.38,0),text,0.268,a.CREAM,true)
+	# Keep the street prompt below and in front of the striped canopy.
+	var caption_at := Vector3(0,1.56,0.38) if id=="enter" else Vector3(0,2.38,0)
+	a.sign_text(root,caption_at,text,0.268,a.CREAM,true)
 	for i in 3:
 		a.box(root,Vector3(0,0.036,0.38+i*0.14),Vector3(1.48-i*0.35,0.026,0.065),a.GOLD,"neon")
 
@@ -175,14 +177,16 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 		a.box(p,Vector3(x,2.97,-1.46),Vector3(1.52,0.09,0.31),a.LIGHT,"neon")
 		a.box(p,Vector3(x,3.07,-1.46),Vector3(1.69,0.12,0.42),a.INK)
 		a.ring(p,Vector3(x,0.038,-0.02),0.38,0.023,a.CREAM)
+	var fittings := a.group(p,Vector3.ZERO,"CellarBackFittings")
+	panels.append([fittings,Vector3.FORWARD,2])
 	for y in [1.82,2.12,2.42]:
-		a.round_part(p,Vector3(-1.1,y,-3.64),0.057,8.16,a.TEAL,"gloss").rotation.z = PI/2
+		a.round_part(fittings,Vector3(-1.1,y,-3.64),0.057,8.16,a.TEAL,"gloss").rotation.z = PI/2
 	for j in 8:
 		var h := (j+1)*0.237
 		a.box(p,Vector3(4.44,h/2,-1.03-j*0.34),Vector3(1.99,h,0.345),"b76a46")
 		a.box(p,Vector3(4.44,h,-1.0-j*0.34),Vector3(1.96,0.035,0.29),"eb9b66")
 	rails(p,true)
-	a.sign_text(p,Vector3(4.44,2.75,-3.68),"BAR    ↑",0.45,a.PINK)
+	a.sign_text(fittings,Vector3(4.44,2.75,-3.68),"BAR    ↑",0.45,a.PINK)
 	portal(p,Vector3(4.44,0,-0.76),"up","▲   回酒吧",2)
 	a.box(p,Vector3(-4.85,0.29,2.48),Vector3(1.07,0.58,2.19),a.TEAL)
 	a.box(p,Vector3(-5.32,0.76,2.48),Vector3(0.22,0.82,2.19),a.TEAL)

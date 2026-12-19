@@ -88,7 +88,10 @@ jobs:
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
           bin="$app/Contents/MacOS/$exe"
           test -x "$bin"
-          lipo -verify_arch arm64 "$bin"
+          lipo "$bin" -verify_arch arm64
+          lipo "$bin" -archs
+          # Internal test build only. Seal it on the target OS with an ad hoc signature.
+          codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
           grep -F 'SOI17_PACK_OK 0.2.0-dev' launch.log
@@ -98,6 +101,16 @@ jobs:
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' shift.log; then exit 1; fi
           test -s "$RUNNER_TEMP/soi17-qa/04-next-day.png"
           test "$(find "$RUNNER_TEMP/soi17-qa" -name 'walk-*.png' | wc -l)" -eq 90
+          mkdir -p verified
+          ditto -c -k --keepParent "$app" verified/Soi17-macOS.zip
+          ditto -x -k verified/Soi17-macOS.zip "$RUNNER_TEMP/roundtrip"
+          roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
+          codesign --verify --deep --strict --verbose=2 "$roundtrip"
+          arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
+          test "$(grep -cF 'SOI17_PACK_OK 0.2.0-dev' launch.log)" -eq 2
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
+          cp launch.log shift.log verified/
+          cd verified
           shasum -a 256 Soi17-macOS.zip | tee SHA256SUMS.txt
       - name: Save native evidence
         if: always()
@@ -113,9 +126,9 @@ jobs:
         with:
           name: Soi17-0.2.0-Mac-${{ github.run_attempt }}
           path: |
-            Soi17-macOS.zip
-            SHA256SUMS.txt
-            launch.log
-            shift.log
+            verified/Soi17-macOS.zip
+            verified/SHA256SUMS.txt
+            verified/launch.log
+            verified/shift.log
           if-no-files-found: error
           retention-days: 14
