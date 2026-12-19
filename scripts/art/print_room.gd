@@ -7,7 +7,7 @@ const STEEL := "728689"
 
 func build(art) -> void:
 	a=art
-	var env := a.group(self,Vector3.ZERO,"Foundry")
+	var env: Node3D = a.group(self,Vector3.ZERO,"Foundry")
 	var rng := RandomNumberGenerator.new()
 	rng.seed=1719
 	# Cool concrete and two worn work bays.

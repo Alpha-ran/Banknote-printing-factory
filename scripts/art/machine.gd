@@ -18,7 +18,7 @@ func build(a, which: int, config: Dictionary) -> void:
 	var wide := id==0
 	var w := 2.64 if wide else 1.66
 	var c := "16716b" if wide else "b63832"
-	var casing := a.group(self,Vector3.ZERO,"Castings")
+	var casing: Node3D = a.group(self,Vector3.ZERO,"Castings")
 	var m = casing
 	for side in [-1,1]:
 		a.box(m,Vector3(side*(w/2-0.18),0.11,0),Vector3(0.26,0.22,1.57),IRON)
@@ -40,7 +40,7 @@ func build(a, which: int, config: Dictionary) -> void:
 		for j in 3:
 			var z := -0.49+0.38*j
 			var y := 1.39 if j==1 else 1.26
-			var roller := a.group(self,Vector3(0,y,z))
+			var roller: Node3D = a.group(self,Vector3(0,y,z))
 			if j==1:
 				drum=roller
 			a.round_part(roller,Vector3.ZERO,0.23 if j==1 else 0.145,1.61,[IRON,"d8e1d8","403447"][j],"gloss").rotation.z=PI/2
@@ -74,7 +74,7 @@ func build(a, which: int, config: Dictionary) -> void:
 			a.box(shuttle,Vector3(-0.49+i*0.162,0,0.372),Vector3(0.08,0.13,0.02),GOLD).rotation.z=-0.43
 		sheets(a,m,Vector3(0,0.94,0.45))
 	var h := 1.71 if wide else 2.09
-	var panel := a.group(m,Vector3(w/2-0.17,h-0.28,0.61))
+	var panel: Node3D = a.group(m,Vector3(w/2-0.17,h-0.28,0.61))
 	panel.rotation.x=-0.42
 	a.box(panel,Vector3.ZERO,Vector3(0.46,0.52,0.16),IRON)
 	a.box(panel,Vector3(0,0.12,0.09),Vector3(0.33,0.15,0.03),"a2edd4","neon")
@@ -87,7 +87,7 @@ func build(a, which: int, config: Dictionary) -> void:
 	a.batch_boxes(casing)
 
 func sheets(a, m: Node3D, at: Vector3) -> void:
-	var tray := a.group(m,at)
+	var tray: Node3D = a.group(m,at)
 	tray.rotation.x=0.22
 	for i in 4:
 		a.box(tray,Vector3(0,0.025*i,0),Vector3(0.81,0.026,0.5),"f5dfac" if i%2 else "bf996c")

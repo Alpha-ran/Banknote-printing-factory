@@ -181,7 +181,7 @@ func batch_boxes(root: Node3D) -> void:
 		for i in nodes.size():
 			var source := nodes[i] as MeshInstance3D
 			var tr := inv*source.global_transform
-			tr.basis=tr.basis.scaled_local((source.mesh as BoxMesh).size)
+			tr.basis=tr.basis * Basis.from_scale((source.mesh as BoxMesh).size)
 			batch.set_instance_transform(i,tr)
 			source.visible=false
 			source.queue_free()
