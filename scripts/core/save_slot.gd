@@ -68,7 +68,7 @@ func read_checked(file: String, sim) -> Dictionary:
 		return {}
 	if not root.level is int or not root.light is int or not root.cut is bool:
 		return {}
-	if root.level not in [0,1,2] or root.light not in [-1,0,1]:
+	if root.level not in [0,1,2,3] or root.light not in [-1,0,1]:
 		return {}
 	if not root.remainder is float or not is_finite(root.remainder) or root.remainder < 0.0:
 		return {}
@@ -78,7 +78,12 @@ func read_checked(file: String, sim) -> Dictionary:
 		var v = root.camera.get(axis)
 		if not v is float or not is_finite(v):
 			return {}
-	if absf(root.camera.x) > 7.0 or absf(root.camera.z) > 5.0 or root.camera.y < 0.0 or root.camera.y > 4.0:
+	if root.level==3:
+		if root.camera.x < -20.42 or root.camera.x > -7.2 or absf(root.camera.z)>8.42:
+			return false
+	elif absf(root.camera.x)>7.0 or absf(root.camera.z)>5.0:
+		return false
+	if root.camera.y < 0.0 or root.camera.y > 4.0:
 		return {}
 	if root.camera.pitch < 0.19 or root.camera.pitch > 1.35 or root.camera.r < 2.0 or root.camera.r > 19.0:
 		return {}

@@ -17,6 +17,9 @@ var fan: Node3D
 var pointer: Node3D
 var sun := DirectionalLight3D.new()
 var environment := Environment.new()
+var rear_sign: Label3D
+var return_sign: Label3D
+var street_sign: Label3D
 var active := 0
 var section := true
 
@@ -42,7 +45,10 @@ func build(cfg: Dictionary) -> void:
 func show_level(to: int) -> void:
 	active = to
 	for i in levels.size():
-		levels[i].visible = i == to
+		levels[i].visible = i == to or (to==3 and i==2)
+	rear_sign.visible=to==2
+	return_sign.visible=to==3
+	street_sign.visible=to==3
 	pointer.visible = false
 
 func portal(p: Node3D, at: Vector3, id: String, text: String, floor_id: int) -> void:
@@ -135,8 +141,16 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 	print_room.build(a)
 	targets.meal=a.group(p,Vector3(-2.94,0,3.66),"Meal")
 	a.pick(targets.meal,"meal",Vector3.UP*.62,Vector3(1.98,1.24,.94),2)
-	targets.logbook=a.group(p,Vector3(-7.81,0,5.98),"Logbook")
+	targets.logbook=a.group(p,Vector3(7.81,0,5.98),"Logbook")
 	a.pick(targets.logbook,"logbook",Vector3.UP*1.55,Vector3(2.84,3.1,.98),2)
+	for key in ["alley","return_room","van"]:
+		var spot:=Vector3(-12.227,.41,5.81) if key=="van" else Vector3(-9.49,0,5.61)
+		var anchor: Node3D=a.group(p,spot,key)
+		targets[key]=anchor
+		a.pick(anchor,key,Vector3.UP*1.11,Vector3(2.05,2.22,4.42 if key=="van" else 1.55),2 if key=="alley" else 3)
+	rear_sign=a.sign_text(p,Vector3(-9.49,2.64,5.61),"后门  ←  后巷",.246,"adffdc",true)
+	return_sign=a.sign_text(p,Vector3(-9.49,2.64,5.61),"回宿舍  →",.219,"adffdc",true)
+	street_sign=a.sign_text(p,Vector3(-12.227,2.67,5.71),"乘车离开  →  街道",.205,"ffe6ac",true)
 	var sides := print_room.find_child("Sides",true,false)
 	if sides!=null:
 		panels.append([sides,Vector3.RIGHT,2])
@@ -157,10 +171,10 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 
 func update_view(_cam, selected: String, night: float, dt: float) -> void:
 	fan.rotation.y += dt*1.2
-	if active==2:
+	if active>=2:
 		print_room.spin(dt)
 	for panel in panels:
-		if panel[2] == active:
+		if panel[2] == active or (active==3 and panel[2]==2):
 			var normal: Vector3 = panel[1]
 			panel[0].visible = normal.z<0.0 or (section and normal.z==0.0)
 	if selected in ["m0","m1","worker"] and active == 2:

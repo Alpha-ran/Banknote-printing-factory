@@ -1,4 +1,4 @@
-# 0.2.10-dev · 试玩验收
+# 0.2.11-dev · 试玩验收
 
 在 [云端构建记录](https://github.com/Alpha-ran/Banknote-printing-factory/actions/workflows/soi17.yml) 中按提交查找结果。每个运行独立判定。只有 build 和 apple-silicon 都成功的运行才交付。源代码的版本号保持不变，以提交、运行编号和游戏 ZIP 的 SHA-256 区分包。
 
@@ -23,7 +23,7 @@
 
 - 云端 Linux 运行日志与 16 张画面见 Soi17-evidence。第三次构建已通过导出和独立数据包启动，随后在 Mac 的 lipo 参数顺序处停止。已改为先指定程序路径，再指定验证架构。
 - 云端 Mac 的 Soi17-native-evidence 包含单独的首班操作日志与画面。仅当应用以 --verify-shift 启动且存在 GitHub Actions 环境标记时运行，使用临时存档。
-- 最终产物 Soi17-0.2.10-Mac 包含游戏 ZIP、校验值、两次启动记录和图形场景测试记录。临时签名，没有 Developer ID 和 Apple 公证。下载后首次打开须由玩家验证。
+- 最终产物 Soi17-0.2.11-Mac 包含游戏 ZIP、校验值、两次启动记录和图形场景测试记录。临时签名，没有 Developer ID 和 Apple 公证。下载后首次打开须由玩家验证。
 
 ## 已知限制
 

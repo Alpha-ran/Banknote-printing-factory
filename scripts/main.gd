@@ -5,7 +5,7 @@ const SaveSlot = preload("res://scripts/core/save_slot.gd")
 const District = preload("res://scripts/art/district.gd")
 const MapCamera = preload("res://scripts/camera/orbit.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
-const EXITS := [{"enter":1},{"exit":0,"down":2},{"up":1}]
+const EXITS := [{"enter":1},{"exit":0,"down":2},{"up":1,"alley":3},{"return_room":2,"van":0}]
 var sim := Simulation.new()
 var slot := SaveSlot.new()
 var town := District.new()
@@ -66,7 +66,7 @@ func present(dt: float) -> void:
 		town.machines[i].animate(town.a,sim.status(i),dt*int(sim.s.speed))
 	var night := sim.night() if lighting == -1 else float(lighting)
 	town.update_view(cam,selected,night,dt)
-	if level==2:
+	if level>=2:
 		town.print_room.shift(sim)
 	if not sim.message.is_empty():
 		hud.toast(sim.message)
@@ -89,8 +89,10 @@ func travel(key: String) -> void:
 	level = EXITS[level][key]
 	town.show_level(level)
 	cam.go(level)
-	if level==2:
+	if level==2 and key!="return_room":
 		cam.point_at(town.actor,true)
+	if key=="van":
+		hud.toast("已从后巷乘车离开，抵达街道。")
 
 func close() -> void:
 	hud.show_view("")

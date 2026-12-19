@@ -117,6 +117,10 @@ func run() -> void:
 		game.handle("cut")
 		game.handle("light")
 		if cycle == 0:
+			await world_click("alley",1.25)
+			check(game.level==3,"back door enters loading lane")
+			await world_click("return_room",1.25)
+			check(game.level==2,"lane returns to dorm")
 			await world_click("meal",.82)
 			check(game.hud.view=="meal" and game.hud.onsite.visible,"meal action on table")
 			await escape()
@@ -133,6 +137,12 @@ func run() -> void:
 			break
 		game.handle("reset")
 		await check_time("street")
+	game.handle("enter")
+	game.handle("down")
+	await wait_frames(3)
+	await world_click("alley",1.25)
+	await world_click("van",1.0)
+	check(game.level==0,"van takes street shortcut")
 	game.handle("ledger")
 	var first_event: int = game.sim.s.next_event if game.sim.s.pending.is_empty() else game.sim.s.pending.start
 	var results: int = game.sim.s.history.size()

@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","15-tools","16-supper","17-logbook","18-break"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -50,6 +50,9 @@ func capture() -> void:
 	game.lighting=0
 	game.handle("down")
 	await shot("03-cellar-day")
+	game.handle("alley")
+	await shot("19-rear")
+	game.handle("return_room")
 	game.hud.toggle_menu()
 	game.hud.slide.custom_step(0.25)
 	await shot("09-menu")
@@ -81,13 +84,23 @@ func capture() -> void:
 	var review:=Camera3D.new()
 	game.add_child(review)
 	review.current=true
-	review.fov=29
+	review.fov=28
 	var worker: Node3D=game.town.actor
 	review.position=worker.position+Vector3(.56,1.65,2.11)
 	review.look_at(worker.position+Vector3(0,1.29,0))
 	await shot("13-portrait")
+	review.fov=23
+	review.position=worker.position+Vector3(-.366,1.667,1.226)
+	review.look_at(worker.position+Vector3(0,1.54,0))
+	await shot("21-detail")
 	game.handle("job0")
-	for i in 145:
+	for i in 34:
+		game._process(1.0/30.0)
+	review.position=worker.position+Vector3(-2.71,1.381,1.75)
+	review.look_at(worker.position+Vector3(0,.88,0))
+	review.fov=36
+	await shot("22-walking")
+	for i in 111:
 		game._process(1.0/30.0)
 	if game.sim.s.state!="work":
 		push_error("Chai did not arrive")
@@ -103,10 +116,15 @@ func capture() -> void:
 	review.position=Vector3(-2.49,2.43,5.119)
 	review.look_at(Vector3(-2.94,.862,3.66))
 	await shot("16-supper")
-	review.position=Vector3(-7.984,3.22,8.326)
-	review.look_at(Vector3(-7.81,2.19,5.71))
+	review.position=Vector3(7.636,3.22,8.326)
+	review.look_at(Vector3(7.81,2.19,5.71))
 	review.fov=48
 	await shot("17-logbook")
+	review.projection=Camera3D.PROJECTION_ORTHOGONAL
+	review.size=5.97
+	review.position=Vector3(-9.22,10.4,12.45)
+	review.look_at(Vector3(-9.22,0.43,6.06))
+	await shot("20-dorm")
 	game.cam.current=true
 	for hint in hints:
 		hint.show()

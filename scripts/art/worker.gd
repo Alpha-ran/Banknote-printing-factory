@@ -2,6 +2,10 @@ extends Node3D
 # Blender pivots are imported Y-up. Negative local X flexion reaches forward.
 var joints := {}
 var stride := 0.0
+var gait := 0.0
+var effort := 0.0
+var sip := 1.0
+var lean := 0.0
 var timer := 0.0
 var ready_to_pose := false
 var shelf: Node3D
@@ -42,7 +46,7 @@ func pose(at: Vector3, motion: Vector3, state: String, dt: float, speed: int) ->
 	position=at
 	if not ready_to_pose:
 		return
-	timer+=dt
+	timer+=dt*sqrt(float(speed))
 	var walking:=state=="walk"
 	var working:=state=="work"
 	var tea:=state=="rest" or state=="idle"
@@ -50,30 +54,38 @@ func pose(at: Vector3, motion: Vector3, state: String, dt: float, speed: int) ->
 	if walking:
 		heading=atan2(motion.x,motion.z) if motion.length_squared()>0.0000001 else rotation.y
 	rotation.y=lerp_angle(rotation.y,heading,1.0-exp(-11.0*dt*speed))
-	stride=fmod(stride+minf(motion.length(),.36)*4.55,TAU)
-	var swing:=sin(stride) if walking else 0.0
-	var breath:=sin(timer*2.4)
-	joints.Pelvis.position.y=.914-(.04*swing*swing if walking else 0.0)
-	joints.Chest.rotation=Vector3(.15 if working else .012*breath,-.105*swing if walking else .04*sin(timer*2.1),0)
-	joints.Face.rotation=Vector3(.17 if working else -.06+.022*breath,.185*sin(timer*1.42) if tea else .06*swing,0)
-	joints.IcedTea.visible=tea
-	shelf.visible=not tea
+		var blend:=1.0-exp(-dt*12.0*speed)
+	gait=lerpf(gait,1.0 if walking else 0.0,blend)
+	effort=lerpf(effort,1.0 if working else 0.0,blend)
+	sip=lerpf(sip,1.0 if tea else 0.0,blend)
+	stride=fmod(stride+minf(motion.length(),.37)*4.63,TAU)
+	var swing:=sin(stride)*gait
+	var breath:=sin(timer*2.18)+.22*sin(timer*3.21)
+	var weight:=sin(timer*1.31)*.67+.33*sin(timer*.87)
+	var lift: float=pow(maxf(0.0,sin(timer*2.28)),3.0)*effort
+	lean=lerpf(lean,.118*effort+.049*gait+.072*lift+.009*breath,blend)
+	joints.Pelvis.position=Vector3(.022*sin(stride)*gait+.011*weight*(1.0-gait),.914-.041*swing*swing-.012*lift,0)
+	joints.Pelvis.rotation=Vector3(0,.075*swing,-.025*swing)
+	joints.Chest.rotation=Vector3(lean,-.193*swing+.046*weight+.053*effort*sin(timer*2.28),.028*swing+.026*weight)
+	joints.Face.rotation=Vector3(.19*effort-.027+.016*breath+.036*lift,.152*sin(timer*.93)*sip+.088*swing-.123*effort*sin(timer*1.33),-.032*weight)
+	joints.IcedTea.visible=sip>.55
+	shelf.visible=not joints.IcedTea.visible
 	for side in ["L","R"]:
 		var sign_side:=1.0 if side=="L" else -1.0
-		var knee:=maxf(0,cos(stride)*sign_side)*.73 if walking else 0.0
-		var thigh: float=-.38*swing*sign_side-.42*knee
-		joints["Thigh"+side].rotation=Vector3(thigh,0,.041*sign_side)
+		var phase:=stride+(0.0 if side=="L" else PI)
+		var knee:=pow(maxf(0.0,cos(phase-.24)),1.6)*.83*gait+.08*gait+.111*lift
+		var thigh: float=-.394*swing*sign_side-.46*knee
+		joints["Thigh"+side].rotation=Vector3(thigh,0,.05*sign_side+.015*swing)
 		joints["Shin"+side].rotation.x=knee
-		joints["Boot"+side].rotation=Vector3(-thigh-knee,sign_side*.087,-.041*sign_side)
-		var reach:=sin(timer*4.6)*sign_side
-		var upper:=.38*swing*sign_side-.025
-		var elbow:=-.15
-		if working:
-			upper=-.93+reach*.14
-			elbow=-.67-reach*.23
-		elif tea and side=="L":
-			upper=-.13
-			elbow=-1.44
-		joints["Arm"+side].rotation=Vector3(upper,0,sign_side*(.095 if working else .124))
+		joints["Boot"+side].rotation=Vector3(-thigh-.66*knee+.14*gait*sin(phase+.71),sign_side*.093,-.05*sign_side)
+		var reach:=sin(timer*2.28+(.11 if side=="L" else 2.38))
+		var upper:=.35*swing*sign_side-.026+.03*weight
+		var elbow:=-.131-.17*gait*(1.0+.58*sin(phase+.41))
+		upper=lerpf(upper,-.97+.121*reach-.071*lift,effort)
+		elbow=lerpf(elbow,-.641-.206*reach+.052*sin(timer*4.56),effort)
+		if side=="L":
+			upper=lerpf(upper,-.156+.038*breath,sip)
+			elbow=lerpf(elbow,-1.44-.038*breath,sip)
+		joints["Arm"+side].rotation=Vector3(upper,-sign_side*(.062+.135*effort),sign_side*(.122-.031*effort))
 		joints["Forearm"+side].rotation.x=elbow
-		joints["Hand"+side].rotation.x=.12 if working else 0.0
+		joints["Hand"+side].rotation=Vector3((.155+.111*reach)*effort,.08*effort*reach,sign_side*.031)

@@ -244,6 +244,9 @@ func build(font: Font) -> void:
 	buttons.enter=button(quick,"进酒吧 →","enter",GOLD)
 	buttons.down=button(quick,"下楼去工厂 ↓","down",GOLD)
 	buttons.up=button(quick,"↑ 回酒吧","up",INK)
+	buttons.alley=button(route,"后门去后巷","alley",INK)
+	buttons.return_room=button(quick,"回宿舍","return_room",INK)
+	buttons.van=button(quick,"乘车离开","van",GOLD)
 	event_box = panel(Vector2.ZERO,BLUSH)
 	skin(event_box,"card")
 	var event_col := column(event_box)
@@ -318,16 +321,16 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	clock_panel.position=Vector2(screen.x-clock_panel.size.x-20,16)
 	deck.position=Vector2(20,screen.y-deck.size.y-16)
 	actions.position=Vector2(screen.x-actions.size.x-20,screen.y-actions.size.y-16)
-	place.text = ["曼谷街头","酒吧   /   1F","工厂   /   B1"][level]
+	place.text = ["曼谷街头","酒吧   /   1F","工厂   /   B1","装卸后巷"][level]
 	wallet.text="฿  %s"%s.cash
 	wallet.visible=not preview
 	stats.text=sim.time_text()
 	light.text = ["日夜 · 自动","预设 · 白天","预设 · 霓虹"][lighting+1]
-	split.visible = level != 0
+	split.visible = level in [1,2]
 	split.text = "剖切视图" if cut else "内部视图"
 	scale_label.text = ["100%","120%","150%","200%"][cam.step_index]
 	for key in buttons:
-		buttons[key].visible = key in [["enter"],["exit","down"],["worker","m0","m1","up"]][level]
+		buttons[key].visible = key in [["enter"],["exit","down"],["worker","m0","m1","up","alley"],["return_room","van"]][level]
 	for i in 3:
 		var rate: int = [1,2,4][i]
 		var active: bool=rate==s.speed
@@ -336,10 +339,13 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 			speed.set_meta("active",active)
 			speed.add_theme_color_override("font_color",INK if active else Color("f2d5fa"))
 			speed.add_theme_stylebox_override("normal",style(Color("ff83ad") if active else Color.TRANSPARENT,Color.TRANSPARENT,9,20))
-	status.text = ["点击粉色招牌下的入口，或按右下角的进酒吧按钮。","穿过吧台，点击右侧楼梯前往地下工厂。","选一台机器，安排阿猜值守。"][level]
+	status.text = ["点击粉色招牌下的入口，或按右下角的进酒吧按钮。","穿过吧台，点击右侧楼梯前往地下工厂。","选一台机器，安排阿猜值守。","点车前往街道，或从后门回到宿舍。"][level]
 	if level == 2 or not s.tour:
 		status.text = "%s    /    青轮 %s %d%%    ·    红匣 %s %d%%    ·    已交付 %d 批" % [sim.task_text(),sim.status(0),percent(sim,0),sim.status(1),percent(sim,1),s.paid[0]+s.paid[1]]
-	objective.visible = not preview
+	if level==3:
+		status.text="点车前往街道，或从后门回到宿舍。"
+	order_button.visible=not preview and level!=3
+	objective.visible = not preview and level!=3
 	if not preview:
 		order_button.text = sim.order_text()
 		route.get_parent().reset_size()
