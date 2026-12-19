@@ -32,7 +32,8 @@ if [[ "${1:-}" == "--graphics" ]]; then
         draw_scene() { xvfb-run -a -s "-screen 0 2048x1200x24" "$engine" "$@"; }
     fi
     for size in 1280x720 1920x1080; do
-        draw_scene --path . --resolution "$size" --script res://tests/capture.gd 2>&1 | tee "build/capture-$size.log"
+        # Virtual displays have no physical sound card. Keep the normal graphics backend.
+        draw_scene --audio-driver Dummy --disable-vsync --path . --resolution "$size" --script res://tests/capture.gd 2>&1 | tee "build/capture-$size.log"
         if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' "build/capture-$size.log"; then exit 1; fi
         [[ "$(grep -c "^res://build/evidence/${size%x*}-" "build/capture-$size.log")" == 8 ]]
     done
