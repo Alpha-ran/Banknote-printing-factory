@@ -451,6 +451,7 @@ if __name__ == "__main__":
             xx=x-.956+j*.261
             rod((xx,1.25,1.026),(xx+.157,1.361,1.026),.026,red if j==1 else brass)
             rod((xx+.157,1.361,1.026),(xx+.301,1.46,1.026),.009,steel)
+        pivot("ServiceCartWest" if s<0 else "ServiceCartEast",(0,1.05 if s<0 else 0,0))
         # Upright gas-free hydraulic service trolley with removable trays.
         for dx in [-.48,.48]:
             for dy in [-.28,.28]:
@@ -463,6 +464,7 @@ if __name__ == "__main__":
         pipe([(x+.51,-3.29,.95),(x+.68,-3.29,1.156),(x+.68,-2.71,1.156),(x+.51,-2.71,.95)],.027,steel)
         for j in range(3):
             box((x-.29+j*.295,-3,1.084),(.232,.441,.064),[red,steel,brass][j])
+        pivot('LockerWest' if s<0 else 'LockerEast',(0,0,0))
         for j in range(3):
             xx=s*(9.92+j*.67)
             box((xx,5.17,1.25),(.623,.74,2.49),iron)

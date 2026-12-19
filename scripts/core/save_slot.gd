@@ -80,9 +80,9 @@ func read_checked(file: String, sim) -> Dictionary:
 			return {}
 	if root.level==3:
 		if root.camera.x < -20.42 or root.camera.x > -7.2 or absf(root.camera.z)>8.42:
-			return false
+			return {}
 	elif absf(root.camera.x)>7.0 or absf(root.camera.z)>5.0:
-		return false
+		return {}
 	if root.camera.y < 0.0 or root.camera.y > 4.0:
 		return {}
 	if root.camera.pitch < 0.19 or root.camera.pitch > 1.35 or root.camera.r < 2.0 or root.camera.r > 19.0:

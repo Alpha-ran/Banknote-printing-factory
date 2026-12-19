@@ -100,6 +100,12 @@ func test_save() -> void:
 	slot.path = "user://test-soi17-"+str(Time.get_ticks_usec())+".sav"
 	var pose := {"x":1.5,"y":0.6,"z":0.7,"yaw":0.4,"pitch":0.6,"r":7.0}
 	var game := Sim.new()
+	var lane:=pose.duplicate()
+	lane.x=-12.96
+	lane.z=-3.2
+	check(slot.write(game,3,lane,0,true),"save rear lane")
+	var lane_state:=slot.restore(game)
+	check(lane_state.get("level",-1)==3 and lane_state.get("camera",{})==lane,"restore rear lane")
 	game.assign(0)
 	for extra in [2,80,440]:
 		run_ticks(game,extra)
