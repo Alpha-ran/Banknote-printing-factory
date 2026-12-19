@@ -69,9 +69,13 @@ jobs:
           test -s "$tpl/macos.zip"
       - name: Import Blender assets
         run: |
-          xvfb-run -a "$GODOT_BIN" --rendering-driver opengl3 --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
+          xvfb-run -a "$GODOT_BIN" --render-thread safe --rendering-driver opengl3 --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
           test -s models/Workshop.glb.import
-          if grep -Eq 'ERROR:|Parse Error' build/import-model.log; then exit 1; fi
+          # Godot 4.4.1 Mesa can report RenderingDevice.finalize during editor shutdown.
+          # Preserve this diagnostic and require independent fresh-process asset checks.
+          if grep -E 'ERROR:|Parse Error' build/import-model.log | grep -Fv 'ERROR: This function (finalize) can only be called from the render thread.'; then exit 1; fi
+          if grep -Fq 'ERROR: This function (finalize)' build/import-model.log; then echo "::warning::Godot editor shutdown reported RenderingDevice.finalize"; fi
+          test -n "$(find .godot/imported -name 'Workshop.glb-*.scn' -size +0c -print -quit)"
       - name: Run M1 and M2, render both screen sizes and export
         run: bash tools/package_macos.sh --graphics
       - name: Render the full shift and capture follow frames
