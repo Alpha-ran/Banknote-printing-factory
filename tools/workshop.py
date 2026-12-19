@@ -500,8 +500,8 @@ if __name__ == "__main__":
     for j in range(4):
         xx=-8.746+j*.42
         box((xx,-5.665,2.22),(.361,.021,.65),paper,.002,(0,.101*sin(j*3.76),0))
-        for k in range(5):
-            box((xx,-5.683,2.391-k*.081),(.233,.011,.013),iron)
+        for k in range(4):
+            box((xx,-5.689,2.272-k*.091),(.245,.007,.004),iron)
         rod((xx,-5.693,2.493),(xx,-5.732,2.493),.026,red)
     ring(-6.94,-5.694,2.3,.293,.032,.092,brass)
     rod((-6.94,-5.704,2.3),(-6.94,-5.746,2.3),.263,paper)
@@ -509,7 +509,7 @@ if __name__ == "__main__":
         t=k*pi/6
         box((-6.94+.223*sin(t),-5.75,2.3+.223*cos(t)),(.014,.012,.049),iron,0,(0,t,0))
     for k in range(4):
-        box((-8.49,-5.998,1.531+.086*k),(.663,.495,.084),paper,.006,(0,0,k*.107))
+        box((-8.83,-6.075,1.502+.038*k),(.492,.397,.036),paper,.006,(0,0,k*.107))
     # Break cooler and stacked returnable water bottles.
     box((7.65,-6.079,.682),(1.59,1.146,1.36),leather,.051)
     box((7.65,-6.679,.68),(1.49,.088,1.23),jade,.027)
@@ -559,10 +559,16 @@ if __name__ == "__main__":
             a=food.uniform(0,2*pi)
             r=food.random()**.5
             bead(xx-.056+.1*r*cos(a),yy+.131*r*sin(a),.874+.05*math.sqrt(max(0,1-r*r)),.01,.005,.006,rice if j%4 else paper)
-        for j in range(90):
+        for j in range(148):
             a=food.uniform(0,2*pi)
             r=food.random()**.5
-            bead(xx+.082+.075*r*cos(a),yy+.123*r*sin(a),.876+.035*(1-r)+food.random()*.008,.016,.012,.012,[basil,curry,curry,wood,curry,curry,red][j%7])
+            bead(xx+.082+.075*r*cos(a),yy+.123*r*sin(a),.876+.035*(1-r)+food.random()*.009,food.uniform(.007,.018),food.uniform(.007,.015),food.uniform(.006,.015),[basil,curry,curry,wood,curry,curry,red][j%7])
+        for j in range(7):
+            a=j*pi/3.5
+            bead(xx+.082+cos(a)*.044,yy+.07*sin(a),.92,.021,.009,.006,basil)
+        for j in range(3):
+            dish(xx+(j-1)*.046,yy+.156,.871+.004*j,.036,.008,basil)
+            dish(xx+(j-1)*.046,yy+.156,.879+.004*j,.031,.002,enamel)
         for j in range(8):
             t=j*pi/4
             bead(xx-.054+.042*cos(t),yy+.014+.049*sin(t),.927,.048,.041,.009,rice)

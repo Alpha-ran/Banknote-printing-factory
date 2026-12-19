@@ -73,6 +73,11 @@ func capture() -> void:
 	await shot("08-follow")
 	game.cam.reset_view()
 	game.hud.ui.hide()
+	var hints: Array[Label3D]=[]
+	for node in game.town.levels[2].find_children("*","Label3D",true,false):
+		if node.billboard!=BaseMaterial3D.BILLBOARD_DISABLED and node.visible:
+			hints.append(node)
+			node.hide()
 	var review:=Camera3D.new()
 	game.add_child(review)
 	review.current=true
@@ -98,11 +103,13 @@ func capture() -> void:
 	review.position=Vector3(-2.49,2.43,5.119)
 	review.look_at(Vector3(-2.94,.862,3.66))
 	await shot("16-supper")
-	review.position=Vector3(-7.984,2.682,8.326)
+	review.position=Vector3(-7.984,3.22,8.326)
 	review.look_at(Vector3(-7.81,2.19,5.71))
-	review.fov=51
+	review.fov=48
 	await shot("17-logbook")
 	game.cam.current=true
+	for hint in hints:
+		hint.show()
 	game.hud.ui.show()
 	game.choose("meal",false)
 	game.hud.duration=0

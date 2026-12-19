@@ -19,9 +19,14 @@ func build(a) -> void:
 	minute_hand=assembly.find_child("MinuteNeedle",true,false) as Node3D
 	cooler=assembly.find_child("CoolRotor",true,false) as Node3D
 	shift_title=a.sign_text(self,Vector3(-7.81,2.996,5.624),"",.17,"ffe1a5")
-	log_entry=a.sign_text(self,Vector3(-8.145,1.745,5.697),"",.112,"fff4c7")
+	log_entry=a.sign_text(self,Vector3(-7.625,1.758,5.697),"",.112,"fff4c7")
+	for j in 4:
+		var doc: Label3D=a.sign_text(self,Vector3(-8.746+j*.42,2.404,5.701),["กะเช้า","กะบ่าย","กะดึก","รายรับ"][j],.058,"3a2a21")
+		doc.outline_size=0
+		var copy_label: Label3D=a.sign_text(self,Vector3(-8.746+j*.42,2.162,5.706),["06:00\n14:00\nลงชื่อ","14:00\n22:00\nชัย","22:00\n06:00\nลงชื่อ","A  /  01\nB  /  02\nรวม"][j],.046,"31434a")
+		copy_label.outline_size=0
 	a.sign_text(self,Vector3(-7.79,3.37,5.62),"交班记录  ·  账本",.216,a.CREAM,true)
-	a.sign_text(self,Vector3(-2.713,1.31,3.66),"พักกินข้าว  ·  用餐",.185,a.CREAM,true)
+	a.sign_text(self,Vector3(-2.81,1.58,3.52),"พักกินข้าว  ·  用餐",.185,a.CREAM,true)
 	a.sign_text(self,Vector3(7.65,.929,6.746),"น้ำดื่ม",.105,"b1eaff")
 	a.lamp(self,Vector3(-2.81,2.12,3.87),"ffd094",1.02,2.93)
 	a.lamp(self,Vector3(-7.61,3.14,6.47),"ffc590",.91,3.26)
