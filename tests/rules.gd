@@ -1,0 +1,231 @@
+extends SceneTree
+const Sim = preload("res://scripts/core/simulation.gd")
+const Slot = preload("res://scripts/core/save_slot.gd")
+var errors := 0
+var checked := 0
+
+func check(condition: bool, title: String) -> void:
+	checked += 1
+	if not condition:
+		errors += 1
+		push_error("FAIL "+title)
+	else:
+		print("PASS ",title)
+
+func run_ticks(game, ticks: int) -> void:
+	for t in ticks:
+		game.step()
+
+func _initialize() -> void:
+	for rate in [1,2,4]:
+		var clock := Sim.new()
+		var start: int = clock.s.tick
+		clock.s.speed = rate
+		for i in 3600:
+			clock.advance(1.0/60.0)
+		check(clock.s.tick-start == 600*rate,"M2-01 %dx" % rate)
+		var burst := Sim.new()
+		burst.s.speed = rate
+		burst.advance(60.0)
+		check(burst.s==clock.s,"M2-01 one 60s interval %dx" % rate)
+	var backlog := Sim.new()
+	backlog.s.speed = 4
+	var initial: int = backlog.s.tick
+	backlog.advance(125.0)
+	check(backlog.s.tick-initial==2400 and backlog.remainder==2600.0,"M2-01 retain backlog")
+	backlog.advance(0.0)
+	backlog.advance(0.0)
+	check(backlog.s.tick-initial==5000 and backlog.remainder==0.0,"M2-01 drain backlog")
+	var game := Sim.new()
+	check(game.assign(0),"M2-03 assign")
+	game.step()
+	check(game.s.progress == [0,0],"M2-03 no work en route")
+	run_ticks(game,80)
+	var first: int = game.s.progress[0]
+	game.assign(1)
+	run_ticks(game,120)
+	check(first > 0 and game.s.progress[0] == first and game.s.progress[1] > 0,"M2-03 exclusive")
+	game.assign(-1)
+	var held: Array = game.s.progress.duplicate()
+	run_ticks(game,60)
+	check(held == game.s.progress and game.s.state == "rest","M2-03 rest")
+	game.assign(1)
+	run_ticks(game,175)
+	check(game.s.batches[1] == 1 and game.s.cash == game.cfg.balance + game.cfg.machines[1].revenue,"M2-04 order")
+	check(not game.collect_order(1),"M2-04 duplicate collection")
+	game.assign(-1)
+	run_ticks(game,100)
+	check(not game.s.pending.is_empty(),"M2-05 notification")
+	if not game.s.pending.is_empty():
+		var id: String = game.s.pending.id
+		var before: int = game.s.cash
+		check(game.respond(id,true) and not game.respond(id,true) and game.s.cash == before-Sim.TEA,"M2-05 once")
+	var expire := Sim.new()
+	run_ticks(expire,1100)
+	check(expire.s.history.size() == 1 and expire.s.history[0].result=="到期婉拒" and not expire.respond("tea-1",true),"M2-05 timeout")
+	var fault := Sim.new()
+	fault.assign(1)
+	run_ticks(fault,990)
+	check(fault.s.fault[1] and fault.s.batches[1]==5 and not fault.assign(1),"M2-03 fault")
+	check(fault.repair(1) and not fault.repair(1),"M2-04 repair once")
+	test_save()
+	test_contracts()
+	var baseline := Sim.new()
+	baseline.assign(0)
+	run_ticks(baseline,2400)
+	for fps in [30,60,144]:
+		for rate in [1,2,4]:
+			var other := Sim.new()
+			other.s.speed = rate
+			other.assign(0)
+			for f in int(240*fps/rate):
+				other.advance(1.0/fps)
+			other.s.speed = 1
+			check(other.s == baseline.s,"M2-08 %d fps %dx" % [fps,rate])
+	var long_run := Sim.new()
+	var started := Time.get_ticks_msec()
+	run_ticks(long_run,Sim.DAY)
+	var bill: int = long_run.cfg.wage + long_run.cfg.rent + long_run.cfg.machines[0].maintenance + long_run.cfg.machines[1].maintenance
+	check(long_run.s.cash == long_run.cfg.balance-bill and long_run.s.last_day == 1 and long_run.s.days.size()==1,"M2-04 one daily close")
+	long_run.close_day()
+	check(long_run.s.ledger.size()==4,"M2-04 daily idempotence")
+	run_ticks(long_run,Sim.DAY*40)
+	print("M2-09 41 days elapsed ms=",Time.get_ticks_msec()-started," retained entries=",long_run.s.ledger.size())
+	check(long_run.s.days.size()==30 and long_run.s.history.size()<=40 and long_run.s.ledger.size()<=150 and long_run.s.last_day==41,"M2-09 retention")
+	print("Checks ",checked," failures ",errors)
+	quit(1 if errors else 0)
+
+func test_save() -> void:
+	var slot := Slot.new()
+	slot.path = "user://test-soi17-"+str(Time.get_ticks_usec())+".sav"
+	var pose := {"x":1.5,"y":0.6,"z":0.7,"yaw":0.4,"pitch":0.6,"r":7.0}
+	var game := Sim.new()
+	game.assign(0)
+	for extra in [2,80,440]:
+		run_ticks(game,extra)
+		var original: Dictionary = game.s.duplicate(true)
+		check(slot.write(game,2,pose,1,true),"M2-06 save "+game.s.state)
+		run_ticks(game,900)
+		var a := slot.restore(game)
+		check(not a.is_empty() and a.camera==pose and game.s==original,"M2-06 restore")
+		check(not slot.restore(game).is_empty() and game.s==original,"M2-07 repeat")
+	# The last snapshot contains a pending order and a staffed machine.
+	if game.s.pending.is_empty():
+		check(false,"M2-06 missing pending order")
+	else:
+		var id: String = game.s.pending.id
+		var before: int = game.s.cash
+		var unsettled: Dictionary = game.s.duplicate(true)
+		for attempt in 2:
+			check(not slot.restore(game).is_empty() and game.s==unsettled,"M2-07 exact pre-choice snapshot")
+			check(game.respond(id,true) and not game.respond(id,true),"M2-07 one response per timeline")
+			check(game.s.cash==before-Sim.TEA and game.s.history.size()==1,"M2-07 one charge after reload")
+		check(not slot.restore(game).is_empty(),"M2-07 restore before deadline")
+		if not game.s.pending.is_empty():
+			run_ticks(game,int(game.s.pending.due-game.s.tick))
+			check(not game.respond(id,true) and game.s.history.size()==1 and game.s.history[0].result=="到期婉拒","M2-07 deadline wins")
+		check(not slot.restore(game).is_empty(),"M2-07 reset for corrupt input")
+		var root_data: Dictionary = slot.read_checked(slot.path,game)
+		if not root_data.is_empty():
+			var invalid: Dictionary = root_data.duplicate(true)
+			invalid.state.x += 0.5
+			reject_bad_state(slot,game,invalid,"worker off station")
+			invalid = root_data.duplicate(true)
+			invalid.state.pending.due += 1
+			reject_bad_state(slot,game,invalid,"deadline changed")
+			invalid = root_data.duplicate(true)
+			invalid.state.ledger[0].balance += 1
+			reject_bad_state(slot,game,invalid,"inconsistent ledger")
+			invalid = root_data.duplicate(true)
+			invalid.state.ledger.append(invalid.state.ledger[0].duplicate(true))
+			reject_bad_state(slot,game,invalid,"duplicate ledger id")
+			invalid = root_data.duplicate(true)
+			invalid.schema_version += 1
+			reject_bad_state(slot,game,invalid,"unknown schema")
+	var f := FileAccess.open(slot.path,FileAccess.WRITE)
+	if f != null:
+		f.store_string("broken")
+		f.close()
+	var previous: Dictionary = game.s.duplicate(true)
+	check(slot.restore(game).is_empty() and previous == game.s,"M2-07 damaged slot")
+	check(not slot.restore(game,true).is_empty() and game.s.state == "work","M2-07 backup")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(slot.path+suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(slot.path+suffix))
+
+func reject_bad_state(slot, game, data: Dictionary, reason: String) -> void:
+	# Recompute the digest so validation must reject the inconsistent data itself.
+	var before: Dictionary = game.s.duplicate(true)
+	var destination: String = slot.path
+	slot.path = destination+".invalid"
+	var f := FileAccess.open(slot.path,FileAccess.WRITE)
+	if f == null:
+		check(false,"M2-07 fixture write failed")
+	else:
+		var raw := var_to_bytes(data)
+		f.store_buffer(slot.digest(raw))
+		f.store_buffer(raw)
+		f.close()
+		check(slot.restore(game).is_empty() and game.s==before,"M2-07 reject "+reason)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(slot.path))
+	slot.path = destination
+
+func test_contracts() -> void:
+	var fast := Sim.new()
+	check(fast.take_order(0) and not fast.take_order(1),"Orders one commitment")
+	fast.assign(1)
+	run_ticks(fast,400)
+	check(fast.s.order.status=="won" and fast.s.cash==3345,"Orders rush paid")
+	fast.check_bonus()
+	check(fast.s.ledger.size()==3 and fast.s.cash==3345,"Orders only one bonus")
+	run_ticks(fast,Sim.DAY-int(fast.s.tick)%Sim.DAY)
+	# The worker keeps producing after the bonus until the fifth batch trips a fault.
+	check(fast.s.paid[1]==5 and fast.s.days.back().income==720 and fast.s.cash==3275,"Orders ordinary work continues")
+	check(fast.take_order(1),"Orders day reset")
+
+	var swap := Sim.new()
+	swap.take_order(1)
+	swap.assign(0)
+	run_ticks(swap,400)
+	check(swap.order_count(0)==1 and swap.s.order.status=="active","Orders one of two")
+	var slot := Slot.new()
+	slot.path = "user://order-test-"+str(Time.get_ticks_usec())+".sav"
+	var pose := {"x":0.0,"y":1.0,"z":0.0,"yaw":0.0,"pitch":0.6,"r":7.0}
+	check(slot.write(swap,2,pose,-1,true),"Orders save progress")
+	for replay in 2:
+		check(not slot.restore(swap).is_empty() and swap.s.order.status=="active","Orders restore")
+		swap.assign(1)
+		run_ticks(swap,220)
+		check(swap.s.order.status=="won" and swap.s.cash==3540,"Orders two sites")
+	check(slot.write(swap,2,pose,1,true) and not slot.restore(swap).is_empty(),"Orders restore bonus")
+	swap.check_bonus()
+	check(swap.s.cash==3540 and swap.s.ledger.size()==3,"Orders paid state survives reload")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(slot.path+suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(slot.path+suffix))
+
+	var late := Sim.new()
+	late.take_order(0)
+	run_ticks(late,519)
+	late.s.tour = false
+	late.s.task = 1
+	late.s.state = "work"
+	late.s.x = float(late.cfg.machines[1].x)
+	late.s.z = -0.02
+	late.s.progress[1] = 179
+	late.s.batches[1] = 1
+	late.collect_order(1)
+	late.step()
+	check(late.s.cash==3250 and late.s.order.status=="expired","Orders deadline excludes same-tick batch")
+	check(not late.take_order(1),"Orders no retry on expiry")
+
+	var prior := Sim.new()
+	prior.assign(1)
+	run_ticks(prior,205)
+	prior.take_order(0)
+	check(prior.order_count(1)==0,"Orders past receipts excluded")
+	run_ticks(prior,180)
+	check(prior.order_count(1)==1 and prior.s.order.status=="active","Orders partial delivery")
+	var closing := Sim.new()
+	run_ticks(closing,Sim.DAY-int(closing.s.tick)-520)
+	check(not closing.take_order(0),"Orders reject offer crossing midnight")
