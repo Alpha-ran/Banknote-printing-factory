@@ -12,3 +12,5 @@
 ## 试玩版字体
 
 云端构建由 tools/prepare_fonts.py 从 Ubuntu 的 fonts-noto-cjk 和 fonts-noto-core 提取简体中文字体、泰文和符号字体，许可文件随游戏数据包存储在 fonts 目录。未准备资源的开发环境仍可使用系统字体。
+
+地下层由 print_room.gd 生成，machine.gd 驱动两台机器，studio.gd 按材质合并静态方块。设备与虚构票券均为原创游戏道具。

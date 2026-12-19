@@ -155,3 +155,37 @@ func pick(p: Node3D, id: String, offset: Vector3, size: Vector3, floor_index: in
 	area.position = offset
 	area.add_child(collider)
 	return area
+
+# Batch only immutable geometry. Moving pieces and pick areas keep their nodes.
+func batch_boxes(root: Node3D) -> void:
+	var groups := {}
+	for child in root.find_children("*","MeshInstance3D",true,false):
+		var node := child as MeshInstance3D
+		if not node.mesh is BoxMesh:
+			continue
+		var key := node.material_override
+		if not groups.has(key):
+			groups[key]=[]
+		groups[key].append(node)
+	for key in groups:
+		var nodes: Array = groups[key]
+		if nodes.size()<4:
+			continue
+		var batch := MultiMesh.new()
+		batch.transform_format=MultiMesh.TRANSFORM_3D
+		var cube := BoxMesh.new()
+		cube.size=Vector3.ONE
+		batch.mesh=cube
+		batch.instance_count=nodes.size()
+		var inv := root.global_transform.affine_inverse()
+		for i in nodes.size():
+			var source := nodes[i] as MeshInstance3D
+			var tr := inv*source.global_transform
+			tr.basis=tr.basis.scaled_local((source.mesh as BoxMesh).size)
+			batch.set_instance_transform(i,tr)
+			source.visible=false
+			source.queue_free()
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh=batch
+		instance.material_override=key
+		root.add_child(instance)
