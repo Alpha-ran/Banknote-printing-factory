@@ -155,3 +155,4 @@ func pick(p: Node3D, id: String, offset: Vector3, size: Vector3, floor_index: in
 	area.position = offset
 	area.add_child(collider)
 	return area
+

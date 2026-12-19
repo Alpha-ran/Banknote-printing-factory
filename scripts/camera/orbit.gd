@@ -2,6 +2,7 @@ extends Camera3D
 # Fixed north-up map projection. Coordinates in the screen plane are measured in metres.
 const TILT := PI * 46.0 / 180.0
 const SCALES := [10.8, 9.0, 7.2, 5.4]
+const FACTORY := Rect2(-12.0,-7.19,24.0,13.87)
 const ROOM := Rect2(-6.13,-3.25,12.26,8.58)
 const STREET := Rect2(-10.75,-7.08,21.5,13.90)
 const WHOLE := Vector2(0.0,0.92)
@@ -24,6 +25,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(frame_map)
 
 func home() -> Vector2:
+	if level==2:
+		return Vector2(0,-0.25)
 	return FRONT if level == 0 else WHOLE
 
 func reset_view() -> void:
@@ -74,11 +77,13 @@ func frame_map() -> void:
 	if vp.y<=0 or vp.x<=0:
 		return
 	var aspect := vp.x/vp.y
-	var bounds := STREET if level == 0 else ROOM
+	var bounds: Rect2 = [STREET,ROOM,FACTORY][level]
 	var base := home()
 	var height: float = SCALES[step_index]
+	if level==2:
+		height*=1.25
 	# The small interiors fit the screen at the default scale. Only larger maps scroll.
-	size = maxf(height,height*1.35/aspect)
+	size = minf(height,height*16.0/9.0/aspect) if level==2 else maxf(height,height*1.35/aspect)
 	var half_w := size*aspect*0.5
 	var half_h := size*0.5
 	center.x = limited(aim.x,bounds.position.x,bounds.end.x,half_w,base.x)

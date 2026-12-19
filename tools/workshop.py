@@ -1,0 +1,433 @@
+"""Build the authored Soi 17 set and export rigged rigid parts. Run with Blender --background."""
+import bpy, bmesh, math, os, sys
+from pathlib import Path
+from mathutils import Vector, Matrix, Euler
+import numpy as np
+from math import sin, cos, pi
+root=Path(__file__).resolve().parents[1]
+out=root/'build'/'models'
+out.mkdir(parents=True,exist_ok=True)
+assets=root/'models'
+assets.mkdir(exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene=bpy.context.scene
+rng=np.random.default_rng(1717)
+N=512
+def noise(s):
+    a=rng.random((s,s))
+    q=np.arange(N)*s/N
+    k=q.astype(int)
+    f=q-k
+    f=f*f*(3-2*f)
+    a=a[:,k]*(1-f)+a[:,(k+1)%s]*f
+    return a[k]*(1-f[:,None])+a[(k+1)%s]*f[:,None]
+grain=noise(N)
+scale=noise(7)*.29+noise(20)*.29+noise(60)*.21+noise(120)*.12+grain*.09
+def surface(name,hexcolor,metal,rough,wear=0):
+    m=bpy.data.materials.new(name)
+    m.use_nodes=True
+    c=np.array([int(hexcolor[i:i+2],16) for i in (0,2,4)])/255
+    bs=m.node_tree.nodes.get("Principled BSDF")
+    bs.inputs['Metallic'].default_value=metal
+    bs.inputs['Roughness'].default_value=rough
+    bs.inputs['Base Color'].default_value=(*np.power(c,2.2),1)
+    if wear:
+        pat=np.roll(scale,len(name)*47,axis=1)
+        tone=np.clip(.77+.43*(pat-.5)+.25*grain,.22,1.25)
+        pix=c*tone[:,:,None]
+        if wear==1:
+            flake=np.clip((pat+.08*grain-.687)*20,0,1)[:,:,None]
+            pix=pix*(1-flake)+flake*np.array([.38,.285,.20])
+            mask=np.clip((pat-.718)*39,0,1)[:,:,None]
+            pix=pix*(1-mask)+mask*np.array([.6,.59,.54])
+        if wear==2:
+            pix*=np.clip(.94+.5*(pat-.5)+.18*(grain-.5),.34,1.25)[:,:,None]
+        for j in range(80 if wear==1 else 28):
+            x,y=rng.integers(0,N,2)
+            pix[y:y+1,x:x+rng.integers(3,39)]*=rng.uniform(.42,1.68)
+        im=bpy.data.images.new(name+'_worn',N,N,alpha=False)
+        rgba=np.ones((N,N,4),dtype=np.float32)
+        rgba[:,:,:3]=np.clip(pix,0,1)
+        im.pixels.foreach_set(rgba.ravel())
+        im.update()
+        im.pack()
+        tex=m.node_tree.nodes.new('ShaderNodeTexImage')
+        tex.image=im
+        tex.location=(-510,300)
+        m.node_tree.links.new(tex.outputs['Color'],bs.inputs['Base Color'])
+        bump=m.node_tree.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value=.27
+        bump.inputs['Distance'].default_value=.026 if wear==2 else .007
+        bump.location=(-260,-220)
+        m.node_tree.links.new(tex.outputs['Color'],bump.inputs['Height'])
+        m.node_tree.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
+    return m
+steel=surface("Brushed steel","acb6b7",.78,.29,1)
+iron=surface("Black oxide","30383d",.48,.5,1)
+jade=surface("Aged jade enamel","31776a",.31,.39,1)
+red=surface("Oxblood enamel","a44030",.29,.38,1)
+brass=surface("Patinated bronze","be8442",.61,.4,1)
+floor=surface("Pitted cement","86857b",.015,.83,2)
+plaster=surface("Lime wash","a19577",0,.87,2)
+leather=surface("Bench vinyl","355753",.02,.51,2)
+wood=surface("Oak","905635",.01,.67,2)
+card=surface("Kraft","c1935a",0,.84,2)
+paper=surface("Stock","e3d6b4",0,.68)
+gold=surface("Signal yellow","e8ad3e",.12,.52,1)
+ink=surface("Carbon","141c22",.09,.59)
+blue=surface("Wired glass","487783",.29,.26)
+lamp=surface("Porcelain","d2f4dc",.09,.26)
+sp=lamp.node_tree.nodes.get("Principled BSDF")
+(sp.inputs.get("Emission Color") or sp.inputs.get("Emission")).default_value=(.44,.85,.74,1)
+sp.inputs['Emission Strength'].default_value=1.4
+parts={}
+group='Architecture'
+def obj(name,mesh=None):
+    o=bpy.data.objects.new(name,mesh)
+    scene.collection.objects.link(o)
+    return o
+def pivot(name,pos):
+    global group
+    group=name
+    parts[name]=(obj(name),{})
+    parts[name][0].location=pos
+def geom(mat,bev):
+    batches=parts[group][1]
+    key=(mat,bev)
+    if key not in batches:batches[key]=bmesh.new()
+    return batches[key]
+def box(p,d,m=iron,b=.012,rot=(0,0,0)):
+    bm=geom(m,min(b,min(d)*.31))
+    tr=Matrix.Translation(p)@Euler(rot).to_matrix().to_4x4()@Matrix.Diagonal((*d,1))
+    bmesh.ops.create_cube(bm,size=1,matrix=tr,calc_uvs=False)
+def rod(p,q,r,m=steel,n=24):
+    v=Vector(q)-Vector(p)
+    bm=geom(m,0)
+    tr=Matrix.Translation(Vector(p)+v*.5)@v.to_track_quat('Z','Y').to_matrix().to_4x4()
+    bmesh.ops.create_cone(bm,cap_ends=True,cap_tris=False,segments=n,radius1=r,radius2=r,depth=v.length,matrix=tr,calc_uvs=False)
+def ring(cx,cy,cz,r,w,depth,m,n=48):
+    bm=geom(m,0)
+    rows=[]
+    for i in range(n):
+        t=i*2*pi/n
+        rows.append([bm.verts.new((cx+a*cos(t),cy+y,cz+a*sin(t))) for a,y in [(r,-depth/2),(r,depth/2),(r-w,depth/2),(r-w,-depth/2)]])
+    for i,row in enumerate(rows):
+        for k in range(4):
+            j=(k+1)%4
+            bm.faces.new((row[k],row[j],rows[i-1][j],rows[i-1][k]))
+def pipe(points,r,m):
+    for p,q in zip(points,points[1:]):rod(p,q,r,m,16)
+    for p in points[1:-1]:
+        bmesh.ops.create_icosphere(geom(m,0),subdivisions=2,radius=r*1.06,matrix=Matrix.Translation(p))
+def dial(x,y,z):
+    rod((x,y,z),(x,y-.11,z),.177,brass)
+    rod((x,y-.11,z),(x,y-.13,z),.145,paper)
+    for j in range(9):
+        t=j*pi/8
+        box((x+.117*cos(t),y-.135,z+.117*sin(t)),(.032,.011,.008),ink,0,(0,-t,0))
+    rod((x,y-.15,z),(x+.058,y-.15,z+.083),.011,red)
+def console(x,y,z):
+    box((x,y,z),(.4,.26,.52),iron,.04)
+    box((x,y-.14,z+.09),(.31,.035,.16),ink)
+    box((x,y-.16,z+.09),(.22,.013,.072),lamp)
+    for i,col in enumerate([red,gold,jade]):
+        rod((x-.12+.12*i,y-.13,z-.11),(x-.12+.12*i,y-.205,z-.11),.044,col)
+def base(x,w,m):
+    for t in [-1,1]:
+        box((x+t*(w*.5-.2),0,.12),(.29,1.65,.23),iron,.04)
+    box((x,0,.26),(w+.12,1.61,.15),iron,.038)
+    box((x,0,.56),(w,1.4,.59),m,.059)
+    box((x,0,.87),(w+.09,1.5,.088),steel,.02)
+    for t in [-1,1]:
+        xx=x+t*w*.239
+        box((xx,-.71,.565),(w*.419,.045,.39),iron)
+        for j in range(5):
+            box((xx,-.742,.42+j*.068),(w*.355,.044,.034),m,.008,(-.24,0,0))
+        for r in [-1,1]:
+            for z in [.41,.711]:
+                rod((xx+r*w*.185,-.719,z),(xx+r*w*.185,-.77,z),.024,steel,6)
+pivot("JadeHull",(-2.35,1.47,0))
+base(0,2.65,jade)
+for s in [-1,1]:
+    x=s*1.035
+    box((x,.055,1.23),(.377,1.31,.77),jade,.09)
+    box((x,.065,1.67),(.405,1.19,.134),iron,.038)
+    box((x,.065,1.77),(.36,1.08,.128),jade,.055)
+    for j in [-.36,.46]:
+        rod((x,j,1.8),(x,j,1.885),.069,steel,6)
+    for j in range(5):
+        box((x,-.61,1.18+j*.072),(.33,.061,.029),steel,.006)
+    pipe([(x,.61,1.86),(x,.8,1.98),(s*.78,.82,2),(s*.78,.82,1.21)],.027,brass)
+for y,z,r,m in [(.53,1.38,.145,ink),(-.41,1.27,.137,iron)]:
+    rod((-.9,y,z),(.9,y,z),r,m,38)
+box((.17,-.56,.987),(1.35,.67,.09),iron,.02,(.14,0,0))
+for i in range(5):
+    box((.17,-.61,1.02+.018*i),(1.01,.47,.015),paper,.003,(.14,0,0))
+for j in range(4):
+    box((-.22+.255*j,-.61,1.115),(.202,.34,.009),blue,0,(.14,0,0))
+    box((-.22+.255*j,-.61,1.13),(.104,.13,.009),brass,0,(.14,0,0))
+dial(-1.04,-.39,1.98)
+console(1.08,-.686,1.51)
+pivot("MainDrum",(-2.35,1.53,1.482))
+rod((-.91,0,0),(.91,0,0),.291,steel,64)
+for x in [-.802,-.726,.726,.802]:rod((x-.022,0,0),(x+.022,0,0),.305,brass,48)
+box((0,0,.289),(1.36,.017,.01),iron,0)
+pivot("Flywheel",(-3.29,.62,.98))
+for r,w,d,m in [(.554,.075,.138,red),(.478,.032,.117,steel),(.197,.08,.137,brass)]:ring(0,0,0,r,w,d,m)
+for i in range(4):
+    box((0,0,0),(.976,.081,.068),red,.018,(0,i*pi/4,0))
+for j in range(32):
+    t=2*pi*j/32
+    box((.564*cos(t),.037,.564*sin(t)),(.073,.075,.069),iron,.009,(0,-t,0))
+rod((0,-.144,0),(0,.27,0),.119,steel,12)
+rod((0,-.18,0),(0,-.137,0),.069,iron,6)
+rod((.376,0,0),(.376,-.233,0),.041,brass)
+pivot("CoralHull",(1.8,1.47,0))
+base(0,1.71,red)
+box((0,.405,1.38),(1.66,.563,1.07),red,.083)
+for x in [-.67,.67]:
+    rod((x,-.406,.9),(x,-.406,1.92),.077,steel)
+    for z in [.94,1.756]:rod((x,-.406,z),(x,-.406,z+.107),.113,brass)
+    box((x,.015,1.37),(.265,.33,.94),iron,.037)
+box((0,.017,1.956),(1.79,1.34,.418),red,.097)
+box((0,.081,2.184),(1.42,.86,.086),iron,.021)
+for j in range(10):
+    box((-.599+j*.132,.081,2.246),(.053,.71,.064),steel,.013)
+for x in [-.67,.67]:
+    rod((x,-.662,1.962),(x,-.711,1.962),.069,steel,6)
+box((0,-.459,.962),(1.157,.665,.106),steel)
+for j in range(3):
+    box((-.31+.31*j,-.463,1.027),(.236,.43,.027),paper)
+    box((-.31+.31*j,-.463,1.05),(.17,.224,.013),blue)
+dial(-.412,-.648,1.983)
+console(.694,-.66,1.684)
+pivot("Platen",(1.8,1.06,1.49))
+rod((0,0,0),(0,0,.552),.158,steel)
+box((0,0,0),(1.18,.708,.165),iron,.025)
+for j in range(7):
+    box((-.482+j*.16,-.363,0),(.083,.028,.159),gold,.004,(0,.316,0))
+pivot("Masonry",(0,0,0))
+box((0,-2,-.229),(24.24,16.24,.377),iron,.035)
+for i in range(24):
+    for j in range(16):
+        box((i-11.5,j-9.5,-.04),(.993,.993,.079),floor,.008)
+pivot("RearWall",(0,2,0))
+box((0,4,1.61),(24.21,.24,3.34),plaster)
+box((0,3.84,.69),(24,.142,1.38),jade)
+for x in [-11.86,-9.34,-5.8,-3.91,-.34,3.24,5.82,9.34,11.86]:
+    box((x,3.612,1.67),(.25,.437,3.35),iron)
+    for z in [.19,2.94]:
+        box((x,3.6,z),(.35,.5,.266),steel)
+for x in [-7.57,-2.12,1.49,7.57]:
+    box((x,3.716,2.154),(3.12,.15,1.408),iron)
+    for i in range(6):
+        box((x-1.27+.506*i,3.611,2.154),(.462,.06,1.3),blue)
+    for j in range(4):
+        box((x,3.54,1.579+j*.373),(3.03,.126,.038),steel)
+    box((x,3.17,2.895),(2.31,.38,.15),iron)
+    rod((x-1.056,2.958,2.849),(x+1.056,2.958,2.849),.047,lamp)
+for z in [3.12,3.34]:
+    rod((-11.84,3.53,z),(11.84,3.53,z),.078,brass)
+    for i in range(9):
+        x=-5.44+i*.999
+        rod((x,3.53,z),(x+.067,3.53,z),.101,steel)
+box((-.327,2.903,2.52),(1.936,.113,.588),ink)
+for z in [2.26,2.78]:box((-.327,2.84,z),(1.86,.029,.02),red)
+box((-4.894,3.58,2.08),(1.49,.32,1.59),ink)
+ring(-4.894,3.31,2.08,.661,.069,.17,steel)
+for i in range(7):
+    rod((-5.41+i*.169,3.192,1.63),(-5.41+i*.169,3.192,2.51),.011,iron)
+pivot("FanRotor",(-4.894,5.307,2.08))
+for j in range(6):
+    t=j*pi/3
+    box((.312*cos(t),0,.312*sin(t)),(.49,.037,.182),steel,.011,(.42,-t,0))
+rod((0,-.099,0),(0,.15,0),.113,brass)
+pivot("Sides",(0,0,0))
+for x in [-12,12]:
+    box((x,-2,1.638),(.172,16,3.29),plaster)
+    box((x,-2,3.315),(.23,16,.099),iron)
+pivot("ServiceBays",(0,0,0))
+# Aisles link two loading bays, a paper store and the work floor.
+for side in [-1,1]:
+    for x in [5.92,9.63]:
+        box((side*x,-1.9,.005),(.044,13.3,.009),gold,0)
+    for y in [4.65,-.28,-4.62,-8.55]:
+        for x in [6.28,9.27]:
+            box((side*x,y,.006),(.73,.055,.01),gold,0)
+    for y in [-6.8,1.32,3.42]:
+        x=side*10.78
+        for dx in [-.63,.63]:
+            for dy in [-.88,.88]:
+                box((x+dx,y+dy,1.07),(.082,.082,2.14),jade)
+        for tier in range(3):
+            z=.12+tier*.75
+            box((x,y,z),(1.42,1.88,.104),iron)
+            box((x,y-.91,z), (1.43,.055,.084),brass)
+            for col in [-.325,.325]:
+                for dy in [-.4,.4]:
+                    box((x+col,y+dy,z+.32),(.59,.74,.51),card if side==1 else paper)
+                    box((x+col,y+dy,z+.32),(.07,.75,.52),paper if side==1 else wood)
+    for j in range(3):
+        x=side*(7.03+j*.74)
+        rod((x,4.02,0),(x,4.02,.94),.324,[jade,red,steel][j])
+        for z in [.05,.5,.91]:
+            rod((x,4.02,z),(x,4.02,z+.045),.339,iron)
+    for j in range(2):
+        x=side*(2.03+3.13*j)
+        box((x,-7.14,.07),(2.64,1.43,.117),iron)
+        for a in range(12):
+            box((x-1.21+.22*a,-7.14,.17),(.187,1.42,.086),wood)
+        for a in range(3):
+            for b in range(2):
+                xx=x-.83+a*.83
+                yy=-7.46+b*.66
+                if (a+b+j)%4==0:continue
+                box((xx,yy,.54),(.774,.616,.65),card)
+                box((xx,yy,.54),(.084,.625,.66),paper)
+    for j in range(13):
+        box((side*(1.07+j*.68),-5.25,.01),(.38,.046,.012),gold,0)
+    for z in [1.6,2.08]:
+        rod((side*11.66,5.48,z),(side*11.66,-9.9,z),.095,brass)
+box((4.44,4.61,.945),(1.94,1.83,1.89),iron)
+box((4.44,4.61,1.91),(1.94,1.83,.05),steel)
+pivot("Stair",(4.44,0,0))
+for i in range(8):
+    h=(i+1)*.237
+    box((0,1.03+i*.34,h*.5),(1.94,.337,h),iron)
+    box((0,1.03+i*.34,h),(1.97,.338,.052),steel)
+    box((0,.88+i*.34,h+.031),(1.977,.041,.034),gold)
+for x in [-1,1]:
+    for i in range(4):
+        rod((x,1+i*.72,.2+i*.5),(x,1+i*.72,1.168+i*.5),.039,steel)
+    rod((x,.88,1.086),(x,3.42,2.85),.053,brass)
+pivot("FloorDetails",(0,0,0))
+for x in [-2.35,1.8]:
+    box((x,1.43,.011),(3.1,2.17,.022),iron)
+    for i in range(15):
+        box((x-1.41+i*.2,.44,.029),(.093,.147,.009),gold,0,(0,0,-.38))
+    for s in [-1,1]:
+        box((x+1.59*s,1.121,.009),(.045,2.644,.013),gold)
+for i in range(3):
+    x=-2.71+i*2.71
+    box((x,-3.419,.008),(2.66,.32,.014),ink)
+    for j in range(24):
+        box((x-1.249+j*.108,-3.419,.023),(.052,.303,.029),steel)
+pivot("SupplyRack",(-4.95,1.5,0))
+for x in [-.526,.526]:
+    for y in [-.798,.798]:
+        box((x,y,.957),(.065,.061,1.91),steel)
+for i in range(3):
+    z=.183+i*.623
+    box((0,0,z),(1.16,1.72,.07),iron)
+    for y in [-.379,.38]:
+        for j in range(6):box((0,y,z+.075+j*.062),(.91,.678,.056),card if j==0 else paper)
+for j in range(3):
+    x=-.42+j*.424
+    rod((x,-1.64,0),(x,-1.64,.585),.187,[brass,jade,red][j])
+    for z in [.055,.56]:rod((x,-1.64,z),(x,-1.64,z+.039),.2,steel)
+pivot("BreakArea",(-4.85,-2.49,0))
+box((0,0,.32),(1.09,2.173,.456),wood,.09)
+for i in range(3):
+    y=-.68+i*.68
+    box((0,y,.602),(.925,.671,.25),leather,.079)
+    box((-.442,y,.94),(.232,.654,.793),leather,.071)
+rod((.92,-.72,0),(.92,-.72,.535),.257,red)
+rod((.92,-.72,.535),(.92,-.72,.6),.365,wood)
+rod((.706,-.72,.6),(.706,-.72,1.04),.085,red)
+rod((.706,-.72,1.04),(.706,-.72,1.11),.092,steel)
+pivot("Cart",(4.68,-2.62,0))
+for x in [-.74,.74]:
+    for y in [-.67,.67]:rod((x,y,.151),(x+.104,y,.151),.146,ink)
+box((0,0,.32),(1.9,1.725,.12),steel)
+for i in range(2):
+    for j in range(2):
+        for k in range(1+(i+j)%2):
+            x,y,z=-.444+i*.87,-.42+j*.84,.668+k*.565
+            box((x,y,z),(.817,.784,.548),card,.018)
+            box((x,y,z),(.079,.793,.562),paper)
+            box((x+.21,y-.398,z),(.204,.012,.142),paper)
+pipe([(.91,-.687,.36),(.91,-.687,1.37),(.91,.687,1.37),(.91,.687,.36)],.041,iron)
+# Planar coordinates are scaled per metre. Preserve editable bevel modifiers in the blend.
+for tag,(parent,groups) in parts.items():
+    for (mat,bev),bm in groups.items():
+        bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+        bm.normal_update()
+        uv=bm.loops.layers.uv.new("UVMap")
+        for face in bm.faces:
+            axis=max(range(3),key=lambda j:abs(face.normal[j]))
+            for loop in face.loops:
+                v=loop.vert.co
+                loop[uv].uv=(v[(axis+1)%3]*.68+.31,v[(axis+2)%3]*.68+.53)
+        mesh=bpy.data.meshes.new(tag+"_"+mat.name)
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.update()
+        if hasattr(mesh,"use_auto_smooth"):
+            mesh.use_auto_smooth=True
+            mesh.auto_smooth_angle=math.radians(46)
+        for poly in mesh.polygons: poly.use_smooth=True
+        o=obj(mesh.name,mesh)
+        o.parent=parent
+        mesh.materials.append(mat)
+        if bev>.002:
+            mesh.materials.append(steel if mat in (jade,red,iron,brass) else mat)
+            mod=o.modifiers.new("Edge break","BEVEL")
+            mod.width=bev
+            mod.segments=3
+            mod.material=1
+            mod.harden_normals=True
+            o.modifiers.new("Face normals","WEIGHTED_NORMAL")
+bpy.context.view_layer.update()
+# A Blender bump height field is not a tangent-space RGB normal.
+# Keep bump for Cycles, export albedo and metal/roughness independently.
+links=[]
+for material in bpy.data.materials:
+    if not material.use_nodes: continue
+    t=material.node_tree
+    for link in list(t.links):
+        if link.from_node.type=="BUMP" and link.to_socket.name=="Normal":
+            links.append((t,link.from_socket,link.to_socket))
+            t.links.remove(link)
+bpy.ops.export_scene.gltf(filepath=str(assets/'Workshop.glb'),export_format='GLB',export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+for t,src,dst in links: t.links.new(src,dst)
+import json
+with (assets/'Workshop.glb').open('rb') as stream:
+    stream.seek(12)
+    size=int.from_bytes(stream.read(4),'little')
+    stream.read(4)
+    materials=json.loads(stream.read(size))['materials']
+    assert not any('normalTexture' in m for m in materials)
+    assert any('baseColorTexture' in m['pbrMetallicRoughness'] for m in materials)
+def area(name,at,power,color,scale):
+    a=bpy.data.lights.new(name,'AREA')
+    a.energy=power
+    a.size=scale
+    a.color=color
+    l=bpy.data.objects.new(name,a)
+    scene.collection.objects.link(l)
+    l.location=at
+    l.rotation_euler=(Vector((0,1,.5))-l.location).to_track_quat('-Z','Y').to_euler()
+area('Softbox',(-4,-4,8),890,(1,.82,.66),5)
+area('Window',(1,3,5),710,(.44,.86,1),4)
+area('Neon',(5,-1,4),345,(1,.19,.26),3)
+scene.world=bpy.data.worlds.new("Evening")
+scene.world.color=(.13,.16,.19)
+cam=bpy.data.cameras.new('Workshop camera')
+camera=bpy.data.objects.new('Workshop camera',cam)
+scene.collection.objects.link(camera)
+scene.camera=camera
+camera.location=(4.1,-8.1,5.25)
+camera.rotation_euler=(Vector((-.32,1.29,1.12))-camera.location).to_track_quat('-Z','Y').to_euler()
+cam.lens=48
+scene.render.engine='CYCLES'
+scene.cycles.samples=32
+scene.cycles.use_denoising=False
+scene.render.resolution_x=1440
+scene.render.resolution_y=810
+scene.render.resolution_percentage=100
+scene.render.image_settings.file_format='JPEG'
+scene.render.image_settings.quality=92
+scene.render.filepath=str(out/'presses.jpg')
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Soi17-Workshop.blend'))
+bpy.ops.render.render(write_still=True)
+print('WORKSHOP_READY',len(scene.objects))

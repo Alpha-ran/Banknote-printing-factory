@@ -3,6 +3,7 @@ extends Node3D
 const Art = preload("res://scripts/art/studio.gd")
 const Worker = preload("res://scripts/art/worker.gd")
 const Machine = preload("res://scripts/art/machine.gd")
+var print_room := preload("res://scripts/art/print_room.gd").new()
 var a := Art.new()
 var actor := Worker.new()
 var levels: Array[Node3D] = []
@@ -34,7 +35,6 @@ func build(cfg: Dictionary) -> void:
 	street(levels[0])
 	interior(levels[1],1)
 	bar(levels[1])
-	interior(levels[2],2)
 	cellar(levels[2],cfg)
 	pointer = a.ring(self,Vector3(0,0.035,0),0.54,0.04,a.GOLD)
 	pointer.material_override = a.finish(a.GOLD,"neon")
@@ -106,7 +106,10 @@ func street(p: Node3D) -> void:
 	portal(p,Vector3(0,0,1.55),"enter","▼   进入酒吧",0)
 
 func interior(p: Node3D, index: int) -> void:
-	a.tiles(p,12,8)
+	if index==1:
+		a.tiles(p,12,8)
+	else:
+		a.box(p,Vector3(0,-0.22,0),Vector3(12.16,0.41,8.16),"283644")
 	for i in 4:
 		var axis: Vector3 = [Vector3.FORWARD,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT][i]
 		var side := i%2 == 1
@@ -117,13 +120,14 @@ func interior(p: Node3D, index: int) -> void:
 		a.box(frame,Vector3(0,0.135,0),Vector3(w,0.27,0.18),"674842")
 		var wall := a.group(frame,Vector3.ZERO)
 		panels.append([wall,axis,index])
-		a.box(wall,Vector3(0,1.78,0),Vector3(w,3.1,0.15),"f3c996" if index == 1 else "a5b69c")
-		a.box(wall,Vector3(0,0.65,0),Vector3(w,0.8,0.18),a.TEAL)
+		a.box(wall,Vector3(0,1.78,0),Vector3(w,3.1,0.15),"f3c996" if index == 1 else "547273")
+		a.box(wall,Vector3(0,0.65,0),Vector3(w,0.8,0.18),a.TEAL if index==1 else "247771")
 		for y in [1.05,3.29]:
 			a.box(wall,Vector3(0,y,0),Vector3(w,0.095,0.26),a.WOOD)
 		for x in [-w*0.36,w*0.36]:
 			a.box(wall,Vector3(x,1.78,0),Vector3(0.17,3.1,0.22),"c58f6d")
-	a.plant(p,Vector3(-5.18,0,-3.08),1.16)
+	if index==1:
+		a.plant(p,Vector3(-5.18,0,-3.08),1.16)
 	neons.append(a.lamp(p,Vector3(4.55,2.49,-2.34),a.PINK,1.0,4.6))
 
 func bar(p: Node3D) -> void:
@@ -166,36 +170,21 @@ func rails(p: Node3D, upstairs: bool) -> void:
 		rail.rotation.x = 0.616 if upstairs else 0.0
 
 func cellar(p: Node3D, cfg: Dictionary) -> void:
+	p.add_child(print_room)
+	print_room.build(a)
+	var sides := print_room.find_child("Sides",true,false)
+	if sides!=null:
+		panels.append([sides,Vector3.RIGHT,2])
 	for i in 2:
 		var machine := Machine.new()
 		p.add_child(machine)
-		machine.build(a,i,cfg.machines[i])
+		machine.build(a,i,cfg.machines[i],print_room)
 		machines.append(machine)
 		targets["m"+str(i)] = machine
 		var x: float = cfg.machines[i].x
-		a.lamp(p,Vector3(x,2.68,0.08),a.LIGHT,1.63,4.4)
-		a.box(p,Vector3(x,2.97,-2.78),Vector3(1.52,0.09,0.31),a.LIGHT,"neon")
-		a.box(p,Vector3(x,3.07,-2.78),Vector3(1.69,0.12,0.42),a.INK)
+		a.lamp(p,Vector3(x,2.95,0.36),"ffca80" if i==0 else "91e3d3",1.26,4.1)
 		a.ring(p,Vector3(x,0.038,-0.02),0.38,0.023,a.CREAM)
-	var fittings := a.group(p,Vector3.ZERO,"CellarBackFittings")
-	panels.append([fittings,Vector3.FORWARD,2])
-	for y in [1.82,2.12,2.42]:
-		a.round_part(fittings,Vector3(-1.1,y,-3.64),0.057,8.16,a.TEAL,"gloss").rotation.z = PI/2
-	for j in 8:
-		var h := (j+1)*0.237
-		a.box(p,Vector3(4.44,h/2,-1.03-j*0.34),Vector3(1.99,h,0.345),"b76a46")
-		a.box(p,Vector3(4.44,h,-1.0-j*0.34),Vector3(1.96,0.035,0.29),"eb9b66")
-	rails(p,true)
-	a.sign_text(fittings,Vector3(4.44,2.75,-3.68),"BAR    ↑",0.45,a.PINK)
 	portal(p,Vector3(4.44,0,-0.76),"up","▲   回酒吧",2)
-	a.box(p,Vector3(-4.85,0.29,2.48),Vector3(1.07,0.58,2.19),a.TEAL)
-	a.box(p,Vector3(-5.32,0.76,2.48),Vector3(0.22,0.82,2.19),a.TEAL)
-	a.round_part(p,Vector3(-3.93,0.30,3.21),0.28,0.6,a.RED)
-	a.sign_text(p,Vector3(-4.91,1.56,2.52),"休息区",0.23,a.CREAM,true)
-	for j in 3:
-		a.box(p,Vector3(4.85,0.33+j*0.64,2.84),Vector3(1.33,0.62,1.09),"c49058")
-		a.box(p,Vector3(4.85,0.33+j*0.64,2.84),Vector3(0.21,0.63,1.11),"f4d098")
-	a.sign_text(p,Vector3(4.85,2.22,2.84),"仓储",0.21,a.CREAM,true)
 	p.add_child(actor)
 	actor.name = cfg.worker_id
 	actor.build(a)
@@ -203,6 +192,8 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 
 func update_view(_cam, selected: String, night: float, dt: float) -> void:
 	fan.rotation.y += dt*1.2
+	if active==2:
+		print_room.spin(dt)
 	for panel in panels:
 		if panel[2] == active:
 			var normal: Vector3 = panel[1]
@@ -217,6 +208,9 @@ func update_view(_cam, selected: String, night: float, dt: float) -> void:
 	environment.ambient_light_color = Color("fff0d9").lerp(Color("88b4cc"),night)
 	environment.ambient_light_energy = lerpf(0.61,0.45,night)
 	sun.light_color = Color("ffe1b5").lerp(Color("839ad0"),night)
+	if active==2:
+		environment.ambient_light_color = Color("c4ded8").lerp(Color("93a1c0"),night)
+		environment.ambient_light_energy=lerpf(0.58,0.42,night)
 	sun.light_energy = lerpf(1.06,0.33,night)*(0.46 if active==2 else 1.0)
 	for light in neons:
 		light.light_energy = 0.12 + night * 2.95

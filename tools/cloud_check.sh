@@ -17,6 +17,7 @@ run_stage() {
 }
 run_stage import --editor --quit
 run_stage entry --quit-after 12 -- --m1
+grep -q "SOI17_BLENDER_LOADED" build/entry.log
 run_stage route --fixed-fps 60 --script res://tests/route.gd
 grep -q 'Route failures 0' build/route.log
 run_stage rules --script res://tests/rules.gd
@@ -35,7 +36,7 @@ if [[ "${1:-}" == "--graphics" ]]; then
         # Virtual displays have no physical sound card. Keep the normal graphics backend.
         draw_scene --audio-driver Dummy --disable-vsync --path . --resolution "$size" --script res://tests/capture.gd 2>&1 | tee "build/capture-$size.log"
         if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' "build/capture-$size.log"; then exit 1; fi
-        [[ "$(grep -c "^res://build/evidence/${size%x*}-" "build/capture-$size.log")" == 8 ]]
+        [[ "$(grep -c "^res://build/evidence/${size%x*}-" "build/capture-$size.log")" == 10 ]]
     done
     echo "Review both image sets and verify movement separately."
 fi
