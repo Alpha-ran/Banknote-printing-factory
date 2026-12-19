@@ -7,7 +7,7 @@ func build(a) -> void:
 		return
 	var assembly := packed.instantiate()
 	add_child(assembly)
-	for part in ["Masonry","JadeHull","CoralHull","Stair","SupplyRack","FanRotor","BreakArea","Cart","Sides"]:
+	for part in ["Masonry","JadeHull","CoralHull","Stair","SupplyRack","FanRotor","BreakArea","Cart","Sides","Maintenance","TimeClock"]:
 		if assembly.find_child(part,true,false)==null:
 			push_error("Missing Blender group "+part)
 	rotor=assembly.find_child("FanRotor",true,false) as Node3D
@@ -19,6 +19,8 @@ func build(a) -> void:
 	a.lamp(self,Vector3(-4.14,2.3,1.14),"58d7c7",1.26,3.25)
 	a.lamp(self,Vector3(4.43,2.67,-1.35),a.PINK,1.7,3.12)
 	for side in [-1,1]:
+		a.lamp(self,Vector3(side*7.78,2.18,-1.71),"d1ffea",1.21,2.97)
+		a.sign_text(self,Vector3(side*7.78,2.72,-2.06),"A  /  ซ่อมบำรุง" if side<0 else "B  /  เครื่องมือ",.22,"ffda8e",true)
 		a.lamp(self,Vector3(side*8.5,3,-3),"79d6de" if side<0 else "ffb270",1.4,5.6)
 		a.lamp(self,Vector3(side*6.5,3,6.1),"ffd7a3",1.0,5.8)
 	print("SOI17_BLENDER_LOADED ",assembly.get_child_count())

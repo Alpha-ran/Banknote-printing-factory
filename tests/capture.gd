@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["02-bar","11-bar-night","12-bar-counter"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","15-tools"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -71,6 +71,29 @@ func capture() -> void:
 	game.cam.zoom(-1)
 	game.cam.point_at(game.town.actor,true)
 	await shot("08-follow")
+	game.cam.reset_view()
+	game.hud.ui.hide()
+	var review:=Camera3D.new()
+	game.add_child(review)
+	review.current=true
+	review.fov=28
+	var worker: Node3D=game.town.actor
+	review.position=worker.position+Vector3(.56,1.65,2.11)
+	review.look_at(worker.position+Vector3(0,1.29,0))
+	await shot("13-portrait")
+	game.handle("job0")
+	for i in 145:
+		game._process(1.0/30.0)
+	if game.sim.s.state!="work":
+		push_error("Chai did not arrive")
+		failed=true
+	review.fov=42
+	review.position=worker.position+Vector3(2.08,2.04,1.61)
+	review.look_at(worker.position+Vector3(0,1.055,-.46))
+	await shot("14-on-duty")
+	review.position=Vector3(-6.52,3.2,2.07)
+	review.look_at(Vector3(-7.78,1.26,-1.65))
+	await shot("15-tools")
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)

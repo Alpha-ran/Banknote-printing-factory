@@ -1,80 +1,79 @@
 extends Node3D
-# Pivots at feet, hips, shoulders and neck. One skeleton substitute for the greybox.
-var body: Node3D
-var head: Node3D
-var brow: Node3D
-var limbs: Array[Node3D] = []
-var drink: Node3D
-var shelf: Node3D
+# Blender pivots are imported Y-up. Negative local X flexion reaches forward.
+var joints := {}
 var stride := 0.0
 var timer := 0.0
+var ready_to_pose := false
+var shelf: Node3D
 
 func build(a) -> void:
-	body = a.group(self, Vector3(0,0.68,0), "Hips")
-	a.ball(body,Vector3(0,0.30,0),Vector3(0.51,0.65,0.35),a.GOLD,"toon")
-	a.box(body,Vector3(0,0.20,0.16),Vector3(0.38,0.48,0.06),a.TEAL,"toon")
-	a.box(body,Vector3(0,0.10,0.198),Vector3(0.21,0.13,0.02),"175452","toon")
-	a.box(body,Vector3(0,0.23,0.20),Vector3(0.13,0.05,0.02),a.CREAM)
-	for s in [-1,1]:
-		a.box(body,Vector3(s*0.13,0.47,0.105),Vector3(0.044,0.25,0.047),a.TEAL,"toon")
-		var leg: Node3D = a.group(body,Vector3(s*0.112,0.03,0))
-		limbs.append(leg)
-		a.round_part(leg,Vector3(0,-0.30,0),0.092,0.56,"37324a","toon")
-		a.ball(leg,Vector3(0,-0.623,0.045),Vector3(0.205,0.17,0.32),a.INK,"toon")
-		var arm: Node3D = a.group(body,Vector3(s*0.264,0.51,0))
-		limbs.append(arm)
-		a.round_part(arm,Vector3(0,-0.10,0),0.095,0.21,a.GOLD,"toon")
-		a.round_part(arm,Vector3(0,-0.30,0),0.064,0.21,"d98555","toon")
-		a.ball(arm,Vector3(0,-0.415,0.02),Vector3(0.17,0.18,0.17),"f3ad70","toon")
-	head = a.group(body,Vector3(0,0.59,0),"Head")
-	a.ball(head,Vector3(0,0.18,0.02),Vector3(0.415,0.44,0.39),"e89b60","toon")
-	a.ball(head,Vector3(0,0.255,-0.05),Vector3(0.46,0.38,0.42),a.INK,"toon")
-	for i in 6:
-		a.ball(head,Vector3(-0.16+i*0.064,0.336+sin(i*3.1)*0.025,0.105),Vector3(0.15,0.16,0.17),a.INK,"toon")
-	for s in [-1,1]:
-		a.ball(head,Vector3(s*0.199,0.165,0.0),Vector3(0.097,0.124,0.08),"dd8859","toon")
-		a.ball(head,Vector3(s*0.077,0.184,0.195),Vector3(0.084,0.084,0.043),a.CREAM,"toon")
-		a.ball(head,Vector3(s*0.073,0.182,0.214),Vector3(0.037,0.056,0.021),a.INK,"toon")
-		brow = a.box(head,Vector3(s*0.083,0.244,0.194),Vector3(0.105,0.028,0.032),a.INK,"toon")
-		brow.rotation.z = s*0.18
-	a.ball(head,Vector3(0,0.142,0.214),Vector3(0.066,0.055,0.05),"c97251","toon")
-	a.box(head,Vector3(0,0.084,0.188),Vector3(0.094,0.016,0.025),a.INK,"toon").rotation.z = -0.065
-	drink = a.group(self, Vector3(0.28,0.99,0.41),"Tea")
-	a.round_part(drink,Vector3.ZERO,0.07,0.20,"df7a34","gloss")
-	a.round_part(drink,Vector3.UP*0.1,0.079,0.026,a.CREAM)
-	a.round_part(drink,Vector3.UP*0.18,0.01,0.18,a.RED).rotation.z = -0.18
-	shelf = drink.duplicate() as Node3D
+	var packed:=load("res://models/Chai.glb") as PackedScene
+	if packed==null:
+		push_error("Missing Chai.glb")
+		return
+	var figure:=packed.instantiate()
+	add_child(figure)
+	var names:=["Pelvis","Chest","Face","IcedTea"]
+	for side in ["L","R"]:
+		for part in ["Thigh","Shin","Boot","Arm","Forearm","Hand"]:
+			names.append(part+side)
+	for key in names:
+		var pivot:=figure.find_child(key,true,false) as Node3D
+		if pivot==null:
+			push_error("Missing worker joint "+key)
+			return
+		joints[key]=pivot
+	var tag: Label3D=a.sign_text(joints.Chest,Vector3(.09,.348,.136),"ชัย",.023,"182f30")
+	tag.rotation.y=.28
+	tag.outline_size=0
+	var back: Label3D=a.sign_text(joints.Chest,Vector3(0,.284,-.145),"ซอย 17",.046,"f5d6a1")
+	back.rotation.y=PI
+	back.outline_size=1
+	shelf=joints.IcedTea.duplicate() as Node3D
 	get_parent().add_child(shelf)
-	shelf.position = Vector3(-3.93,0.70,3.21)
-	shelf.visible = false
-	a.pick(self,"worker",Vector3.UP*0.85,Vector3(0.70,1.75,0.54),2)
+	shelf.rotation.x=-PI*.5
+	shelf.position=Vector3(-4.08,.68,3.27)
+	shelf.visible=false
+	a.pick(self,"worker",Vector3.UP*.864,Vector3(.69,1.75,.52),2)
+	ready_to_pose=true
+	print("SOI17_CHAI_LOADED ",joints.size())
 
 func pose(at: Vector3, motion: Vector3, state: String, dt: float, speed: int) -> void:
-	timer += dt
-	position = at
-	var walking := state == "walk"
-	var working := state == "work"
-	var tea := state == "rest" or state == "idle"
-	drink.visible = tea
-	shelf.visible = not tea
-	var heading := 0.0
-	if walking and motion.length_squared() > 0.0000001:
-		heading = atan2(motion.x,motion.z)
-	elif working:
-		heading = PI
-	elif walking:
-		heading = rotation.y
-	rotation.y = lerp_angle(rotation.y,heading,1.0-exp(-11.0*dt*speed))
-	stride += minf(motion.length(),0.36) * 5.75
-	var swing := sin(stride)*0.45 if walking else 0.0
-	body.position.y = 0.68 + absf(swing)*0.06 + sin(timer*3.0)*0.005
-	limbs[0].rotation.x = swing
-	limbs[2].rotation.x = -swing
-	limbs[1].rotation.x = -swing
-	limbs[3].rotation.x = -1.15 if tea else swing
-	if working:
-		limbs[1].rotation.x = -1.0 + sin(timer*6.0)*0.21
-		limbs[3].rotation.x = -1.15 - sin(timer*6.0)*0.2
-	head.rotation.y = sin(timer*1.8)*0.56 if tea else 0.0
-	head.rotation.x = -0.36 + maxf(0.0,sin(timer*0.96))*0.32 if tea else -0.14
-	brow.position.y = 0.244 + pow(maxf(0.0,sin(timer*2.3)),6.0)*0.034
+	position=at
+	if not ready_to_pose:
+		return
+	timer+=dt
+	var walking:=state=="walk"
+	var working:=state=="work"
+	var tea:=state=="rest" or state=="idle"
+	var heading:=PI if working else 0.0
+	if walking:
+		heading=atan2(motion.x,motion.z) if motion.length_squared()>0.0000001 else rotation.y
+	rotation.y=lerp_angle(rotation.y,heading,1.0-exp(-11.0*dt*speed))
+	stride=fmod(stride+minf(motion.length(),.36)*4.55,TAU)
+	var swing:=sin(stride) if walking else 0.0
+	var breath:=sin(timer*2.4)
+	joints.Pelvis.position.y=.914-(.04*swing*swing if walking else 0.0)
+	joints.Chest.rotation=Vector3(.15 if working else .012*breath,-.105*swing if walking else .04*sin(timer*2.1),0)
+	joints.Face.rotation=Vector3(.17 if working else -.06+.022*breath,.185*sin(timer*1.42) if tea else .06*swing,0)
+	joints.IcedTea.visible=tea
+	shelf.visible=not tea
+	for side in ["L","R"]:
+		var sign_side:=1.0 if side=="L" else -1.0
+		var knee:=maxf(0,cos(stride)*sign_side)*.73 if walking else 0.0
+		var thigh: float=-.38*swing*sign_side-.42*knee
+		joints["Thigh"+side].rotation=Vector3(thigh,0,.041*sign_side)
+		joints["Shin"+side].rotation.x=knee
+		joints["Boot"+side].rotation=Vector3(-thigh-knee,sign_side*.087,-.041*sign_side)
+		var reach:=sin(timer*4.6)*sign_side
+		var upper:=.38*swing*sign_side-.025
+		var elbow:=-.15
+		if working:
+			upper=-.87+reach*.14
+			elbow=-.67-reach*.23
+		elif tea and side=="L":
+			upper=-.13
+			elbow=-1.44
+		joints["Arm"+side].rotation=Vector3(upper,0,sign_side*(.075 if working else .119))
+		joints["Forearm"+side].rotation.x=elbow
+		joints["Hand"+side].rotation.x=.12 if working else 0.0
