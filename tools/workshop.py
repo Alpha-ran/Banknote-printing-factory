@@ -341,10 +341,12 @@ if __name__ == "__main__":
                         box((x+col,y+dy,z+.32),(.59,.74,.51),card if side==1 else paper)
                         box((x+col,y+dy,z+.32),(.07,.75,.52),paper if side==1 else wood)
         for j in range(3):
-            x=side*(6.56+j*.74)
-            rod((x,.439,0),(x,.439,.94),.324,[jade,red,steel][j])
+            x=side*9.618
+            yy=3.983-j*.772
+            rod((x,yy,0),(x,yy,.94),.324,[jade,red,steel][j])
             for z in [.05,.5,.91]:
-                rod((x,.439,z),(x,.439,z+.045),.339,iron)
+                rod((x,yy,z),(x,yy,z+.045),.339,iron)
+            rod((x+.17,yy,.94),(x+.17,yy,.988),.056,brass)
         if side>0:
             for z in [1.6,2.08]:
                 rod((11.66,5.48,z),(11.66,-7.82,z),.095,brass)
@@ -454,7 +456,7 @@ if __name__ == "__main__":
             xx=x-.956+j*.261
             rod((xx,1.25,1.026),(xx+.157,1.361,1.026),.026,red if j==1 else brass)
             rod((xx+.157,1.361,1.026),(xx+.301,1.46,1.026),.009,steel)
-        pivot("ServiceCartWest" if s<0 else "ServiceCartEast",(-.93 if s<0 else 1.07,1.13 if s<0 else 0,0))
+        pivot("ServiceCartWest" if s<0 else "ServiceCartEast",(-.913 if s<0 else .913,4.169,0))
         # Upright gas-free hydraulic service trolley with removable trays.
         for dx in [-.48,.48]:
             for dy in [-.28,.28]:
@@ -642,7 +644,6 @@ if __name__ == "__main__":
         pivot(name,(8.68,y,2.3))
         rod((0,0,-.038),(0,0,h),w,m)
     # Cutaway staff room and a flush service exit to the south.
-    pivot("Dormitory",(0,0,0))
     sheet=surface("Washed cotton","99b8ac",0,.91,2)
     blanket=surface("Indigo blanket","354969",0,.89,2)
     cement=surface("Asphalt","36393d",0,.94,2)
@@ -652,6 +653,24 @@ if __name__ == "__main__":
     tire=surface("Tread","1e2123",.02,.86)
     def soft(c,r,m):
         bmesh.ops.create_uvsphere(geom(m,0),u_segments=24,v_segments=12,radius=1,matrix=Matrix.Translation(c)@Matrix.Diagonal((*r,1)),calc_uvs=False)
+    # Exterior service strip and louvered condensers along the west masonry.
+    pivot("WestServices",(0,0,0))
+    box((-15.1,-.86,-.123),(6.21,14.12,.223),cement)
+    for j in range(6):
+        x=-12.216-.194*j
+        rod((x,5.93,.17),(x,-7.81,.17),.079,iron if j%2 else steel)
+        for t in range(7):
+            rod((x,5.23-t*1.89,.17),(x,5.146-t*1.89,.17),.103,brass)
+    for j in range(5):
+        y=4.79-2.647*j
+        box((-14.079,y,.537),(1.337,1.81,1.072),iron,.064)
+        box((-14.079,y,1.079),(1.248,1.66,.112),steel,.047)
+        rod((-14.079,y,1.127),(-14.079,y,1.146),.531,ink,40)
+        for t in range(6):
+            a=t*pi/3
+            box((-14.079+.276*cos(a),y+.276*sin(a),1.151),(.402,.12,.022),steel,.01,(0,0,a+.22))
+        for t in range(13):box((-14.079,y-.51+t*.085,1.198),(1.092,.025,.027),iron)
+    pivot("Dormitory",(0,0,0))
     # Four bunks in two banks. Continuous aisle to the south, factory access east.
     porcelain=surface("Glazed ceramic","d8e1d8",.04,.24)
     ochre=surface("Saffron cotton","b2733c",0,.93,2)
@@ -697,8 +716,23 @@ if __name__ == "__main__":
             box((-s*.448,0,h+.221),(.922,.899,.104),m,.037,(0,0,.023*sin(j)))
             for a in range(6):
                 box((-s*(.114+.043*a),0,h+.275),(.014,.863,.005),linen if a%3 else brass,0)
-            for a in range(12):
-                box((-s*(.071+.068*a),approach*.453,h+.14+.019*cos(2*a)),(.073,.043,.223+.034*sin(a)),m,.014)
+            # Draped edge, one continuous curved textile surface.
+            bm=geom(m,0)
+            last=None
+            for ii in range(49):
+                u=ii/48
+                xx=-s*(.012+.873*u)
+                row=[]
+                for jj in range(13):
+                    v=jj/12
+                    angle=min(1,v*3)*pi/2
+                    ripple=.014*sin(6*pi*u+.83*v+j)+.007*sin(11*pi*u-v)
+                    yy=approach*(.39+.078*sin(angle)+ripple*v)
+                    zz=h+.278-.064*(1-cos(angle))-max(0,v-.333)*(.226+.034*sin(3*pi*u+j)+ripple)
+                    row.append(bm.verts.new((xx,yy,zz)))
+                if last:
+                    for q in range(12):bm.faces.new((last[q],last[q+1],row[q+1],row[q]))
+                last=row
         for u in [.576,.941]:
             rod((-s*u,approach*.49,.08),(-s*u,approach*.49,1.855),.022,steel)
         for r in range(6):
@@ -727,6 +761,11 @@ if __name__ == "__main__":
         box((xx,-2.983,1.48),(.327,.036,.54),paper)
         box((xx,-3.01,1.566),(.306,.023,.318),[red,blue,moss][i])
         for row in range(3):box((xx,-3.011,1.256+row*.041),(.256,.02,.011),ink)
+    # Worn rugs at the two thresholds.
+    for xx,yy,ww,dd in [(-8.83,-7.182,1.215,.612),(-6.413,-5.12,.62,1.235)]:
+        box((xx,yy,.089),(ww,dd,.021),moss,.007)
+        for j in range(2):
+            for s in [-1,1]:box((xx+s*(ww*.5-.061-j*.052),yy,.102),(.024,dd,.006),linen,0)
     # Sliding shutter, recessed threshold, clear opening of 1.36 m.
     for x in [-10.71,-6.95]:
         box((x,-7.741,.397),(2.38,.145,.795),plaster)

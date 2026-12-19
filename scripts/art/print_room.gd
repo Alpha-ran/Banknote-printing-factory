@@ -48,7 +48,7 @@ func build(a) -> void:
 		var mark: Label3D=a.sign_text(self,Vector3(-3.52+3.79*i,.047,6.17),"＋  0%d   /   预留"%(i+3),.32,"f9d980")
 		mark.rotation.x=-PI/2
 	a.sign_text(self,Vector3(-10.71,2.29,-.59),"洗手间 · ห้องน้ำ",.207,"bbfafa",true)
-	a.lamp(self,Vector3(-10.64,2.36,.65),"c5eeff",1.11,2.74)
+	a.lamp(self,Vector3(-10.64,2.36,.65),"c5eeff",.62,2.74)
 	a.lamp(self,Vector3(-8.83,2.92,4.96),"ffb472",1.51,3.83)
 	a.lamp(self,Vector3(-8.83,1.98,7.64),"9bfff2",1.04,2.53)
 	a.lamp(self,Vector3(-6.1,3.65,9.4),"ffb050",1.56,5.1)

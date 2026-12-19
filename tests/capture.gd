@@ -125,13 +125,13 @@ func capture() -> void:
 	review.position=Vector3(-8.66,11.4,11.45)
 	review.look_at(Vector3(-8.66,0.67,5.28))
 	await shot("20-dorm")
-	review.size=3.79
+	review.size=3.97
 	review.position=Vector3(-8.98,6.8,4.42)
 	review.look_at(Vector3(-10.55,.72,.95))
 	await shot("23-wc")
-	review.size=3.27
-	review.position=Vector3(-7.83,2.71,5.86)
-	review.look_at(Vector3(-9.55,1.09,3.64))
+	review.size=2.64
+	review.position=Vector3(-9.22,2.06,5.81)
+	review.look_at(Vector3(-10.29,1.05,3.69))
 	await shot("24-bunks")
 	game.cam.current=true
 	for hint in hints:
