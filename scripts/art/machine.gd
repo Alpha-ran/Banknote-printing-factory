@@ -17,7 +17,7 @@ func build(a, which: int, config: Dictionary) -> void:
 	position = Vector3(config.x,0,-1.47)
 	var wide := id==0
 	var w := 2.64 if wide else 1.66
-	var c := "16716b" if wide else "b63832"
+	var c := "245953" if wide else "923830"
 	var casing: Node3D = a.group(self,Vector3.ZERO,"Castings")
 	var m = casing
 	for side in [-1,1]:
@@ -74,6 +74,31 @@ func build(a, which: int, config: Dictionary) -> void:
 			a.box(shuttle,Vector3(-0.49+i*0.162,0,0.372),Vector3(0.08,0.13,0.02),GOLD).rotation.z=-0.43
 		sheets(a,m,Vector3(0,0.94,0.45))
 	var h := 1.71 if wide else 2.09
+	# Raised access panels, screw heads, inspection gauge, dial and feed guides.
+	for side in [-1,1]:
+		for i in 4:
+			var z := -0.54+i*0.34
+			a.round_part(m,Vector3(side*(w/2-0.09),0.938,z),0.04,0.05,"aab6be","gloss")
+		for y in [0.35,0.79]:
+			a.round_part(m,Vector3(side*(w/2-0.078),y,0.705),0.044,0.048,"aab6be").rotation.x=PI/2
+	var gauge: Node3D = a.group(m,Vector3(-0.64 if wide else -0.46,h+0.025,0.36))
+	gauge.rotation.x=-0.61
+	for i in 3:
+		a.round_part(gauge,Vector3(0,0,i*0.045),0.176-i*0.026,0.084,[IRON,STEEL,"e4d9b4"][i]).rotation.x=PI/2
+	a.box(gauge,Vector3(0.02,0.027,0.139),Vector3(0.014,0.144,0.013),"751f15").rotation.z=-0.5
+	if wide:
+		for x in [-1.19,1.19]:
+			a.box(m,Vector3(x,1.33,-0.08),Vector3(0.095,0.41,1.24),IRON)
+			for j in 7:
+				a.box(m,Vector3(x,1.55,-0.59+j*0.17),Vector3(0.11,0.035,0.04),STEEL)
+		for j in 20:
+			var angle := j*PI*0.1
+			a.box(wheel,Vector3(0.549*cos(angle),0.549*sin(angle),-0.055),Vector3(0.09,0.069,0.089),"8b989b").rotation.z=angle
+	else:
+		for j in 4:
+			a.box(m,Vector3(0.54,2.081,-0.38+j*0.14),Vector3(0.38,0.068,0.066),STEEL)
+		for x in [-0.7,0.7]:
+			a.box(m,Vector3(x,1.91,0.615),Vector3(0.035,0.29,0.07),STEEL)
 	var panel: Node3D = a.group(m,Vector3(w/2-0.17,h-0.28,0.61))
 	panel.rotation.x=-0.42
 	a.box(panel,Vector3.ZERO,Vector3(0.46,0.52,0.16),IRON)

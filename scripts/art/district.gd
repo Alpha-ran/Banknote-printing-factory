@@ -122,7 +122,7 @@ func interior(p: Node3D, index: int) -> void:
 		var wall := a.group(frame,Vector3.ZERO)
 		panels.append([wall,axis,index])
 		a.box(wall,Vector3(0,1.78,0),Vector3(w,3.1,0.15),"f3c996" if index == 1 else "547273")
-		a.box(wall,Vector3(0,0.65,0),Vector3(w,0.8,0.18),a.TEAL)
+		a.box(wall,Vector3(0,0.65,0),Vector3(w,0.8,0.18),a.TEAL if index==1 else "247771")
 		for y in [1.05,3.29]:
 			a.box(wall,Vector3(0,y,0),Vector3(w,0.095,0.26),a.WOOD)
 		for x in [-w*0.36,w*0.36]:
@@ -178,7 +178,7 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 		machines.append(machine)
 		targets["m"+str(i)] = machine
 		var x: float = cfg.machines[i].x
-		a.lamp(p,Vector3(x,2.68,0.08),"ffca80" if i==0 else "91e3d3",1.57,4.1)
+		a.lamp(p,Vector3(x,2.95,0.36),"ffca80" if i==0 else "91e3d3",1.26,4.1)
 		a.ring(p,Vector3(x,0.038,-0.02),0.38,0.023,a.CREAM)
 	var fittings := a.group(p,Vector3.ZERO,"CellarBackFittings")
 	panels.append([fittings,Vector3.FORWARD,2])
@@ -199,6 +199,7 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 	actor.name = cfg.worker_id
 	actor.build(a)
 	targets.worker = actor
+	print_room.weather(p,actor)
 
 func update_view(_cam, selected: String, night: float, dt: float) -> void:
 	fan.rotation.y += dt*1.2

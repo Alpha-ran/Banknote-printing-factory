@@ -104,3 +104,53 @@ func workshop(env: Node3D) -> void:
 
 func spin(dt: float) -> void:
 	rotor.rotation.z-=dt*1.42
+
+const PATINA = preload("res://scripts/art/patina.gdshader")
+func weather(room: Node3D, worker: Node3D) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed=1979
+	noise.frequency=0.046
+	noise.fractal_octaves=5
+	var image := noise.get_seamless_image(512,512)
+	image.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(image)
+	var library := {}
+	for child in room.find_children("*","GeometryInstance3D",true,false):
+		var part := child as GeometryInstance3D
+		if worker.is_ancestor_of(part) or part.is_queued_for_deletion():
+			continue
+		var shape: Mesh
+		if part is MeshInstance3D:
+			shape=(part as MeshInstance3D).mesh
+		elif part is MultiMeshInstance3D:
+			shape=(part as MultiMeshInstance3D).multimesh.mesh
+		else:
+			continue
+		var mat := part.material_override as StandardMaterial3D
+		if mat==null or mat.emission_enabled:
+			continue
+		var code := mat.albedo_color.to_html(false)
+		var kind := 0
+		if code in ["596d69","637572","5e716e","687973","283644"]:
+			kind=2
+		elif code in ["547273","674842","c58f6d","247771"]:
+			kind=3
+		elif code in ["bd8449","dd994b","c99a61"]:
+			kind=4
+		elif code in ["e5c89c","bf996c","f5dfac","fae8c2","92643f","b48351","e0b37a","f6ddad","925333"]:
+			kind=5
+		elif code in ["a5b8b9","728689","78858a","d8e1d8","556976","aab6be","8b989b"]:
+			kind=1
+		var ext := Vector3.ZERO
+		if shape is BoxMesh:
+			ext=(shape as BoxMesh).size*0.5
+		var key := code+str(ext)
+		if not library.has(key):
+			var coat := ShaderMaterial.new()
+			coat.shader=PATINA
+			coat.set_shader_parameter("tint",mat.albedo_color)
+			coat.set_shader_parameter("substrate",float(kind))
+			coat.set_shader_parameter("grain",tex)
+			coat.set_shader_parameter("half_box",ext)
+			library[key]=coat
+		part.material_override=library[key]
