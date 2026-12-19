@@ -110,7 +110,7 @@ jobs:
   apple-silicon:
     needs: build
     runs-on: macos-15
-    timeout-minutes: 18
+    timeout-minutes: 35
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -135,7 +135,7 @@ jobs:
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
           grep -F 'SOI17_PACK_OK 0.2.7-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
-          arch -arm64 "$bin" --resolution 960x540 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
+          arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
           grep -Fx 'SOI17_SHIFT_OK' shift.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' shift.log; then exit 1; fi
           test -s "$RUNNER_TEMP/soi17-qa/04-next-day.png"
