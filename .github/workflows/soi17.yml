@@ -93,7 +93,22 @@ jobs:
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
           grep -F 'SOI17_PACK_OK 0.2.0-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
+          arch -arm64 "$bin" --resolution 1280x720 --audio-driver Dummy --quit-after 3600 -- --verify-shift 2>&1 | tee shift.log
+          grep -Fx 'SOI17_SHIFT_OK' shift.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' shift.log; then exit 1; fi
+          test -s "$RUNNER_TEMP/soi17-qa/04-next-day.png"
+          test "$(find "$RUNNER_TEMP/soi17-qa" -name 'walk-*.png' | wc -l)" -eq 90
           shasum -a 256 Soi17-macOS.zip | tee SHA256SUMS.txt
+      - name: Save native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-native-evidence-${{ github.run_attempt }}
+          path: |
+            launch.log
+            shift.log
+            ${{ runner.temp }}/soi17-qa/*.png
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: Soi17-0.2.0-Mac-${{ github.run_attempt }}
@@ -101,5 +116,6 @@ jobs:
             Soi17-macOS.zip
             SHA256SUMS.txt
             launch.log
+            shift.log
           if-no-files-found: error
           retention-days: 14
