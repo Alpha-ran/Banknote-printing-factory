@@ -69,7 +69,7 @@ jobs:
           test -s "$tpl/macos.zip"
       - name: Import Blender assets
         run: |
-          "$GODOT_BIN" --headless --path . --import 2>&1 | tee build/import-model.log
+          xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
           test -s models/Workshop.glb.import
           if grep -Eq 'ERROR:|Parse Error' build/import-model.log; then exit 1; fi
       - name: Run M1 and M2, render both screen sizes and export
