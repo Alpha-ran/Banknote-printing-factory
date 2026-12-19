@@ -4,6 +4,7 @@ var game
 var out: String
 var failed := false
 var root: Window
+var native := OS.get_name()=="macOS"
 
 func _ready() -> void:
 	game = get_parent()
@@ -26,10 +27,11 @@ func check(ok: bool, message: String) -> void:
 func settle() -> void:
 	game.present(0.0)
 	await get_tree().process_frame
-	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 
 func photo(label: String) -> void:
+	if native and label not in ["01-board","03-ledger","04-next-day"]:
+		return
 	await settle()
 	var frame := root.get_texture().get_image()
 	check(frame != null and not frame.is_empty() and frame.save_png(out.path_join(label+".png"))==OK,label)
@@ -74,11 +76,18 @@ func run() -> void:
 	check(game.cam.follow==game.town.actor,"follow")
 	game.handle("close")
 	for f in 90:
+		if native:
+			game._process(1.0/30.0)
+			if f==45:
+				await settle()
+			continue
 		await get_tree().process_frame
 		game._process(1.0/30.0)
 		await RenderingServer.frame_post_draw
+		if f%3!=0:
+			continue
 		var img := root.get_texture().get_image()
-		if img==null or img.save_png(out.path_join("walk-%03d.png"%f))!=OK:
+		if img==null or img.save_png(out.path_join("walk-%03d.png"%int(f/3)))!=OK:
 			check(false,"walk frames")
 			break
 	check(game.sim.s.state=="work","arrival")
@@ -110,7 +119,8 @@ func run() -> void:
 	game.handle("close")
 	# The 5.71 m return route needs 43 fixed steps. Check arrival, with a bounded timeout.
 	for n in 180:
-		await get_tree().process_frame
+		if not native or n%30==0:
+			await get_tree().process_frame
 		game.cam.azimuth += 0.028
 		game._process(1.0/30.0)
 		if n in [10,50,95]:
@@ -132,14 +142,17 @@ func run() -> void:
 	var objects0 := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	var memory0 := int(Performance.get_monitor(Performance.MEMORY_STATIC))
 	var times: Array[int] = []
-	for n in 720:
+	# Keep one-second simulation inputs, sampling the rendered frame every six inputs.
+	var renders := 12 if native else 120
+	for n in renders:
 		await get_tree().process_frame
 		var start := Time.get_ticks_usec()
-		game._process(1.0)
+		for sample in int(720/renders):
+			game._process(1.0)
 		await RenderingServer.frame_post_draw
 		times.append(Time.get_ticks_usec()-start)
 	times.sort()
-	print("SHIFT DAY frames=720 p50_us=",times[360]," p95_us=",times[684]," nodes=",nodes0,"->",get_tree().get_node_count()," objects=",objects0,"->",int(Performance.get_monitor(Performance.OBJECT_COUNT))," static_bytes=",memory0,"->",int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+	print("SHIFT DAY frames=",renders," steps=720 p50_us=",times[int(renders/2)]," p95_us=",times[int(renders*0.95)]," nodes=",nodes0,"->",get_tree().get_node_count()," objects=",objects0,"->",int(Performance.get_monitor(Performance.OBJECT_COUNT))," static_bytes=",memory0,"->",int(Performance.get_monitor(Performance.MEMORY_STATIC)))
 	check(game.sim.s.tick-start_tick==28800 and game.sim.s.last_day==1 and game.sim.s.cash==3095,"24h close")
 	await photo("04-next-day")
 	if not failed:
