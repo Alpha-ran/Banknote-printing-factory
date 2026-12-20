@@ -269,7 +269,7 @@ func capture() -> void:
 				review.fov=29
 				await shot("43-eyes")
 				var prop:Node3D=game.town.cast.cake
-				review.position=prop.global_position+Vector3(.42,-.068,.5)
+				review.position=prop.global_position+Vector3(.38,-.145,.495)
 				review.look_at(prop.global_position+Vector3(0,-.028,0))
 				review.fov=29
 				await shot("45-hands")
@@ -312,7 +312,7 @@ func capture() -> void:
 			await shot("47-listen")
 			for cloth in game.town.cast.cloths:
 				print("CLOTH ",cloth.steps," peak ",cloth.peak)
-				if cloth.steps<60 or cloth.peak<.0001 or cloth.peak>.046:
+				if cloth.steps<60 or cloth.peak<.0001 or cloth.peak>.027:
 					push_error("Garment motion out of bounds")
 					failed=true
 				for n in cloth.points.size():

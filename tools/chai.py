@@ -399,9 +399,9 @@ def lock(mat,a,b,c,d,width,depth,segments=10):
 if role in ("Som","Dara","Fon","May"):
     umber=surface("Sunlit strand",{"Som":"868078","Dara":"743e2b","Fon":"603323","May":"462928"}[role],0,.42)
     sable=surface("Deep strand","483b35" if role=="Som" else "291a19",0,.52)
-for i in range(0 if role=="May" else 860 if npc else 2160):
+for i in range(120 if role=="May" else 860 if npc else 2160):
     a=rng.uniform(-pi,pi)
-    t=rng.uniform(-.018,.995)
+    t=rng.uniform(.23 if role=="May" else -.018,.995)
     front=max(0,cos(a))
     sweep=.075+.44*front+.15*t
     v=max(-.024,t-rng.uniform(.045,.265))
@@ -456,16 +456,16 @@ if female:
                 tip=Vector((d*rng.uniform(.067,.09),-.042+.04*u,.118+.049*u))
                 offset=Vector((rng.uniform(-.001,.001),rng.uniform(-.002,.002),rng.uniform(-.003,.002)))
                 lock(rng.choice([hair,hair,sable,locks,umber]),start+offset,q+offset,r+offset,tip+offset,.0019 if k%5==0 else .00055,.00071,14)
-            for i in range(482):
-                a=d*(.002+1.38*i/482)
-                u=rng.uniform(-.068,.096)
+            for i in range(420):
+                a=d*(.002+1.38*i/420)
+                u=rng.uniform(-.037,.103)
                 lock(rng.choice([hair,locks,sable,umber]),scalp(a,u,.0004),scalp(a+.052*d,.035,.0018),scalp(a+.19*d,.14,.0037),scalp(a+.28*d,.22,.003),rng.uniform(.000105,.00039),.00018,8)
             for r in range(10):
                 a=d*rng.uniform(.38,1.23)
                 lock(rng.choice([sable,hair,umber]),scalp(a,.14),scalp(a-.09*d,-.01,.009),(d*.066,-.088,.147),(d*.078,-.046,rng.uniform(.066,.145)),rng.uniform(.00008,.00022),.00013,10)
-        for r in range(142):
+        for r in range(246):
             x=rng.uniform(-.088,.088)
-            lock(rng.choice([hair,sable,locks]),(x*.4,.039,.23),(x,.129,.184),(x,.14,.018),(x,.117,rng.uniform(-.196,-.11)),.006,.005)
+            lock(rng.choice([hair,sable,locks]),(x*.4,.039,.23),(x,.129,.184),(x,.14,.018),(x,.117,rng.uniform(-.164,-.129)),.006,.005)
     else:
         for d in (-1,1):
             for j in range(165):
@@ -511,11 +511,12 @@ for s,side in [(-1,"R"),(1,"L")]:
     for j in range(4):
         cord(rubber,[(-.038,-.146+.017*j,.006+.009*j),(.038,-.146+.017*j,.006+.009*j)],.004)
     joint("Arm"+side,(s*.196,.004,.337),"Chest")
-    loft(cotton,[(-.225,.073,.076,0),(-.142,.078,.084,0),(-.06,.077,.082,0),(.015,.065,.077,0),(.05,.042,.058,0),(.06,.019,.03,0)],fold=.042)
-    loft(trim,[(-.231,.078,.079,0),(-.19,.079,.082,0)],fold=.026)
-    loft(orange,[(-.20,.08,.084,0),(-.192,.08,.084,0)])
+    loft(cotton,[(-.201 if role in ("May","Chai") else -.225,.073,.076,0),(-.142,.078,.084,0),(-.06,.077,.082,0),(.015,.065,.077,0),(.05,.042,.058,0),(.06,.019,.03,0)],fold=.042)
+    if role not in ("May","Chai"):
+        loft(trim,[(-.231,.078,.079,0),(-.19,.079,.082,0)],fold=.026)
+        loft(orange,[(-.20,.08,.084,0),(-.192,.08,.084,0)])
     loft(skin,[(-.327,.042,.039,0),(-.294,.048,.05,.003),(-.253,.052,.056,0),(-.164,.055,.061,-.004)])
-    for j in range(32):
+    for j in range(0 if role in ("May","Chai") else 32):
         a=rng.uniform(-1.43,1.57)
         x=.079*sin(a)
         y=-.082*cos(a)
@@ -560,7 +561,7 @@ for s,side in [(-1,"R"),(1,"L")]:
         for h in [2,5]:
             x,y,z=points[h]
             cord(line,[(x+s*radii[h][0]*cos(a),y+radii[h][1]*sin(a),z+.0004*cos(3*a)) for a in [-.62,-.3,0,.3,.62]],.00023)
-    loft(skin,[(-.092,.012,.031,.001),(-.08,.016,.038,0),(-.048,.019,.039,-.002),(-.018,.021,.033,0),(.012,.024,.029,0)])
+    loft(skin,[(-.092,.011,.031,.001),(-.08,.016,.038,0),(-.048,.019,.039,-.002),(-.018,.023,.033,0),(.002,.028,.031,0),(.021,.031,.03,0)])
     oval((-s*.009,-.017,-.048),(.015,.019,.032),skin,(.18,-s*.27,0))
     for k in range(4):
         y=(k-1.5)*.0176
@@ -569,7 +570,7 @@ for s,side in [(-1,"R"),(1,"L")]:
         pts=[]
         radii=[]
         for t,f in zip([0,.17,.35,.43,.54,.68,.76,.88,.96,1],[1.1,.99,1.02,.95,.92,.94,.85,.82,.59,.23]):
-            bend=(.012+.002*k if role in ("May","Server") else .023+.004*k)
+            bend=(.008+.0015*k if role in ("May","Server") else .023+.004*k)
             pts.append((s*(.002-bend*t*t),y*(1+.18*t),-.078+.003*abs(k-1)-ln*t))
             radii.append((r*f,r*f*.95))
         digit(pts,radii)

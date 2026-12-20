@@ -79,11 +79,11 @@ func build(a) -> void:
 	for i in 6:
 		assert(not rig["Seat"+str(i)].morphs.is_empty())
 	dress("Bartender","f2dfb1")
-	tailor(rig.May.Chest,"hem","8a3043")
+	tailor(rig.May.Pelvis,"hem","792638")
 	tailor(rig.Waitress.Chest,"apron","135c54")
 	for side in ["L","R"]:
-		tailor(rig.May["Arm"+side],"sleeve","842e42")
-		tailor(rig.Chai["Arm"+side],"sleeve","412831")
+		tailor(rig.May["Arm"+side],"sleeve","6a2435")
+		tailor(rig.Chai["Arm"+side],"sleeve","2e2125")
 	cake=a.group(people.May,Vector3(0,1.09,.438),"Birthday")
 	disc(cake,Vector3.ZERO,.176,.017,"ccaa6c")
 	disc(cake,Vector3.UP*.063,.148,.112,"f5d4a6")
@@ -193,7 +193,7 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 		j.Chest.rotation.y*=.35
 	if pair:
 		var nod:=sin((exchange-7.7)*6)*response
-		j.Face.rotation.x=(.091 if who=="Chai" else -.11)+.27*glance+.036*talk+.066*nod
+		j.Face.rotation.x=(.067 if who=="Chai" else -.106)+.19*glance+.036*talk+.066*nod
 		j.Face.rotation.y=-j.Chest.rotation.y+.037*sin(t*1.32)
 		j.Face.rotation.z=.047*(1-active_voice)*sin(t*.76)
 		j.Chest.rotation.x+=.056*(1-active_voice)+.047*glance
@@ -252,7 +252,7 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 		j["Forearm"+side].rotation.x=elbow
 		j["Hand"+side].rotation=Vector3(-.18 if mode=="stop" else .09,0,d*.04)
 		if mode=="cake" or (mode=="serve" and d>0):
-			j["Hand"+side].rotation=Vector3(-.055,d*1.43,.04*d)
+			j["Hand"+side].rotation=Vector3(-.055,d*1.54,.04*d)
 		elif pair and who=="Chai":
 			j["Hand"+side].rotation.y=d*(.42+.71*active_voice)
 	if who=="Riot":
@@ -323,7 +323,7 @@ func update(sim,dt:float) -> bool:
 	move("Bartender",Vector3(-3.66,0,-3.59),Vector3(1.63,0,-3.59),clampf((10.0-absf(route-10.0)-2.0)/6.0,0,1),0,"chat",.89)
 	if route>10:
 		move("Bartender",Vector3(1.63,0,-3.59),Vector3(-3.66,0,-3.59),(route-12.0)/6.0,0,"chat",.89)
-	var start:=Vector3(-3.85,0,.19)
+	var start:=Vector3(-4.39,0,.19)
 	var end:=Vector3(-3.31,0,1.52)
 	if route<10:
 		move("Waitress",start,end,(route-1.0)/3.2,0,"serve",2.5)

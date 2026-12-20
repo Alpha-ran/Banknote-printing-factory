@@ -15,23 +15,29 @@ var accumulator:=0.0
 var active:=false
 var peak:=0.0
 var steps:=0
+var hem:=false
 
 func stitch(a:int,b:int) -> void:
 	edges.append(Vector3(a,b,rest[a].distance_to(rest[b])))
 
 func configure(part:String,tint:String) -> void:
+	hem=part=="hem"
 	var apron:=part=="apron"
 	var cuff:=part=="sleeve"
 	cols=16 if apron else (20 if cuff else 32)
 	rows=8 if apron else (4 if cuff else 6)
-	radius=Vector2(.079,.082) if cuff else Vector2(.199,.15)
-	var length:=.34 if apron else (.086 if cuff else .19)
-	var seam:float=-.18 if cuff else .055
+	radius=Vector2(.081,.085) if cuff else (Vector2(.223,.165) if hem else Vector2(.215,.163))
+	var length:=.34 if apron else (.068 if cuff else .149)
+	var seam:float=-.19 if cuff else (.119 if hem else .055)
 	for r in rows:
 		var t:=float(r)/(rows-1)
 		for c in cols:
 			var a:float=lerpf(-1.03,1.03,float(c)/(cols-1)) if apron else TAU*c/cols
-			var flare:=1.0+t*(.07 if cuff else .21)+(.024+.022*t)*sin(7*a+.84*t)+.018*cos(11*a-1.22*t)
+			var flare:=1.0+t*(.043 if cuff else .15)+(.023+.036*t)*sin(7*a+.84*t)+.018*cos(11*a-1.22*t)
+			if hem:
+				flare-=.31*exp(-t*5.7)
+			elif cuff and r==0:
+				flare=.89
 			rest.append(Vector3(radius.x*sin(a)*flare,seam-length*t+.005*t*sin(a*3),radius.y*cos(a)*flare))
 	points=rest.duplicate()
 	previous=rest.duplicate()
@@ -52,6 +58,7 @@ func configure(part:String,tint:String) -> void:
 				stitch(j,i-cols)
 				triangles.append_array(PackedInt32Array([i-cols,j-cols,i,i,j-cols,j]))
 	var mat:=StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo=true
 	mat.albedo_color=Color(tint)
 	mat.roughness=.86
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
@@ -64,9 +71,9 @@ func solve(frame:Transform3D,inertia:Transform3D) -> void:
 	for i in range(cols,points.size()):
 		var p:=points[i]
 		var shift:Vector3=(inertia*p-p).limit_length(.031)
-		var v:Vector3=(p-previous[i])*.925
+		var v:Vector3=(p-previous[i])*.864
 		previous[i]=p
-		points[i]=p+v+shift*.31+gravity+(rest[i]-p)*.041
+		points[i]=p+v+shift*.15+gravity+(rest[i]-p)*.062
 	for pass_id in 3:
 		for e in edges:
 			var a:=int(e.x)
@@ -80,12 +87,14 @@ func solve(frame:Transform3D,inertia:Transform3D) -> void:
 		for i in range(cols,points.size()):
 			var q:=points[i]
 			var radial:=Vector2(q.x/radius.x,q.z/radius.y)
-			var bound:=.99 if rows==4 else 1.03
+			var bound:=.98 if rows==4 else 1.025
+			if hem:
+				bound=.782+.27*smoothstep(.0,.088,.12-q.y)
 			if radial.length()<bound:
 				radial=radial.normalized()*bound
 				q.x=radial.x*radius.x
 				q.z=radial.y*radius.y
-			points[i]=rest[i]+(q-rest[i]).limit_length(.045)
+			points[i]=rest[i]+(q-rest[i]).limit_length(.026)
 			peak=maxf(peak,points[i].distance_to(rest[i]))
 	steps+=1
 
@@ -128,6 +137,12 @@ func redraw() -> void:
 		normals[i]=normals[i].normalized()
 	var arrays:Array=[]
 	arrays.resize(Mesh.ARRAY_MAX)
+	var colors:=PackedColorArray()
+	for i in points.size():
+		var row:=int(i/cols)
+		var v:=.72 if row==rows-1 or row==1 else .98+.02*sin(i*3.1)
+		colors.append(Color(v,v,v))
+	arrays[Mesh.ARRAY_COLOR]=colors
 	arrays[Mesh.ARRAY_VERTEX]=points
 	arrays[Mesh.ARRAY_NORMAL]=normals
 	arrays[Mesh.ARRAY_INDEX]=triangles
