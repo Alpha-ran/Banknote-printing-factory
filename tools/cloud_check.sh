@@ -41,5 +41,8 @@ if [[ "${1:-}" == "--graphics" ]]; then
         if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' "build/capture-$size.log"; then exit 1; fi
         [[ "$(grep -c "^res://build/evidence/${size%x*}-" "build/capture-$size.log")" == 48 ]]
     done
+    draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/seven.gd 2>&1 | tee build/seven.log
+    if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' build/seven.log; then exit 1; fi
+    grep -q 'SEVEN_OK 19 failures false' build/seven.log
     echo "Review both image sets and verify movement separately."
 fi

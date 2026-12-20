@@ -50,6 +50,16 @@ var actions: PanelContainer
 var brand: Label
 var wallet: Label
 var shortcuts: HBoxContainer
+var tab:Button
+var sheet:PanelContainer
+var page_title:Label
+var page_body:Label
+var heading:Label
+var options:VBoxContainer
+var page_key:=""
+var enter_story:Button
+var resume_story:Button
+var restart:Button
 var business: Array[Button] = []
 
 func set_preview() -> void:
@@ -244,6 +254,20 @@ func build(font: Font) -> void:
 	actions=panel(Vector2.ZERO)
 	skin(actions,"quick")
 	var quick:=row(actions)
+	enter_story=button(quick,"七夜主线","n_start",BLUSH)
+	resume_story=button(quick,"继续七夜","n_resume",BLUSH)
+	restart=button(route,"重新开局 · 覆盖七夜存档","n_start",INK)
+	tab=button(ui,"","n_book",BLUSH)
+	sheet=panel(Vector2(20,94))
+	sheet.add_theme_stylebox_override("panel",style(Color("20142df5"),Color("734160"),18,14))
+	var page:=column(sheet)
+	heading=caption(page,"",14,TEAL)
+	page_title=caption(page,"",23,CREAM)
+	page_body=caption(page,"",16,Color("f8dfdc"))
+	page_body.add_theme_constant_override("line_spacing",6)
+	options=column(page)
+	sheet.hide()
+	tab.hide()
 	order_button=button(quick,"今日加单","orders",TEAL)
 	business.append(order_button)
 	buttons.enter=button(quick,"进酒吧 →","enter",GOLD)
@@ -600,3 +624,56 @@ func paint(p: PanelContainer,kind: String) -> void:
 	else:
 		ramp(p,Vector2.ZERO,p.size,Color("301b40fc"),deep,true)
 		ramp(p,Vector2.ZERO,Vector2(w,4),peach,pink)
+
+func chapter_refresh(g,level:int) -> void:
+	var s:Dictionary=g.s
+	var c:Dictionary=s.chapter
+	var in_street:bool=c.is_empty() and level==0 and not preview
+	var saved:bool=in_street and (FileAccess.file_exists("user://seven.sav") or FileAccess.file_exists("user://seven.sav.bak"))
+	enter_story.visible=in_street and not saved
+	resume_story.visible=saved
+	restart.visible=saved
+	tab.visible=not c.is_empty() and c.phase==""
+	sheet.visible=not c.is_empty() and c.phase!=""
+	if c.is_empty():
+		if page_key!="":
+			actions.show()
+			ui.get_node("Controls").show()
+		page_key=""
+		return
+	if c.ready:
+		stats.text="第 %d 夜    /    打烊"%c.night
+	if c.phase!="":
+		stats.text+="    暂停"
+		event_box.hide()
+		notice.hide()
+		actions.hide()
+		ui.get_node("Controls").hide()
+		if page_key!=c.phase+str(c.night)+c.ending+c.tool+str(c.swapped)+str(s.tick):
+			page_key=c.phase+str(c.night)+c.ending+c.tool+str(c.swapped)+str(s.tick)
+			var entry:Array=g.campaign.menu(g)
+			heading.text="SOI   17    /    第 %02d 夜     ·     %s"%[c.night,"已结账" if c.ready else "时间暂停"]
+			page_title.text=entry[0]
+			page_body.text=entry[1]
+			for child in options.get_children():
+				options.remove_child(child)
+				child.queue_free()
+			for item in entry[2]:
+				button(options,item[0],"n_"+item[1],GOLD if options.get_child_count()==0 else TEAL)
+		sheet.reset_size()
+		var right:bool=c.phase in ["power","song","tape","dorm","repair_trust"] or c.phase=="recap" and c.tool in ["fan","stage"]
+		sheet.position=Vector2(ui.size.x-sheet.size.x-20 if right else 20,94)
+		return
+	page_key=""
+	actions.show()
+	ui.get_node("Controls").show()
+	tab.text=g.campaign.slip(s)
+	tab.reset_size()
+	tab.position=Vector2(20,ui.size.y-139)
+	if c.extra in ["rush","late","show"]:
+		objective.text="加单   /   "+g.campaign.contract(s)
+	elif s.story.deal.get("status")!="active" and s.order.get("status")!="active":
+		objective.text="青轮 %d/3   红匣 %d/3    /    %s"%[g.campaign.count_batch(s,0),g.campaign.count_batch(s,1),"点租单可收班" if c.done else ("点机器派工" if c.night==1 else "约见 17:17")]
+	status.text=g.task_text()+"   /   疲劳 %d%%"%int(s.fatigue/10)
+	if notice.visible:
+		notice.position.y=ui.size.y-198

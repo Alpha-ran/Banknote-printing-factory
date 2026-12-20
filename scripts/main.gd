@@ -17,6 +17,9 @@ var lighting := -1
 var request := {}
 var last_change := -1000
 var last_click := Vector2(-10000,-10000)
+var stage := preload("res://scripts/art/chapter_stage.gd").new()
+var sandbox
+var last_phase:="~"
 var preview_only := false
 
 func _ready() -> void:
@@ -27,6 +30,7 @@ func _ready() -> void:
 	preview_only = "--m1" in OS.get_cmdline_user_args()
 	add_child(town)
 	town.build(sim.cfg)
+	stage.build(town)
 	town.actor.position = sim.position()
 	add_child(cam)
 	add_child(hud)
@@ -59,6 +63,7 @@ func _process(delta: float) -> void:
 	present(delta)
 
 func present(dt: float) -> void:
+	direct()
 	var old := town.actor.position
 	var point := old.lerp(sim.position(),1.0-exp(-17.0*dt*int(sim.s.speed)))
 	town.actor.pose(point,point-old,"idle" if sim.s.tick<sim.s.story.pause_until else sim.s.state,dt,int(sim.s.speed))
@@ -74,6 +79,8 @@ func present(dt: float) -> void:
 		town.machines[i].animate(town.a,sim.status(i),dt*int(sim.s.speed))
 	var night := sim.night() if lighting == -1 else float(lighting)
 	town.update_view(cam,selected,night,dt)
+	if stage.sync(town,sim.s,dt):
+		town.actor.visible=false
 	if level>=2:
 		town.print_room.shift(sim)
 	if not sim.message.is_empty():
@@ -87,6 +94,7 @@ func present(dt: float) -> void:
 				at.z+=1.15
 			anchor = cam.unproject_position(at)
 	hud.refresh(sim,cam,level,lighting,town.section,dt,anchor)
+	hud.chapter_refresh(sim,level)
 
 func travel(key: String) -> void:
 	if not EXITS[level].has(key):
@@ -107,6 +115,10 @@ func close() -> void:
 	selected = ""
 
 func choose(key: String, twice: bool) -> void:
+	if sim.campaign.held(sim.s):
+		if key=="lease" and sim.s.chapter.phase=="lease":
+			handle("n_open")
+		return
 	if EXITS[level].has(key):
 		travel(key)
 	elif key == "building" and level == 0:
@@ -142,6 +154,12 @@ func choose(key: String, twice: bool) -> void:
 		close()
 
 func handle(key: String) -> void:
+	if key.begins_with("n_"):
+		if not preview_only:
+			chapter_action(key.substr(2))
+		return
+	if sim.campaign.held(sim.s) and key not in ["reset","closer","wider","save","load","read_load","read_backup","confirm_backup","close"]:
+		return
 	if EXITS[level].has(key):
 		travel(key)
 		return
@@ -193,6 +211,7 @@ func handle(key: String) -> void:
 			cam.go(level)
 			cam.restore(restored.camera,town.actor)
 			lighting = restored.light
+			last_phase="~"
 			hud.toast("已恢复班次")
 		"follow":
 			if level == 2:
@@ -283,3 +302,121 @@ func _physics_process(_delta: float) -> void:
 			return
 		hidden.append(hit.rid)
 	close()
+
+func frame(to:int,at:Vector2,zoom:int) -> void:
+	request.clear()
+	close()
+	level=to
+	town.show_level(level)
+	cam.go(level)
+	cam.step_index=zoom
+	cam.aim=at if zoom!=0 else cam.home()
+	cam.frame_map()
+
+func store_chapter() -> bool:
+	var success:=slot.write(sim,level,cam.capture(),lighting,town.section)
+	if success and sim.campaign.checkpoint!="":
+		var snap:=SaveSlot.new()
+		snap.path="user://seven-"+sim.campaign.checkpoint+".sav"
+		success=snap.write(sim,level,cam.capture(),lighting,town.section)
+	if not success:
+		hud.toast("七夜存档失败，请检查存储空间")
+	else:
+		sim.campaign.checkpoint=""
+	sim.campaign.dirty=false
+	return success
+
+func chapter_action(key:String) -> void:
+	if key in ["start","resume"]:
+		if not sim.s.chapter.is_empty() or level!=0:
+			return
+		var fresh:=Simulation.new()
+		var campaign_slot:=SaveSlot.new()
+		campaign_slot.path="user://seven.sav"
+		if key=="resume":
+			var old:=campaign_slot.restore(fresh)
+			if old.is_empty():
+				old=campaign_slot.restore(fresh,true)
+			if old.is_empty() or fresh.s.chapter.is_empty():
+				hud.toast("找不到有效的七夜存档")
+				return
+			frame(old.level,Vector2.ZERO,0)
+			cam.restore(old.camera,town.actor)
+			lighting=old.light
+			town.section=old.cut
+		else:
+			fresh.s.seed=randi_range(1,100000000)
+			fresh.campaign.start(fresh)
+		sandbox=sim
+		sim=fresh
+		slot=campaign_slot
+		town.actor.position=sim.position()
+		last_phase="~"
+		direct()
+		return
+	if sim.s.chapter.is_empty():
+		return
+	if key=="leave" and sim.campaign.allowed(sim,key):
+		if not store_chapter():
+			return
+		sim=sandbox if sandbox!=null else Simulation.new()
+		sandbox=null
+		slot=SaveSlot.new()
+		last_phase="~"
+		frame(0,Vector2.ZERO,0)
+		town.actor.position=sim.position()
+		return
+	if key.begins_with("jump") and sim.campaign.allowed(sim,key):
+		var snap:=SaveSlot.new()
+		snap.path="user://seven-"+key.substr(4)+".sav"
+		var restored:=snap.restore(sim)
+		if restored.is_empty():
+			hud.toast("此夜存档缺失或校验失败")
+			return
+		last_phase="~"
+		frame(restored.level,Vector2.ZERO,0)
+		town.actor.position=sim.position()
+		sim.campaign.dirty=true
+		direct()
+		return
+	if not sim.campaign.choose(sim,key):
+		return
+	if key in ["open","rush","next","listen","rescue"]:
+		frame(2,Vector2.ZERO,0)
+	elif key=="wait":
+		frame(1,Vector2(2,.83),1)
+	elif key=="work":
+		frame(2,Vector2.ZERO,0)
+	elif key in ["bench","fan","stage"]:
+		if key=="stage":
+			frame(1,Vector2(-5.3,2.33),2)
+		else:
+			frame(2,Vector2(-8.7,-2.73) if key=="fan" else Vector2(4.8,2.7),2)
+	direct()
+
+func direct() -> void:
+	if sim.s.chapter.is_empty():
+		return
+	var c:Dictionary=sim.s.chapter
+	if last_phase!=c.phase:
+		last_phase=c.phase
+		if c.phase!="":
+			close()
+			hud.drawer=false
+			hud.nav.hide()
+			request.clear()
+		match c.phase:
+			"power","tape","song":
+				frame(1,Vector2(-5.3,1.66),2)
+			"dorm","repair_trust":
+				frame(2,Vector2(-8.7,-2.55),3)
+			"cake":
+				frame(1,Vector2(2.1,.6),3)
+			"lease","call","table","copy","host","audit","sign","end","replay":
+				frame(1,Vector2(2.13,-1.53),3)
+			"rescue":
+				frame(3,Vector2.ZERO,0)
+			"upgrade":
+				frame(1,Vector2.ZERO,0)
+	if sim.campaign.dirty:
+		store_chapter()

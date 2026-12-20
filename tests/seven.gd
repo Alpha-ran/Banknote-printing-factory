@@ -1,0 +1,132 @@
+extends SceneTree
+const Scene=preload("res://scenes/main.tscn")
+var game
+var failed:=false
+var frames:=0
+func _initialize() -> void:
+	call_deferred("run")
+
+func verify(ok:bool,why:String) -> void:
+	if not ok:
+		failed=true
+		push_error("SEVEN "+why)
+
+func shot(label:String) -> void:
+	game.hud.duration=0
+	game.present(0.0)
+	for i in 34:
+		game.stage.sync(game.town,game.sim.s,.1)
+	await process_frame
+	await process_frame
+	game.present(0.0)
+	await RenderingServer.frame_post_draw
+	var img:=root.get_texture().get_image()
+	var path:="res://build/evidence/1280-"+label+".jpg"
+	verify(img!=null and img.get_size()==Vector2i(1280,720) and img.save_jpg(path,.78)==OK,path)
+	frames+=1
+	print("FRAME ",path," ",game.sim.s.chapter.phase," ",game.sim.s.cash)
+
+func pick(k:String) -> void:
+	game.handle("n_"+k)
+	game.present(0.0)
+
+func tick(n:int) -> void:
+	for i in n:
+		game.sim.step()
+	game.town.actor.position=game.sim.position()
+	game.present(0.0)
+
+func run() -> void:
+	game=Scene.instantiate()
+	root.add_child(game)
+	game.set_process(false)
+	pick("start")
+	var g=game.sim
+	g.s.seed=17
+	var c:Dictionary=g.s.chapter
+	await shot("51-lease")
+	pick("open")
+	game.choose("m1",false)
+	game.handle("job1")
+	tick(113)
+	await shot("52-red")
+	tick(150)
+	await shot("53-call")
+	pick("rush")
+	tick(210)
+	await shot("54-cake")
+	pick("cancel")
+	tick(57)
+	await shot("55-meet")
+	for n in range(1,8):
+		if n>1:
+			tick(500)
+			if n==2:
+				verify(not g.s.pending.is_empty(),"ambient missing")
+				game.handle("scene_event")
+				await shot("56-ambient")
+			if not g.s.pending.is_empty():
+				g.respond(g.s.pending.id,true)
+			tick(1100)
+			match n:
+				2:
+					await shot("57-table")
+					pick("keep")
+					await shot("58-som")
+				3:
+					await shot("60-host")
+					pick("street")
+				4:
+					await shot("61-power")
+					pick("light")
+					await shot("62-song")
+				5:
+					await shot("63-dorm")
+					pick("post")
+				6:
+					await shot("64-audit")
+					pick("prove")
+				7:
+					await shot("65-final")
+					pick("listen")
+		verify(c.done and c.night==n,"objective "+str(n))
+		if game.level==1:
+			game.handle("down")
+		for i in [1,0]:
+			for attempt in 12:
+				if g.campaign.count_batch(g.s,i)==3:
+					break
+				if g.s.fault[i]:
+					g.repair(i)
+				if g.s.fatigue>790:
+					g.assign(-1)
+					tick(440)
+				g.assign(i)
+				tick(410)
+			verify(g.campaign.count_batch(g.s,i)==3,"quota "+str(i))
+		pick("book")
+		pick("review")
+		pick("close")
+		if n==2:
+			pick("fan")
+			await shot("59-fan")
+		if n==4:
+			pick("stage")
+		verify(g.s.last_day==n,"close")
+		var saved:Dictionary=game.slot.read_checked(game.slot.path,g)
+		verify(not saved.is_empty() and saved.state==g.s,"round trip "+str(n))
+		if n<7:
+			pick("next")
+	await shot("66-sign")
+	for route in ["solo","lian","crew"]:
+		pick(route)
+		verify(game.sim.s.chapter.ending==route,route)
+		await shot({"solo":"67-solo","lian":"68-lian","crew":"69-crew"}[route])
+		pick("jumpfinal")
+		verify(game.sim.s.chapter.phase=="sign","reopen")
+	pick("crew")
+	pick("replay")
+	pick("jump2")
+	verify(game.sim.s.chapter.night==2 and game.sim.s.chapter.clues==0,"replay")
+	print("SEVEN_OK ",frames," failures ",failed)
+	quit(1 if failed else 0)

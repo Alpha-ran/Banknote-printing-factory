@@ -8,6 +8,7 @@ const TEA := 35
 var cfg: Dictionary
 var s: Dictionary
 var remainder := 0.0
+var campaign := preload("res://scripts/core/seven.gd").new()
 var message := ""
 
 func _init() -> void:
@@ -17,7 +18,7 @@ func _init() -> void:
 		return
 	cfg = parsed
 	s = {
-		"seed":17, "building":cfg.building_id, "worker":cfg.worker_id,
+		"chapter":{}, "seed":17, "building":cfg.building_id, "worker":cfg.worker_id,
 		"ids":[cfg.machines[0].id,cfg.machines[1].id],
 		"tick":int(cfg.start_hour)*HOUR, "speed":1, "cash":int(cfg.balance),
 		"progress":[0,0], "batches":[0,0], "paid":[0,0], "fault":[false,false],
@@ -62,6 +63,8 @@ func advance(seconds: float) -> void:
 		step()
 
 func step() -> void:
+	if campaign.held(s):
+		return
 	s.tick += 1
 	if int(s.tick)%DAY == 0:
 		close_day()
@@ -80,7 +83,10 @@ func step() -> void:
 	elif s.state == "work":
 		produce(int(s.task))
 	elif s.state == "rest":
-		s.fatigue = maxi(0,int(s.fatigue)-3)
+		s.fatigue = maxi(0,int(s.fatigue)-(6 if s.chapter.get("tool")=="fan" else 3))
+	if not s.chapter.is_empty():
+		campaign.pulse(self)
+		return
 	if not s.pending.is_empty() and s.tick >= s.pending.due:
 		finish_event(false,true)
 	if s.tick >= s.next_event and s.pending.is_empty():
@@ -106,6 +112,9 @@ func destination(job: int) -> Vector2:
 
 func assign(job: int) -> bool:
 	if job < -1 or job > 1:
+		return false
+	if job>=0 and not s.chapter.is_empty() and campaign.count_batch(s,job)>=3:
+		message="这台设备今晚的三批已交齐"
 		return false
 	if job >= 0 and s.fault[job]:
 		message = "请先修好设备"
@@ -149,6 +158,14 @@ func produce(index: int) -> void:
 			s.fault[index] = true
 			assign(-1)
 			message = m.name + "卡住了，检修后可重新分派"
+		if not s.chapter.is_empty():
+			if s.fault[index] and s.chapter.tool=="bench" and not s.chapter.repair:
+				s.fault[index]=false
+				s.chapter.repair=true
+				message="维修台已排除故障，可重新派工"
+			if campaign.count_batch(s,index)>=3:
+				assign(-1)
+				message=m.name+" 今夜交齐"
 	if s.fatigue >= 1000 and s.state == "work":
 		assign(-1)
 		message = "阿猜已自动去休息，恢复后可再派工"
@@ -168,6 +185,12 @@ func collect_order(index: int) -> bool:
 func can_take(kind: int) -> bool:
 	if kind not in [0,1] or not s.order.is_empty():
 		return false
+	if not s.chapter.is_empty():
+		if not campaign.available(s) or not s.chapter.done and s.chapter.night in [1,3,5]:
+			return false
+		for i in 2:
+			if campaign.count_batch(s,i)+cfg.offers[kind].goal[i]>3:
+				return false
 	return int(s.tick)%DAY + int(cfg.offers[kind].minutes)*20 < DAY
 
 func take_order(kind: int) -> bool:
@@ -209,7 +232,7 @@ func order_text() -> String:
 func repair(index: int) -> bool:
 	if index < 0 or index > 1 or not s.fault[index]:
 		return false
-	if s.cash < REPAIR:
+	if s.cash < REPAIR and s.chapter.is_empty():
 		message = "维修还差 ฿"+str(REPAIR-int(s.cash))
 		return false
 	book("fix-"+str(index)+"-"+str(int(s.batches[index])),"检修",-REPAIR)
@@ -351,6 +374,11 @@ func quote(who: int) -> int:
 	return [110,185][who]+int(s.story.rep[4+who]/5)*5
 
 func market_block(who: int) -> String:
+	if not s.chapter.is_empty():
+		if not campaign.available(s) or not s.chapter.done and s.chapter.night in [1,3,5]:
+			return "本夜另有安排"
+		if campaign.count_batch(s,who)+2+who>3:
+			return "剩余批数不足"
 	if not s.story.deal.is_empty():
 		return "今天已有约"
 	if s.story.rep[0]>=60:

@@ -93,6 +93,7 @@ func _initialize() -> void:
 	run_ticks(long_run,Sim.DAY*40)
 	print("M2-09 41 days elapsed ms=",Time.get_ticks_msec()-started," retained entries=",long_run.s.ledger.size())
 	check(long_run.s.days.size()==30 and long_run.s.history.size()<=40 and long_run.s.ledger.size()<=150 and long_run.s.last_day==41,"M2-09 retention")
+	seven_rules()
 	print("Checks ",checked," failures ",errors)
 	quit(1 if errors else 0)
 
@@ -278,3 +279,54 @@ func test_stories() -> void:
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(slot.path+suffix))
+
+func seven_rules() -> void:
+	var g:=Sim.new()
+	var story=g.campaign
+	story.start(g)
+	var c:Dictionary=g.s.chapter
+	run_ticks(g,500)
+	check(g.s.tick==19200 and story.choose(g,"open"),"Lease freezes time")
+	g.assign(1)
+	run_ticks(g,400)
+	check(c.phase=="call" and g.s.cash==3125,"First return before May")
+	story.choose(g,"rush")
+	run_ticks(g,220)
+	check(c.phase=="cake" and g.s.pending.is_empty() and g.s.paid[1]==2,"One contract vs one visit")
+	story.choose(g,"meet")
+	run_ticks(g,500)
+	check(c.extra=="miss" and g.s.paid[1]==3 and not g.assign(1),"Meeting costs bonus, demand capped")
+	for i in range(1,9):
+		if i!=1:
+			run_ticks(g,1600)
+			check(g.s.pending.is_empty() and story.held(g.s),"No overlap N%d"%i)
+			if i==3:
+				story.choose(g,"copy")
+				run_ticks(g,540)
+			match i:
+				2: story.choose(g,"sell")
+				3: story.choose(g,"club")
+				4: story.choose(g,"press")
+				5: story.choose(g,"hide")
+				6:
+					check(c.clues==5,"Missing only testimony")
+					story.choose(g,"lookup")
+					check(c.rent==6100 and not g.can_take(0) and not story.choose(g,"lookup"),"Audit consumes commission only once")
+				7: story.choose(g,"listen")
+				8: story.choose(g,"rescue")
+		check(c.done,"Night objective %d"%i)
+		story.choose(g,"book")
+		story.choose(g,"review")
+		story.choose(g,"close")
+		if i==4:
+			story.choose(g,"discount")
+		if i in [2,4]:
+			story.choose(g,"stage")
+			story.choose(g,"swap")
+			story.choose(g,"fan")
+			check(not story.choose(g,"swap"),"One refit only")
+		check(g.s.last_day==i and not story.choose(g,"close"),"One closing fee %d"%i)
+		if i!=8:
+			check(story.choose(g,"next"),"Advance %d"%i)
+	check(c.phase=="sign" and not story.choose(g,"next") and not story.choose(g,"solo"),"One rescue only, no unfunded signature")
+	check(story.choose(g,"shut") and not story.choose(g,"shut"),"Close once")

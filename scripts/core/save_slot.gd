@@ -97,6 +97,8 @@ func read_checked(file: String, sim) -> Dictionary:
 	if root.camera.pitch < 0.19 or root.camera.pitch > 1.35 or root.camera.r < 2.0 or root.camera.r > 19.0:
 		return {}
 	var s: Dictionary = root.state
+	if not s.has("chapter"):
+		s.chapter={}
 	for key in sim.s:
 		if not s.has(key) or typeof(s[key]) != typeof(sim.s[key]):
 			return {}
@@ -199,7 +201,10 @@ func valid_events(s: Dictionary, sim) -> bool:
 	var epoch:int=int(sim.cfg.start_hour)*sim.HOUR
 	if t.legacy<0 or t.legacy>s.event_count or t.epoch!=epoch+t.legacy*7200 or t.pause_until<0 or t.pause_until>s.tick+1200:
 		return false
-	if s.next_event!=sim.event_time(s,s.event_count+1) or s.next_event<=s.tick:
+	var custom:bool=not s.chapter.is_empty()
+	if custom and not sim.campaign.valid(s):
+		return false
+	if not custom and (s.next_event!=sim.event_time(s,s.event_count+1) or s.next_event<=s.tick):
 		return false
 	var settled:int=s.event_count-(0 if s.pending.is_empty() else 1)
 	if s.history.size()!=mini(settled,40):
@@ -213,6 +218,8 @@ func valid_events(s: Dictionary, sim) -> bool:
 		if not e is Dictionary or not e.get("kind") is String or not sim.STORIES.has(e.kind) or e.get("id")!=e.kind+"-"+str(n):
 			return false
 		var start:int=epoch+500+(n-1)*7200 if n<=t.legacy else sim.event_time(s,n)
+		if custom and e.get("start") is int:
+			start=e.start
 		if not e.get("start") is int or e.start!=start or start>s.tick:
 			return false
 		if n>settled:

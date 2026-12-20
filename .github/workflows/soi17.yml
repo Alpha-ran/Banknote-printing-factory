@@ -89,7 +89,10 @@ jobs:
           if grep -E 'ERROR:|Parse Error' build/import-model.log | grep -Fv 'ERROR: This function (finalize) can only be called from the render thread.'; then exit 1; fi
           if grep -Fq 'ERROR: This function (finalize)' build/import-model.log; then echo "::warning::Godot editor shutdown reported RenderingDevice.finalize"; fi
           test -n "$(find .godot/imported -name 'Workshop.glb-*.scn' -size +0c -print -quit)"
-      - name: Run M1 and M2, render both screen sizes and export
+      - name: Run M1, M2 and seven nights through the Godot renderer
+        run: bash tools/cloud_check.sh --graphics
+      - name: Export approved Mac build
+        if: github.event_name == 'workflow_dispatch'
         run: bash tools/package_macos.sh --graphics
       - name: Upload workshop and character frames for approval
         uses: actions/upload-artifact@v4
@@ -119,6 +122,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Stage the verified package for the Mac runner
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: Soi17-candidate-${{ github.run_id }}
@@ -128,6 +132,7 @@ jobs:
           retention-days: 3
 
   apple-silicon:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: macos-15
     timeout-minutes: 35
@@ -153,7 +158,7 @@ jobs:
           codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
-          grep -F 'SOI17_PACK_OK 0.3.3-dev' launch.log
+          grep -F 'SOI17_PACK_OK 0.4.0-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
           grep -Fx 'SOI17_SHIFT_OK' shift.log
@@ -167,7 +172,7 @@ jobs:
           roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
           codesign --verify --deep --strict --verbose=2 "$roundtrip"
           arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
-          test "$(grep -cF 'SOI17_PACK_OK 0.3.3-dev' launch.log)" -eq 2
+          test "$(grep -cF 'SOI17_PACK_OK 0.4.0-dev' launch.log)" -eq 2
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           cp launch.log shift.log verified/
           cd verified
@@ -184,7 +189,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Soi17-0.3.3-Mac-${{ github.run_attempt }}
+          name: Soi17-0.4.0-Mac-${{ github.run_attempt }}
           path: |
             verified/Soi17-macOS.zip
             verified/SHA256SUMS.txt
