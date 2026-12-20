@@ -141,8 +141,8 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 	print_room.build(a)
 	targets.meal=a.group(p,Vector3(-2.94,0,3.66),"Meal")
 	a.pick(targets.meal,"meal",Vector3.UP*.62,Vector3(1.98,1.24,.94),2)
-	targets.logbook=a.group(p,Vector3(7.81,0,5.98),"Logbook")
-	a.pick(targets.logbook,"logbook",Vector3.UP*1.55,Vector3(2.84,3.1,.98),2)
+	targets.logbook=a.group(p,Vector3(11.26,0,3.98),"Logbook")
+	a.pick(targets.logbook,"logbook",Vector3.UP*1.55,Vector3(.98,3.1,2.84),2)
 	for key in ["alley","return_room","van"]:
 		var spot:=Vector3(-8.274,0,10.174) if key=="van" else Vector3(-8.83,0,7.74)
 		var anchor: Node3D=a.group(p,spot,key)
@@ -190,9 +190,9 @@ func update_view(_cam, selected: String, night: float, dt: float) -> void:
 	environment.ambient_light_energy = lerpf(0.61,0.45,night)
 	sun.light_color = Color("ffe1b5").lerp(Color("839ad0"),night)
 	if active==2:
-		environment.ambient_light_color = Color("c4ded8").lerp(Color("93a1c0"),night)
-		environment.ambient_light_energy=lerpf(0.58,0.42,night)
-	sun.light_energy = lerpf(1.06,0.33,night)*(0.46 if active==2 else 1.0)
+		environment.ambient_light_color = Color("bfd9cf").lerp(Color("78a6b6"),night)
+		environment.ambient_light_energy=lerpf(0.52,0.347,night)
+	sun.light_energy = lerpf(1.06,0.33,night)*(0.39 if active==2 else 1.0)
 	if active==1:
 		environment.ambient_light_color=Color("ffdfc6").lerp(Color("b1a8d9"),night)
 		environment.ambient_light_energy=lerpf(0.56,0.39,night)

@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -116,10 +116,20 @@ func capture() -> void:
 	review.position=Vector3(-2.49,2.43,5.119)
 	review.look_at(Vector3(-2.94,.862,3.66))
 	await shot("16-supper")
-	review.position=Vector3(7.636,3.22,8.326)
-	review.look_at(Vector3(7.81,2.19,5.71))
+	review.position=Vector3(8.38,2.87,3.77)
+	review.look_at(Vector3(11.33,2.07,3.98))
 	review.fov=48
 	await shot("17-logbook")
+	game.lighting=1
+	review.position=Vector3(4.32,4.21,1.15)
+	review.look_at(Vector3(8.31,1.19,-3.14))
+	review.fov=51
+	await shot("25-night")
+	review.position=Vector3(.89,2.58,-1.47)
+	review.look_at(Vector3(.83,2.17,-5.19))
+	review.fov=39
+	await shot("26-bills")
+	game.lighting=0
 	review.projection=Camera3D.PROJECTION_ORTHOGONAL
 	review.size=5.97
 	review.position=Vector3(-8.66,11.4,11.45)

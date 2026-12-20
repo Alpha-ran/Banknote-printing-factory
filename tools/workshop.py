@@ -77,7 +77,7 @@ iron=surface("Black oxide","30383d",.48,.5,1)
 jade=surface("Aged jade enamel","31776a",.31,.39,1)
 red=surface("Oxblood enamel","a44030",.29,.38,1)
 brass=surface("Patinated bronze","be8442",.61,.4,1)
-floor=surface("Pitted cement","86857b",.015,.83,2)
+floor=surface("Pitted cement","767568",.015,.83,2)
 plaster=surface("Lime wash","a19577",0,.87,2)
 leather=surface("Bench vinyl","355753",.02,.51,2)
 wood=surface("Oak","905635",.01,.67,2)
@@ -374,7 +374,7 @@ if __name__ == "__main__":
         box((x,-3.419,.008),(2.66,.32,.014),ink)
         for j in range(24):
             box((x-1.249+j*.108,-3.419,.023),(.052,.303,.029),steel)
-    pivot("SupplyRack",(-4.95,1.5,0))
+    pivot("SupplyRack",(-4.95,3.88,0))
     for x in [-.526,.526]:
         for y in [-.798,.798]:
             box((x,y,.957),(.065,.061,1.91),steel)
@@ -397,7 +397,7 @@ if __name__ == "__main__":
     rod((.92,-.72,.535),(.92,-.72,.6),.365,wood)
     rod((.706,-.72,.6),(.706,-.72,1.04),.085,red)
     rod((.706,-.72,1.04),(.706,-.72,1.11),.092,steel)
-    pivot("Cart",(4.68,-2.62,0))
+    pivot("Cart",(7.73,-6.71,0))
     for x in [-.74,.74]:
         for y in [-.67,.67]:rod((x,y,.151),(x+.104,y,.151),.146,ink)
     box((0,0,.32),(1.9,1.725,.12),steel)
@@ -456,7 +456,7 @@ if __name__ == "__main__":
             xx=x-.956+j*.261
             rod((xx,1.25,1.026),(xx+.157,1.361,1.026),.026,red if j==1 else brass)
             rod((xx+.157,1.361,1.026),(xx+.301,1.46,1.026),.009,steel)
-        pivot("ServiceCartWest" if s<0 else "ServiceCartEast",(-.913 if s<0 else .913,4.169,0))
+        pivot("ServiceCartWest" if s<0 else "ServiceCartEast",(-.913 if s<0 else .913,6.414,0))
         # Upright gas-free hydraulic service trolley with removable trays.
         for dx in [-.48,.48]:
             for dy in [-.28,.28]:
@@ -509,7 +509,7 @@ if __name__ == "__main__":
         box((-6.94+.223*sin(t),-5.75,2.3+.223*cos(t)),(.014,.012,.049),iron,0,(0,t,0))
     for k in range(4):
         box((-8.83,-6.075,1.502+.038*k),(.492,.397,.036),paper,.006,(0,0,k*.107))
-    pivot("CoolerCabinet",(3.04,2.34,0))
+    pivot("CoolerCabinet",(3.34,4.931,0))
     # Break cooler and stacked returnable water bottles.
     box((7.65,-6.079,.682),(1.59,1.146,1.36),leather,.051)
     box((7.65,-6.679,.68),(1.49,.088,1.23),jade,.027)
@@ -635,7 +635,7 @@ if __name__ == "__main__":
     box((-7.81,-5.601,2.996),(2.615,.019,.249),leather)
     for j in range(5):
         box((-7.731+.21*j,-6.044,1.527),(.192,.309,.065),[paper,jade,wood,red,paper][j],.004,(0,0,.092*j))
-    pivot("EnamelCups",(3.04,2.34,0))
+    pivot("EnamelCups",(3.34,4.931,0))
     for j in range(3):
         xx=7.16+.38*j
         dish(xx,-6.536,1.367,.062,.131,enamel)
@@ -670,6 +670,85 @@ if __name__ == "__main__":
             a=t*pi/3
             box((-14.079+.276*cos(a),y+.276*sin(a),1.151),(.402,.12,.022),steel,.01,(0,0,a+.22))
         for t in range(13):box((-14.079,y-.51+t*.085,1.198),(1.092,.025,.027),iron)
+    # Night clerk's station. All dimensions are local to the east wall.
+    pivot("NightDesk",(11.74,-3.98,0))
+    parts["NightDesk"][0].rotation_euler.z=-pi/2
+    amber=surface("Tungsten diffuser","ffba63",.04,.32)
+    bs=amber.node_tree.nodes.get("Principled BSDF")
+    (bs.inputs.get("Emission Color") or bs.inputs.get("Emission")).default_value=(1,.26,.054,1)
+    bs.inputs["Emission Strength"].default_value=2.1
+    box((0,.177,1.68),(3.27,.093,3.36),leather)
+    for j in range(17):
+        box((-1.596+.199*j,.104,1.682),(.031,.053,3.345),iron)
+    for s in [-1,1]:
+        box((s*1.57,-.12,1.68),(.08,.486,3.371),iron)
+    box((0,-.271,3.362),(3.28,.807,.084),iron)
+    box((0,-.587,3.281),(2.044,.162,.106),brass)
+    rod((-.904,-.58,3.201),(.904,-.58,3.201),.043,amber)
+    # Wall phone with coiled cord and a rotary dial.
+    box((-1.182,-.247,1.927),(.341,.197,.504),ink,.05)
+    rod((-1.188,-.334,1.904),(-1.188,-.376,1.904),.129,brass,32)
+    for i in range(10):
+        a=i*.516
+        rod((-1.188+.091*cos(a),-.377,1.904+.091*sin(a)),(-1.188+.091*cos(a),-.39,1.904+.091*sin(a)),.018,ink,10)
+    box((-1.18,-.396,2.159),(.438,.097,.092),red,.032)
+    for s in [-1,1]:box((-1.18+s*.171,-.39,2.121),(.096,.149,.118),red,.028)
+    pipe([(-1.36-.021*cos(i*.96),-.386+.02*sin(i*.96),2.121-.009*i) for i in range(53)],.007,ink)
+    # Folded betting sheets, desktop radio, antenna and brass keys.
+    box((.986,-.67,1.666),(.56,.249,.353),wood,.039)
+    box((.986,-.806,1.666),(.499,.033,.297),ink)
+    for j in range(13):
+        box((.781+j*.021,-.833,1.664),(.009,.02,.226),steel)
+    box((1.148,-.837,1.73),(.135,.02,.052),amber)
+    for j in range(2):rod((1.11+j*.08,-.851,1.61),(1.11+j*.08,-.877,1.61),.03,brass)
+    rod((1.23,-.637,1.78),(1.397,-.632,2.43),.009,steel)
+    for i in range(4):
+        xx=-.84+.119*i
+        ring(xx,-.246,1.982,.036,.007,.012,brass,16)
+        box((xx,-.383,1.897),(.017,.019,.11),brass)
+        box((xx+.016,-.253,1.853),(.041,.018,.029),brass)
+    # Old boxing bills, fluorescent housings and wall wiring behind the presses.
+    pivot("SoiBills",(0,0,0))
+    for s in [-1,1]:
+        x=s*2.14
+        box((x,5.418,1.947),(1.427,.057,1.325),wood)
+        for i in range(3):
+            xx=x+(i-1)*.453
+            box((xx,5.374,1.951),(.428,.024,1.202),paper)
+            box((xx,5.35,2.363),(.395,.018,.279),[red,jade,ink][i])
+            for t in [-1,1]:
+                rod((xx+t*.091,5.334,2.028),(xx+t*.091,5.318,2.028),.061,ink,16)
+                box((xx+t*.091,5.322,1.872),(.131,.019,.188),ink,.004,(0,t*.14,0))
+                for q in [-1,1]:
+                    rod((xx+t*.091+q*.061,5.307,1.977),(xx+t*.091+q*.061,5.292,1.977),.034,red,10)
+            for j in range(5):
+                box((xx,5.344,1.451+j*.061),(.34-.024*(j%3),.012,.021),ink)
+        for j in range(3):
+            pipe([(s*.73,5.267,3.07+j*.046),(s*1.16,5.281,2.77+j*.051),(s*2.91,5.27,2.984+j*.038),(s*3.064,5.264,1.226)],.014,ink)
+    # Scalloped red sign over the night shift. Braided flower garlands.
+    box((-.327,4.824,2.525),(2.014,.114,.647),red)
+    box((-.327,4.751,2.525),(1.926,.063,.575),ink)
+    for s in [-1,1]:
+        x=-.327+s*1.092
+        for j in range(22):
+            a=pi*j/21
+            soft((x+.111*cos(a),4.739,2.783-.364*sin(a)),(.035,.032,.043),gold if j%4 else paper)
+        for j in range(7):
+            soft((x,4.739,2.419-.045*j),(.043,.042,.034),red if j>4 else paper)
+    # Cage lights and conduit along the east and west racks.
+    for s in [-1,1]:
+        x=s*9.609
+        for j in range(3):
+            xx=x+s*(j-.98)*.081
+            rod((xx,5.427,2.951),(xx,1.929,2.951),.024,brass)
+        for y in [2.1,3.77]:
+            rod((x,y,2.95),(x,y,2.764),.066,iron)
+            rod((x,y,2.764),(x,y,2.69),.204,jade)
+            rod((x,y,2.689),(x,y,2.427),.102,amber)
+            for j in range(8):
+                a=pi*j/4
+                rod((x+.137*cos(a),y+.137*sin(a),2.695),(x+.137*cos(a),y+.137*sin(a),2.406),.012,iron)
+            rod((x,y,2.406),(x,y,2.389),.151,iron)
     pivot("Dormitory",(0,0,0))
     # Four bunks in two banks. Continuous aisle to the south, factory access east.
     porcelain=surface("Glazed ceramic","d8e1d8",.04,.24)
