@@ -498,7 +498,7 @@ func fill_card(sim) -> void:
 			card_title.text="十七巷    /    黑市与人情"
 			var r:Array=s.story.rep
 			badge.text="暴露 %d    ·    阿猜 %d    酒吧 %d    街坊 %d"%[r[0],r[1],r[2],r[3]]
-			var lines:=PackedStringArray(["每日限签一方  ·  可与今日加单同时完成"])
+			var lines:=PackedStringArray(["每日限签一方  ·  可与今日加单同时完成" if s.chapter.is_empty() else "七夜主线  ·  黑市、剧情委托和加单每夜限选一份"])
 			var items: Array=[]
 			var active:Dictionary=s.story.deal
 			var mode:="contacts"
@@ -525,7 +525,7 @@ func fill_card(sim) -> void:
 			set_actions(mode,items)
 		"orders":
 			card_title.text = "巷尾订单板"
-			badge.text = "每天限选一份   ·   到期只失去奖金"
+			badge.text = "每天限选一份   ·   到期只失去奖金" if s.chapter.is_empty() else "黑市、剧情委托和加单每夜限选一份"
 			if s.order.is_empty():
 				var items := []
 				var details := PackedStringArray()
@@ -538,7 +538,7 @@ func fill_card(sim) -> void:
 						items.append([o.name,"accept"+str(i),GOLD if i==0 else TEAL])
 						key += str(i)
 					else:
-						details.append("距午夜不足，明天再来")
+						details.append(sim.order_block(i))
 				details.append("接单即计时，仅统计接单后交付的批次。")
 				card_body.text = "\n".join(details)
 				set_actions(key,items)

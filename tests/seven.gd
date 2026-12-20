@@ -103,6 +103,7 @@ func run() -> void:
 				game.choose("clients",false)
 				verify(game.hud.view=="market","click clients")
 				await shot("91-partners")
+				verify("每夜限选一份" in game.hud.card_body.text and "同时完成" not in game.hud.card_body.text,"one commission notice")
 				game.close()
 				game.cam.reset_view()
 			tick(500)

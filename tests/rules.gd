@@ -361,3 +361,6 @@ func price_rules() -> void:
 		g=Sim.new()
 		check(g.sign_deal(i) and g.s.story.deal.bonus==[620,880][i],"Partner quote "+str(i))
 		check(g.campaign.fresh().rent==30000,"New rent")
+		check(g.can_take(0),"Free mode allows both contracts")
+		g.campaign.start(g)
+		check(g.order_block(0)=="今晚的委托机会已用" and not g.can_take(0),"Chapter shares contract slot")

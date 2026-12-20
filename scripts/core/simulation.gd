@@ -182,20 +182,27 @@ func collect_order(index: int) -> bool:
 	settle_deal()
 	return true
 
-func can_take(kind: int) -> bool:
+func order_block(kind: int) -> String:
 	if kind not in [0,1] or not s.order.is_empty():
-		return false
+		return "今日已接单"
 	if not s.chapter.is_empty():
-		if not campaign.available(s) or not s.chapter.done and s.chapter.night in [1,3,5]:
-			return false
+		if not campaign.available(s):
+			return "今晚的委托机会已用"
+		if not s.chapter.done and s.chapter.night in [1,3,5]:
+			return "先处理今晚的约定"
 		for i in 2:
 			if campaign.count_batch(s,i)+cfg.offers[kind].goal[i]>3:
-				return false
-	return int(s.tick)%DAY + int(cfg.offers[kind].minutes)*20 < DAY
+				return "剩余批数不足"
+	if int(s.tick)%DAY + int(cfg.offers[kind].minutes)*20 >= DAY:
+		return "距午夜不足，明天再来"
+	return ""
+
+func can_take(kind: int) -> bool:
+	return order_block(kind)==""
 
 func take_order(kind: int) -> bool:
 	if not can_take(kind):
-		message = "今日已接单或距离午夜时间不足"
+		message = order_block(kind)
 		return false
 	var offer: Dictionary = cfg.offers[kind]
 	s.order = {"kind":kind,"base":s.paid.duplicate(),"start":s.tick,
