@@ -175,6 +175,13 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 			upper=-.37-.34*emphasis
 			elbow=-.79-.57*emphasis
 			turn=-.29
+			if sitting:
+				# Balance the chest lean so a listening hand clears the seated thigh.
+				var reach:float=.5+.5*sin(t*1.23+d)
+				upper=-.41-.19*emphasis+.038*reach
+				elbow=-1.22-j.Chest.rotation.x-.29*emphasis-.083*reach
+				spread=.166+.064*reach
+				turn=-.23-.11*reach
 			if mode=="stop" and d>0:
 				upper=-1.06-.19*beat
 				elbow=-.47
@@ -262,7 +269,7 @@ func update(sim,dt:float) -> bool:
 	move("Bartender",Vector3(-3.66,0,-3.59),Vector3(1.63,0,-3.59),clampf((10.0-absf(route-10.0)-2.0)/6.0,0,1),0,"chat",.89)
 	if route>10:
 		move("Bartender",Vector3(1.63,0,-3.59),Vector3(-3.66,0,-3.59),(route-12.0)/6.0,0,"chat",.89)
-	var start:=Vector3(-1.89,0,.94)
+	var start:=Vector3(-3.85,0,.19)
 	var end:=Vector3(-3.31,0,1.52)
 	if route<10:
 		move("Waitress",start,end,(route-1.0)/3.2,0,"serve",2.5)

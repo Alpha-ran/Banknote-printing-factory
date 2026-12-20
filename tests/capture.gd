@@ -209,6 +209,16 @@ func capture() -> void:
 	review.look_at(Vector3(-2.95,1.45,-.94))
 	review.fov=65
 	await shot("42-counter")
+	for t in 33:
+		game.sim.step()
+		game.present(0.1)
+		for i in 6:
+			var key: String="Seat"+str(i)
+			var seated: Dictionary=game.town.cast.rig[key]
+			for wrist in [seated.HandL,seated.HandR]:
+				if wrist.global_position.y<seated.Pelvis.global_position.y+.14:
+					push_error("Low seated wrist "+key)
+					failed=true
 	if game.town.cast.rig.May.morphs.is_empty():
 		push_error("No portrait shape keys")
 		failed=true

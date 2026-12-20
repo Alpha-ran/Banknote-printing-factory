@@ -360,7 +360,7 @@ def scalp(a,t,h=0):
     aa=abs(math.atan2(sin(a),cos(a)))
     edge=.083+.049*exp(-((aa-1.52)/.64)**2)+.108*exp(-(aa/.978)**6)-.009*exp(-((aa-.88)/.175)**2)-.009*exp(-(aa/.247)**2)+.0011*sin(13*a)+.001*sin(29*a)
     if female:
-        edge-=.008*exp(-(aa/.72)**4)+.011*exp(-((aa-1.15)/.24)**2)
+        edge-=.003*exp(-(aa/.72)**4)+.011*exp(-((aa-1.15)/.24)**2)
     if role=="Som":edge+=.023*exp(-(aa/1.14)**4)
     z=edge+(.24-edge)*t
     v=point(a,z)
@@ -442,6 +442,10 @@ if female:
                 tip=Vector((d*rng.uniform(.067,.09),-.042+.04*u,.118+.049*u))
                 offset=Vector((rng.uniform(-.001,.001),rng.uniform(-.002,.002),rng.uniform(-.003,.002)))
                 lock(rng.choice([hair,hair,sable,locks,umber]),start+offset,q+offset,r+offset,tip+offset,.0019 if k%5==0 else .00055,.00071,14)
+            for i in range(118):
+                a=d*(.02+.97*i/118)
+                u=rng.uniform(-.061,.018)
+                lock(rng.choice([hair,locks,sable,umber]),scalp(a,u,.0004),scalp(a+.052*d,.035,.0018),scalp(a+.19*d,.14,.0037),scalp(a+.28*d,.22,.003),rng.uniform(.00022,.00071),.00033,8)
             for r in range(21):
                 a=d*rng.uniform(.38,1.23)
                 lock(rng.choice([sable,hair,umber]),scalp(a,.14),scalp(a-.09*d,-.01,.009),(d*.066,-.088,.147),(d*.078,-.046,rng.uniform(.066,.145)),rng.uniform(.00016,.00046),.00024,10)
