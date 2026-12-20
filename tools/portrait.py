@@ -12,14 +12,14 @@ def complexion(mat, color, female, seed):
     def spot(a,b,w,h):
         return np.exp(-((np.abs(x)-a)/w)**2-((z-b)/h)**2)
     # Warm capillaries across the cheeks, softer transition into the temples.
-    shade=1-.19*spot(.031,.124,.024,.014)-.11*spot(.031,.111,.017,.006)
+    shade=1-.153*spot(.031,.124,.024,.014)-.11*spot(.031,.111,.017,.006)
     shade-=.17*spot(0,.079,.018,.004)+.15*spot(.013,.101,.005,.021)
     shade-=.12*spot(0,.045,.019,.005)+.08*spot(.057,.071,.017,.023)
     shade+=.11*spot(0,.108,.006,.028)+.09*spot(.039,.098,.018,.009)
     shade+=.07*spot(0,.152,.037,.017)+.05*spot(0,.032,.014,.006)
-    shade-=.16*spot(.022+.28*(.081-z),.071,.003,.012)
+    shade-=.062*spot(.022+.28*(.081-z),.071,.003,.012)
     shade-=.13*spot(.063,.153,.018,.062)+.145*spot(0,.187,.069,.012)
-    shade+=rng.normal(0,.013,(n,n))
+    shade+=rng.normal(0,.018,(n,n))
     tint=spot(.042,.09,.022,.016)+.52*spot(0,.086,.013,.011)
     col=rgb*shade[:,:,None]+tint[:,:,None]*np.array([.045,-.039,-.022])
     if female:
@@ -60,7 +60,7 @@ def expression(obj):
     key("Blink",zero,-.00045*lids,(center-z)*.964*lids)
     brow=mask(.021,.136,.016,.007)
     corner=mask(.022,.058,.009,.008)
-    key("Worry",-.0013*np.sign(x)*brow,-.0007*brow,.0041*brow-.0026*corner)
+    key("Worry",-.0013*np.sign(x)*brow,-.0007*brow,.0028*brow-.00175*corner)
     lower=mask(0,.049,.024,.016)*np.clip((.058-z)/.003,0,1)
     key("Speak",zero,.0012*lower,-.0052*lower)
     cheek=mask(.038,.093,.021,.019)

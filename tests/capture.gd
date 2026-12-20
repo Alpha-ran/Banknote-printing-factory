@@ -192,8 +192,8 @@ func capture() -> void:
 	for hint in hints:
 		hint.hide()
 	review.current=true
-	review.position=Vector3(-6.37,1.64,3.46)
-	review.look_at(Vector3(-7.31,1.14,1.49))
+	review.position=Vector3(-2.86,1.75,3.21)
+	review.look_at(Vector3(-3.31,1.14,1.49))
 	review.fov=39
 	while game.sim.s.tick%200!=65:
 		game.sim.step()
@@ -202,12 +202,12 @@ func capture() -> void:
 	review.look_at(Vector3(-3.29,1.16,3.46))
 	review.fov=39
 	await shot("40-booth")
-	review.position=Vector3(-7.22,1.68,5.96)
-	review.look_at(Vector3(-7.41,1.18,3.36))
+	review.position=Vector3(3.48,1.68,5.96)
+	review.look_at(Vector3(3.29,1.18,3.36))
 	await shot("41-second")
-	review.position=Vector3(-2.93,1.89,-3.33)
-	review.look_at(Vector3(-2.95,1.49,-.94))
-	review.fov=42
+	review.position=Vector3(-2.93,2.09,-2.43)
+	review.look_at(Vector3(-2.95,1.45,-.94))
+	review.fov=65
 	await shot("42-counter")
 	if game.town.cast.rig.May.morphs.is_empty():
 		push_error("No portrait shape keys")

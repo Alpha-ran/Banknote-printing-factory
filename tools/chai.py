@@ -120,7 +120,8 @@ box((0,-.119,.082),(.079,.012,.045),brass,.004)
 box((0,-.127,.082),(.052,.006,.027),rubber)
 for s in (-1,1):
     box((s*.096,-.099,.08),(.022,.011,.067),denim,.002,(0,0,s*.54))
-    box((s*.084,.11,-.001),(.114,.02,.115),seam,.008,(0,0,-s*.38))
+    if not npc:
+        box((s*.084,.11,-.001),(.114,.02,.115),seam,.008,(0,0,-s*.38))
 if not npc or police:
     box((-.175,-.024,.035),(.052,.109,.143),hide,.012)
     box((-.197,-.024,.081),(.023,.109,.041),rubber,.005)
@@ -203,11 +204,15 @@ else:
         box((.188,-.16,-.025),(.183,.023,.078),trim,.009,(0,0,.52))
         box((.193,-.178,-.047),(.04,.012,.027),gold,.003,(0,0,.52))
     else:
-        for d in [-1,1]:
-            for i in range(4):
-                x=d*(.059+.014*i)
-                cord(trim,[(x,-.127+i*.004,.06),(x,-.13+i*.004,.25),(x,-.118+i*.004,.36)],.003)
-        cord(gold,[(-.067,-.082,.42),(0,-.155,.274),(.067,-.082,.42)],.004)
+        if role in ("Som","Ton","Brawler"):
+            box((.092,-.123,.254),(.101,.016,.086),cotton,.005,(0,0,.32))
+            cord(trim,[(.042,-.148,.289),(.09,-.136,.286),(.142,-.116,.289)],.002)
+        if role in ("Dara","Fon","Brawler"):
+            cord(gold,[(-.067,-.082,.42),(0,-.155,.302),(.067,-.082,.42)],.00155)
+            oval((0,-.155,.293),(.006,.004,.01),gold)
+        if role=="Nok":
+            for i in range(5):
+                oval((.091+.012*cos(i*1.257),-.134,.285+.012*sin(i*1.257)),(.007,.004,.006),gold)
 joint("Face",(0,-.022,.44),"Chest")
 parts["Face"][0].scale=(1.035,1.014,1.036)
 # A continuous head surface with inset sockets. All eyelid margins follow this surface.
@@ -262,11 +267,11 @@ for s in [-1,1]:
     oval((s*.075,-.003,.102),(.012,.017,.029),skin,(.15,s*.16,0))
     oval((s*.081,-.014,.105),(.005,.005,.017),shadow)
     cord(skin,[(s*.071,-.019,.108),(s*.077,-.019,.12),(s*.084,-.014,.122),(s*.086,-.013,.103),(s*.08,-.016,.092)],.0021)
-    oval((s*.011,depth(.011,.081)-.0004,.081),(.0036,.0013,.0013),stubble_tone,(.21,.1*s,.21*s))
+    oval((s*.010,depth(.010,.081)-.0004,.081),(.00295,.00112,.00108),stubble_tone,(.21,.1*s,.21*s))
     def eye(t,v,offset=0):
         x=.0165+.028*t+(.0012 if role in ("Nok","Ton") else -.00085 if role in ("Dara","Som") else 0)
         a=sin(pi*t)**.83
-        z=.119+.0012*t+s*.00031+a*(-.0037+(.0092 if female else .0081)*v)
+        z=.119+.0012*t+s*.00031+a*(-.0037+(.0087 if female else .0081)*v)
         y=depth(x,z)-.00065-.0038*a-offset
         return Vector((x*s,y,z))
     grid([[eye(t/40,v/7) for t in range(41)] for v in range(8)],ivory,False,False)
@@ -278,7 +283,7 @@ for s in [-1,1]:
             v=math.sqrt(max(0,rad**2-((t-.495)*.028)**2))/.00714
             bands.append([eye(t,max(.008,min(.992,.53+v*(k/4-1))),offset) for k in range(9)])
         grid(bands,mat,False,False)
-    oval(eye(.438,.742,.00091),(.00062,.00044,.00059),paper,n=10)
+    oval(eye(.438,.742,.00091),(.00081,.0005,.00069),paper,n=10)
     for dr in [-1,1]:
         strips=[]
         for k in range(8):
@@ -295,7 +300,7 @@ for s in [-1,1]:
     for j in range(201):
         t=rng.random()
         x=.012+.04*t
-        z=.132+.0053*sin(t*pi)-.002*t+(.0014*(1-t) if female else 0)+rng.uniform(-.0023,.0005)*(1-.56*t)
+        z=.131+.0047*sin(t*pi)-.002*t+(.0014*(1-t) if female else 0)+rng.uniform(-.0019,.00042)*(1-.56*t)
         q=x+.001+.004*t; h=z+.0037*(1-t)-.0011*t
         rod((x*s,depth(x,z)-.00046,z),(q*s,depth(q,h)-.00064,h),rng.uniform(.00016,.00039),rng.choice([locks,hair,beard]),5)
     if female:
@@ -380,7 +385,7 @@ def lock(mat,a,b,c,d,width,depth,segments=10):
 if role in ("Som","Dara","Fon","May"):
     umber=surface("Sunlit strand",{"Som":"868078","Dara":"743e2b","Fon":"603323","May":"462928"}[role],0,.42)
     sable=surface("Deep strand","483b35" if role=="Som" else "291a19",0,.52)
-for i in range(860 if npc else 2160):
+for i in range(0 if role=="May" else 860 if npc else 2160):
     a=rng.uniform(-pi,pi)
     t=rng.uniform(-.018,.995)
     front=max(0,cos(a))
@@ -388,7 +393,7 @@ for i in range(860 if npc else 2160):
     v=max(-.024,t-rng.uniform(.045,.265))
     h=.001+t*.003+front**3*.007
     lock(rng.choice([hair,hair,sable,locks,umber]),scalp(a,t,-.0004),scalp(a+sweep*.35,t+.018,h),scalp(a+sweep*.81,v+.025,h*.71),scalp(a+sweep,v,.00031),rng.uniform(.00048,.00196),.00087,6)
-for i in range(60 if female or role=="Lek" else 410 if npc else 910):
+for i in range(0 if role=="May" else 60 if female or role=="Lek" else 410 if npc else 910):
     a=rng.uniform(-1.03,.73)
     t=rng.uniform(-.029,.65)
     z=rng.uniform(.11,.38)
@@ -403,18 +408,18 @@ if female:
             for i in range(44):
                 u=i/43
                 side=d*(.083+.024*sin(pi*u)+.004*sin(18*u))
-                start=Vector((-.018+.008*u,-.079+.139*u,.219+.028*sin(pi*u)))
-                root=Vector((side*.85,-.112+.213*u,.285-.016*u))
-                outer=Vector((side*1.22,-.073+.232*u,.151))
+                start=Vector((-.021+.008*u,-.092+.168*u,.193+.048*sin(pi*u)))
+                root=Vector((side*.69,-.119+.227*u,.248+.012*sin(pi*u)))
+                outer=Vector((side*1.19,-.079+.232*u,.163))
                 mid=Vector((side,-.041+.157*u,.077+.012*cos(13*u)))
                 tan=mid-outer
                 end=Vector((side*.8+.009*sin(25*u),.061+.081*u,-.132+.033*cos(u*14)))
-                if u<.21:
-                    end=Vector((side*.86,-.128+.063*u,-.145+.046*sin(u*18)))
+                if u<.147:
+                    end=Vector((side*(.94+.17*sin(51*u)),-.135+.094*u,-.122+.061*sin(u*37)))
                 for k in range(14):
                     offset=Vector((rng.uniform(-.0034,.0034),rng.uniform(-.003,.003),rng.uniform(-.001,.004)))
                     hue=rng.choice([hair,hair,locks,sable,sable,umber])
-                    radius=.0052 if k==0 else rng.uniform(.00032,.0011)
+                    radius=.0049 if k==0 else rng.uniform(.00022,.00083)
                     if k==0:hue=hair
                     rr=[]
                     for step in range(29):
@@ -428,7 +433,16 @@ if female:
                         rad=radius*(1-.91*t**6)
                         rr.append([pt+Vector((cos(q*pi/2)*rad,sin(q*pi/2)*rad,.38*cos(q*pi/2)*rad)) for q in range(4)])
                     grid(rr,hue)
-            for r in range(48):
+            # Sweep the fringe from the part, laying roots against the scalp.
+            for k in range(310):
+                u=k/309
+                start=Vector((-.022,-.091+.117*u,.189+.052*sin(1.61*u)))
+                q=Vector((d*.038,-.115+.103*u,.201+.061*u))
+                r=Vector((d*.081,-.104+.076*u,.207-.033*u))
+                tip=Vector((d*rng.uniform(.067,.09),-.042+.04*u,.118+.049*u))
+                offset=Vector((rng.uniform(-.001,.001),rng.uniform(-.002,.002),rng.uniform(-.003,.002)))
+                lock(rng.choice([hair,hair,sable,locks,umber]),start+offset,q+offset,r+offset,tip+offset,.0019 if k%5==0 else .00055,.00071,14)
+            for r in range(21):
                 a=d*rng.uniform(.38,1.23)
                 lock(rng.choice([sable,hair,umber]),scalp(a,.14),scalp(a-.09*d,-.01,.009),(d*.066,-.088,.147),(d*.078,-.046,rng.uniform(.066,.145)),rng.uniform(.00016,.00046),.00024,10)
         for r in range(142):

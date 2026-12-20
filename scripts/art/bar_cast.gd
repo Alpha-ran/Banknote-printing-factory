@@ -121,10 +121,10 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	var blink_time:=fmod(t+phase*.71,3.91+.22*cos(phase))
 	var blink:=smoothstep(0,.076,blink_time)*(1.0-smoothstep(.076,.194,blink_time))
 	var words:=maxf(0,.55+.25*sin(t*15.71)+.21*sin(t*23.7))*active_voice
-	var worry:=.12
+	var worry:=.09
 	var relief:=.16+.32*active_voice
 	if who=="May":
-		worry=.77+.15*sin(.95*t) if not meeting_now else .37
+		worry=.77+.15*sin(.95*t) if not meeting_now else .26
 		relief=0
 		words*=1-walk
 	if mode=="hurt" or mode=="argue":
@@ -151,6 +151,7 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	if sitting:
 		j.Chest.rotation.x+=.075*(1.0-active_voice)+.034*sin(t*.91)
 		j.Face.rotation.y*=.48
+		j.Face.rotation.x+=.032*sin(4.1*t)*(1-active_voice)
 	if who=="May":
 		j.Face.rotation.x+=.16*smoothstep(.19,.91,sin(t*1.55))-.055
 		j.Face.rotation.z-=.043
@@ -252,7 +253,7 @@ func update(sim,dt:float) -> bool:
 	if not is_visible_in_tree():
 		return meeting
 	for i in 4:
-		var table:float=[-3.29,-3.29,-7.41,-7.41][i]
+		var table:float=[-3.29,-3.29,3.29,3.29][i]
 		var side:=1.0 if i%2==0 else -1.0
 		act("Seat"+str(i),Vector3(table-side*1.013,0,3.39+.21*side),side*PI*.5,"chat",i*2.78,0,.735)
 	for i in 2:
@@ -261,8 +262,8 @@ func update(sim,dt:float) -> bool:
 	move("Bartender",Vector3(-3.66,0,-3.59),Vector3(1.63,0,-3.59),clampf((10.0-absf(route-10.0)-2.0)/6.0,0,1),0,"chat",.89)
 	if route>10:
 		move("Bartender",Vector3(1.63,0,-3.59),Vector3(-3.66,0,-3.59),(route-12.0)/6.0,0,"chat",.89)
-	var start:=Vector3(-3.87,0,.94)
-	var end:=Vector3(-7.31,0,1.52)
+	var start:=Vector3(-1.89,0,.94)
+	var end:=Vector3(-3.31,0,1.52)
 	if route<10:
 		move("Waitress",start,end,(route-1.0)/3.2,0,"serve",2.5)
 	else:
