@@ -46,6 +46,7 @@ func show_level(to: int) -> void:
 	active = to
 	for i in levels.size():
 		levels[i].visible = i == to or (to==3 and i==2)
+	print_room.lane_view(to==3)
 	rear_sign.visible=to==2
 	return_sign.visible=to==3
 	street_sign.visible=to==3

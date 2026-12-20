@@ -5,6 +5,14 @@ var minute_hand: Node3D
 var cooler: Node3D
 var shift_title: Label3D
 var log_entry: Label3D
+var outside: Array[Node3D]=[]
+var reserve: Array[Label3D]=[]
+func lane_view(in_lane: bool) -> void:
+	for piece in outside:
+		piece.visible=in_lane
+	for hint in reserve:
+		hint.visible=not in_lane
+
 func build(a) -> void:
 	var packed := load("res://models/Workshop.glb") as PackedScene
 	if packed==null:
@@ -12,6 +20,8 @@ func build(a) -> void:
 		return
 	var assembly := packed.instantiate()
 	add_child(assembly)
+	for key in ["LaneFront","LanePower"]:
+		outside.append(assembly.find_child(key,true,false) as Node3D)
 	for part in ["Masonry","JadeHull","CoralHull","Stair","SupplyRack","FanRotor","BreakArea","Cart","Sides","Maintenance","TimeClock","Supper","Pedestal","CoolRotor","ShiftBook","HourNeedle","MinuteNeedle","Dormitory","LoadingLane","SoiVan","Expansion","Bunk1","Bunk2","Bunk3","Bunk4","Washroom","BenchEast","NightDesk","SoiBills","SoiMarket","NoodleCart","Scooter0","Scooter1"]:
 		if assembly.find_child(part,true,false)==null:
 			push_error("Missing Blender group "+part)
@@ -36,7 +46,7 @@ func build(a) -> void:
 	var ledger_hint: Label3D=a.sign_text(self,Vector3(10.66,2.08,3.98),"交班账本 →",.215,a.CREAM,true)
 	ledger_hint.no_depth_test=true
 	a.sign_text(self,Vector3(-2.81,1.58,3.52),"พักกินข้าว  ·  用餐",.185,a.CREAM,true)
-	a.sign_text(self,Vector3(10.99,.929,1.815),"น้ำดื่ม",.105,"b1eaff")
+	a.sign_text(self,Vector3(9.397,.929,7.57),"น้ำดื่ม",.105,"b1eaff")
 	a.lamp(self,Vector3(-2.81,2.12,3.87),"ffd094",1.02,2.93)
 	a.lamp(self,Vector3(10.57,2.97,3.83),"ff9c55",2.13,3.76)
 	rotor=assembly.find_child("FanRotor",true,false) as Node3D
@@ -59,15 +69,16 @@ func build(a) -> void:
 	for i in 3:
 		var mark: Label3D=a.sign_text(self,Vector3(-3.52+3.79*i,.047,6.17),"＋  0%d   /   预留"%(i+3),.32,"f9d980")
 		mark.rotation.x=-PI/2
+		reserve.append(mark)
 	a.sign_text(self,Vector3(-10.71,2.29,-.59),"洗手间 · ห้องน้ำ",.207,"bbfafa",true)
 	a.lamp(self,Vector3(-10.64,2.36,.65),"c5eeff",.62,2.74)
 	a.lamp(self,Vector3(-8.83,2.92,4.96),"ffb472",1.51,3.83)
 	a.lamp(self,Vector3(-8.83,1.98,7.64),"9bfff2",1.04,2.53)
 	a.lamp(self,Vector3(-6.1,3.65,9.4),"ffb050",1.56,5.1)
 	a.sign_text(self,Vector3(-3.822,1.996,9.868),"ก๋วยเตี๋ยว   •   ๔๕",.121,"fff3cc")
-	a.sign_text(self,Vector3(-4.261,.638,9.662),"น้ำตก",.112,"492826")
-	a.sign_text(self,Vector3(-3.383,.638,9.662),"ลูกชิ้น",.111,"492826")
-	a.sign_text(self,Vector3(-5.892,.453,10.174),"กท  1717",.069,"222326").rotation.y=PI*.5
+	a.sign_text(self,Vector3(-4.261,.638,9.69),"น้ำตก",.112,"492826")
+	a.sign_text(self,Vector3(-3.383,.638,9.69),"ลูกชิ้น",.111,"492826")
+	a.sign_text(self,Vector3(-5.866,.453,10.174),"กท  1717",.069,"222326").rotation.y=PI*.5
 	a.lamp(self,Vector3(-3.86,1.83,9.84),"ffb15a",2.75,4.67)
 	a.lamp(self,Vector3(-12.26,2.54,9.08),"78dada",2.34,4.52)
 	a.lamp(self,Vector3(-5.56,2.02,13.74),"ff8858",1.98,4.18)

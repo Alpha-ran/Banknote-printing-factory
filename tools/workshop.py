@@ -508,7 +508,7 @@ if __name__ == "__main__":
         box((-6.94+.223*sin(t),-5.75,2.3+.223*cos(t)),(.014,.012,.049),iron,0,(0,t,0))
     for k in range(4):
         box((-8.83,-6.075,1.502+.038*k),(.492,.397,.036),paper,.006,(0,0,k*.107))
-    pivot("CoolerCabinet",(3.34,4.931,0))
+    pivot("CoolerCabinet",(1.747,-.818,0))
     # Break cooler and stacked returnable water bottles.
     box((7.65,-6.079,.682),(1.59,1.146,1.36),leather,.051)
     box((7.65,-6.679,.68),(1.49,.088,1.23),jade,.027)
@@ -634,7 +634,7 @@ if __name__ == "__main__":
     box((-7.81,-5.601,2.996),(2.615,.019,.249),leather)
     for j in range(5):
         box((-7.731+.21*j,-6.044,1.527),(.192,.309,.065),[paper,jade,wood,red,paper][j],.004,(0,0,.092*j))
-    pivot("EnamelCups",(3.34,4.931,0))
+    pivot("EnamelCups",(1.747,-.818,0))
     for j in range(3):
         xx=7.16+.38*j
         dish(xx,-6.536,1.367,.062,.131,enamel)
@@ -928,10 +928,41 @@ if __name__ == "__main__":
     chili=surface("Chilli lacquer","b93421",.09,.328)
     stripe=surface("Faded awning","ad3c32",0,.87,2)
     # Uneven wet patches and broken paving, two clear wheel tracks.
-    for j in range(43):
+    for j in range(19):
         x=-14+(j*3.819)%13
-        y=-9.1-(j*1.177)%5.42
-        soft((x,y,-.007),(.254+.47*sin(j)**2,.061+.123*cos(j)**2,.009),wet)
+        y=-9.1-(j*1.177)%4.17
+        bm=geom(wet,0)
+        center=bm.verts.new((x,y,-.003))
+        edge=[]
+        for i in range(61):
+            a=2*pi*i/61
+            r=.82+.18*sin(3*a+j)+.14*cos(7*a+j)+.089*sin(11*a)+.051*cos(19*a)
+            edge.append(bm.verts.new((x+r*(.42+.51*sin(j)**2)*cos(a),y+r*(.086+.24*cos(j)**2)*sin(a),-.003)))
+        for i in range(len(edge)):bm.faces.new((center,edge[i-1],edge[i]))
+    pivot("LaneFront",(0,0,0))
+    for x,width in [(-13.803,8.53),(4.947,26.146)]:
+        box((x,-7.785,2.34),(width,.171,4.68),plaster)
+        box((x,-7.891,.784),(width,.084,1.567),jade)
+        box((x,-7.922,1.577),(width,.093,.084),wood)
+    box((-8.838,-7.789,3.412),(1.47,.175,2.538),plaster)
+    box((-8.84,-7.958,2.173),(1.614,.343,.134),iron)
+    box((-8.84,-8.001,2.096),(.914,.068,.055),lamp)
+    for x in [-16.1,-11.796,-6.468,-2.31,1.83,6.17,10.3]:
+        box((x,-7.922,2.256),(.237,.231,4.488),iron)
+        rod((x+.244,-7.977,.036),(x+.244,-7.977,4.48),.056,steel)
+        for z in [.631,1.891,3.031]:rod((x+.244,-7.977,z),(x+.244,-7.977,z+.05),.079,brass)
+    for x in [-13.623,-10.543,-5.37,-2.032]:
+        box((x,-7.908,2.385),(1.796,.081,1.323),iron)
+        for i in range(8):
+            box((x,-7.971,1.849+.153*i),(1.702,.088,.126),steel if i%2 else jade,.006,(-.245,0,0))
+    for h in [3.35,3.46,3.56]:
+        rod((-17,-8.02,h),(12,-8.02,h),.039,iron)
+    for x in [-14.116,-1.41]:
+        box((x,-8.178,2.659),(1.062,.418,.68),linen,.042)
+        ring(x-.157,-8.416,2.651,.302,.032,.042,iron)
+        for j in range(12):box((x-.157,-8.45,2.4+.044*j),(.593,.017,.018),steel)
+        for j in range(5):box((x+.302,-8.405,2.451+.08*j),(.192,.026,.033),leather)
+    pivot("SouthPaving",(0,0,0))
     for j in range(23):
         x=-14+j*.598
         box((x,-14.02,.052),(.589,1.16,.124),floor,.005)
@@ -1104,7 +1135,8 @@ if __name__ == "__main__":
             box((s*.946,0,h),(.014,4.016,t),m,.004)
         box((s*.947,0,.369),(.055,1.852,.118),tire)
         box((s*.994,0,.247),(.191,1.63,.049),steel)
-        for j in range(7):box((s*.955,1.902,1.242+j*.064),(.024,.205,.023),ink)
+        box((s*.89,1.905,1.435),(.08,.284,.673),petrol,.021)
+        for j in range(7):box((s*.931,1.902,1.242+j*.064),(.024,.205,.023),ink)
         rod((s*.923,-1.467,1.19),(s*1.088,-1.54,1.326),.028,iron)
         box((s*1.088,-1.54,1.385),(.163,.127,.219),tire,.047)
         box((s*1.088,-1.471,1.393),(.139,.021,.167),chrome)

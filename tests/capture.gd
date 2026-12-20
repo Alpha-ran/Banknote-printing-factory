@@ -152,15 +152,17 @@ func capture() -> void:
 	review.look_at(Vector3(0,1.34,-4.01))
 	review.fov=38
 	await shot("30-line")
-	review.position=Vector3(-4.22,1.78,13.78)
+	game.town.print_room.lane_view(true)
+	review.position=Vector3(-3.91,1.85,14.26)
 	review.look_at(Vector3(-8.22,1.07,10.21))
-	review.fov=35
+	review.fov=41
 	await shot("28-van")
 	game.lighting=1
 	review.position=Vector3(-4.992,1.74,12.863)
 	review.look_at(Vector3(-3.889,1.14,9.299))
 	review.fov=43
 	await shot("29-market")
+	game.town.print_room.lane_view(false)
 	game.lighting=0
 	game.cam.current=true
 	for hint in hints:
