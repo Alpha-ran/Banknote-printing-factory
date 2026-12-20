@@ -23,6 +23,7 @@ func _ready() -> void:
 	if sim.s.is_empty():
 		get_tree().quit(1)
 		return
+	sim.s.seed=randi_range(1,100000000)
 	preview_only = "--m1" in OS.get_cmdline_user_args()
 	add_child(town)
 	town.build(sim.cfg)
@@ -60,7 +61,7 @@ func _process(delta: float) -> void:
 func present(dt: float) -> void:
 	var old := town.actor.position
 	var point := old.lerp(sim.position(),1.0-exp(-17.0*dt*int(sim.s.speed)))
-	town.actor.pose(point,point-old,sim.s.state,dt,int(sim.s.speed))
+	town.actor.pose(point,point-old,"idle" if sim.s.tick<sim.s.story.pause_until else sim.s.state,dt,int(sim.s.speed))
 	cam.advance(dt)
 	for i in 2:
 		town.machines[i].animate(town.a,sim.status(i),dt*int(sim.s.speed))
@@ -137,7 +138,7 @@ func handle(key: String) -> void:
 	if EXITS[level].has(key):
 		travel(key)
 		return
-	if preview_only and key in ["job0","job1","fix0","fix1","rest","tea","skip","ledger","load","save","rate1","rate2","rate4","orders","accept0","accept1"]:
+	if preview_only and key in ["job0","job1","fix0","fix1","rest","tea","skip","ledger","load","save","rate1","rate2","rate4","orders","accept0","accept1","market","deal0","deal1"]:
 		return
 	match key:
 		"worker","m0","m1":
@@ -147,7 +148,10 @@ func handle(key: String) -> void:
 		"accept0","accept1":
 			if hud.view=="orders" and sim.take_order(int(key.right(1))):
 				hud.show_view("orders")
-		"ledger","load","orders":
+		"deal0","deal1":
+			if hud.view=="market" and sim.sign_deal(int(key.right(1))):
+				hud.show_view("market")
+		"ledger","load","orders","market":
 			selected = ""
 			hud.show_view(key)
 		"confirm_backup":

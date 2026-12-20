@@ -70,6 +70,7 @@ func _initialize() -> void:
 	check(fault.repair(1) and not fault.repair(1),"M2-04 repair once")
 	test_save()
 	test_contracts()
+	test_stories()
 	var baseline := Sim.new()
 	baseline.assign(0)
 	run_ticks(baseline,2400)
@@ -235,3 +236,45 @@ func test_contracts() -> void:
 	var closing := Sim.new()
 	run_ticks(closing,Sim.DAY-int(closing.s.tick)-520)
 	check(not closing.take_order(0),"Orders reject offer crossing midnight")
+
+func test_stories() -> void:
+	var game:=Sim.new()
+	var slot:=Slot.new()
+	slot.path="user://story-"+str(Time.get_ticks_usec())+".sav"
+	var pose:={"x":1.5,"y":0.6,"z":0.7,"yaw":0.4,"pitch":0.6,"r":7.0}
+	check(game.take_order(0) and game.sign_deal(1) and not game.sign_deal(0),"Story exclusive contract")
+	game.assign(1)
+	run_ticks(game,600)
+	check(game.s.cash==3690 and game.s.ledger.size()==5 and game.s.story.rep==[24,50,50,50,41,44],"Story combined pay and rival loss")
+	var seen:Array=[]
+	for i in 5:
+		if i>0:
+			var delay:int=game.s.next_event-game.s.history.back().start
+			check(delay>=1100,"Story breathing room")
+			run_ticks(game,game.s.next_event-game.s.tick)
+		var e:Dictionary=game.s.pending.duplicate()
+		if e.is_empty():
+			check(false,"Story scheduled decision")
+			return
+		seen.append(e.kind)
+		check(slot.write(game,2,pose,1,true) and not slot.restore(game).is_empty() and game.s.pending==e,"Story restore choice")
+		check(game.respond(e.id,e.kind=="may") and not game.respond(e.id,true),"Story single response")
+	check(seen[0]=="tea" and seen[1]!=seen[3] and seen[1] in ["may","fight"] and seen[3] in ["may","fight"] and seen[4]=="song","Story first shift fallout")
+	run_ticks(game,Sim.DAY)
+	check(game.s.history.filter(func(row):return row.kind=="may").size()==1,"Story birthday once")
+	var late:=Sim.new()
+	late.sign_deal(0)
+	run_ticks(late,900)
+	check(late.s.story.deal.status=="expired" and late.s.story.rep[4]==33,"Story missed obligation")
+	late.s.story.rep[0]=60
+	late.s.story.deal={}
+	check(not late.sign_deal(1),"Story market suspension")
+	late.assign(0)
+	late.s.story.rep[0]=80
+	run_ticks(late,1200)
+	check(late.s.paid[0]==0 and late.s.story.rep[0]==48,"Story shutdown")
+	run_ticks(late,400)
+	check(late.s.paid[0]==1,"Story restart")
+	for suffix in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(slot.path+suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(slot.path+suffix))

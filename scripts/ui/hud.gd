@@ -22,6 +22,9 @@ var card_title: Label
 var card_body: Label
 var card_buttons: HBoxContainer
 var event_box: PanelContainer
+var choice_a: Button
+var choice_b: Button
+var event_title: Label
 var offer: Label
 var notice: Label
 var duration := 0.0
@@ -206,6 +209,7 @@ func build(font: Font) -> void:
 	shortcuts=row(route)
 	buttons.worker=button(shortcuts,"阿猜","worker")
 	var records:=row(route)
+	business.append(button(records,"黑市与人情","market",GOLD))
 	business.append(button(records,"账本","ledger"))
 	business.append(button(records,"存档","save",INK))
 	business.append(button(records,"读档","load",INK))
@@ -250,10 +254,12 @@ func build(font: Font) -> void:
 	event_box = panel(Vector2.ZERO,BLUSH)
 	skin(event_box,"card")
 	var event_col := column(event_box)
-	offer = caption(event_col,"",17)
+	event_title=caption(event_col,"",18,GOLD)
+	offer = caption(event_col,"",15)
+	offer.add_theme_constant_override("line_spacing",4)
 	var offer_row := row(event_col)
-	button(offer_row,"请客  ฿35","tea",INK)
-	button(offer_row,"婉拒","skip",CREAM)
+	choice_a=button(offer_row,"请客  ฿35","tea",GOLD)
+	choice_b=button(offer_row,"婉拒","skip",CREAM)
 	event_box.visible = false
 	notice = caption(ui,"",17,CREAM)
 	notice.add_theme_stylebox_override("normal",style(INK,Color("ff6baf"),15))
@@ -370,10 +376,22 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	duration -= dt
 	notice.visible = duration > 0
 	notice.position = Vector2(deck.position.x,deck.position.y-49)
+	if not preview:
+		var deal:Dictionary=s.story.deal
+		if not deal.is_empty() and deal.status=="active":
+			objective.text="黑市  ·  %s    %d/%d 批    剩 %d 分钟    +฿%d" % [sim.PARTNERS[deal.who],s.paid[deal.who]-deal.base,2+deal.who,ceili((deal.due-s.tick)/20.0),deal.bonus]
+		if s.tick<s.story.pause_until:
+			status.text="停工中    剩 %d 分钟  ·  合同照常计时"%ceili((s.story.pause_until-s.tick)/20.0)
+		stats.text+="   暴露 %d"%s.story.rep[0]
 	event_box.visible = not s.pending.is_empty()
 	if event_box.visible:
 		shown_offer = s.pending.id
-		offer.text = "！奶茶加冰    还剩 %d 分钟\n疲劳减 18%%  ·  到期自动婉拒" % ceili((s.pending.due-s.tick)/20.0)
+		var entry:Array=sim.STORIES[s.pending.kind]
+		event_title.text="%s    /    剩 %d 分钟"%[entry[0],ceili((s.pending.due-s.tick)/20.0)]
+		choice_a.text=entry[2][0]
+		choice_b.text=entry[3][0]
+		offer.text="%s\n\n①  %s\n②  %s   ·   超时默认"%[entry[1],sim.effects(entry[2]),sim.effects(entry[3])]
+		event_box.reset_size()
 		event_box.position = Vector2(screen.x-event_box.size.x-18,82)
 	else:
 		shown_offer = ""
@@ -411,7 +429,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	fill_card(sim)
 	report.reset_size()
 	if not panel_pos_set or absf(target_x - screen.x*0.5) > screen.x*0.12:
-		panel_on_left = target_x > screen.x*0.5
+		panel_on_left = event_box.visible or view=="market" or target_x > screen.x*0.5
 		panel_pos_set = true
 	var x := 20.0 if panel_on_left else screen.x-report.size.x-20.0
 	report.position = Vector2(x,minf(228.0,screen.y-report.size.y-95) if event_box.visible and not panel_on_left else 86.0)
@@ -432,8 +450,37 @@ func fill_card(sim) -> void:
 		"worker":
 			card_title.text = sim.cfg.worker_name+"    /    工人 01"
 			badge.text = "「两只手，可我只有一个人。」"
-			card_body.text = "熟练工  ·  嘴硬，爱喝冰茶\n当前    %s\n疲劳    %d%%     ·     日薪 ฿%d\n关系    酒吧的第一名搭档" % [sim.task_text(),int(s.fatigue/10),sim.cfg.wage]
+			card_body.text = "熟练工  ·  嘴硬，爱喝冰茶\n当前    %s\n疲劳    %d%%     ·     日薪 ฿%d\n信任    %d / 100" % [sim.task_text(),int(s.fatigue/10),sim.cfg.wage,s.story.rep[1]]
 			set_actions(view,[["跟随","follow",GOLD],["休息","rest",TEAL],["聚焦","focus",INK]])
+		"market":
+			card_title.text="十七巷    /    黑市与人情"
+			var r:Array=s.story.rep
+			badge.text="暴露 %d    ·    阿猜 %d    酒吧 %d    街坊 %d"%[r[0],r[1],r[2],r[3]]
+			var lines:=PackedStringArray(["每日限签一方  ·  可与今日加单同时完成"])
+			var items: Array=[]
+			var active:Dictionary=s.story.deal
+			var mode:="contacts"
+			for i in 2:
+				lines.append("\n%s    信任 %d"%[sim.PARTNERS[i],r[4+i]])
+				if active.is_empty():
+					var why:String=sim.market_block(i)
+					lines.append("%s    +฿%d   ·   暴露 +%d"%[["45 分钟内青轮 2 批","55 分钟内红匣 3 批"][i],sim.quote(i),[5,14][i]])
+					if why=="":
+						items.append([["签阿莲","签坤哥"][i],"deal"+str(i),[GOLD,TEAL][i]])
+						mode+=str(i)
+					else:
+						lines.append(why)
+				elif active.who==i:
+					var state:String={"active":"交付中","expired":"失约","won":"已结清"}[active.status]
+					lines.append("%s  ·  %s %d/%d 批   +฿%d"%[state,["青轮","红匣"][i],mini(s.paid[i]-active.base,2+i),2+i,active.bonus])
+			lines.append("\n履约  信任 +9 / 另一方 −4    失约  信任 −12 / 暴露 +6")
+			lines.append("暴露 60 停接新约，80 停工一小时。午夜街坊帮忙降温。")
+			if not s.history.is_empty():
+				var last:Dictionary=s.history.back()
+				lines.append("\n上次  ·  "+sim.STORIES[last.kind][0]+"  /  "+last.result)
+			card_body.text="\n".join(lines)
+			items.append(["关闭","close",INK])
+			set_actions(mode,items)
 		"orders":
 			card_title.text = "巷尾订单板"
 			badge.text = "每天限选一份   ·   到期只失去奖金"
@@ -471,7 +518,7 @@ func fill_card(sim) -> void:
 			if s.ledger.is_empty():
 				lines.append("首笔订单交付后会自动入账。")
 			if not s.history.is_empty():
-				lines.append("上次奶茶单    "+s.history.back().result)
+				lines.append("最近  ·  "+sim.STORIES[s.history.back().kind][0]+"  /  "+s.history.back().result)
 			card_body.text = "\n".join(lines)
 			set_actions(view,[["从备份恢复","confirm_backup",INK]])
 		"load","backup":

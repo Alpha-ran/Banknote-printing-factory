@@ -1,6 +1,6 @@
 extends RefCounted
 # A versioned data-only snapshot. Never deserialize objects or executable resources.
-const VERSION := 3
+const VERSION := 4
 const MAX_SIZE := 2097152
 var path := "user://soi17.sav"
 
@@ -68,7 +68,11 @@ func read_checked(file: String, sim) -> Dictionary:
 		var old = root.state
 		if old.get("state") == "work" and old.get("z") is float and absf(old.z+0.02)<0.001:
 			old.z=-2.57
-		root.schema_version = VERSION
+		root.schema_version = 3
+	if root.schema_version==3 and root.state is Dictionary:
+		if not migrate_story(root.state,sim):
+			return {}
+		root.schema_version=VERSION
 	if root.schema_version != VERSION or not root.state is Dictionary:
 		return {}
 	if not root.level is int or not root.light is int or not root.cut is bool:
@@ -161,35 +165,81 @@ func valid_worker(s: Dictionary, sim) -> bool:
 		return false
 	return Vector2(s.x,s.z).distance_to(sim.destination(int(s.task))) < 0.001
 
-func valid_events(s: Dictionary, sim) -> bool:
-	var first: int = int(sim.cfg.start_hour)*sim.HOUR + 500
-	if s.event_count < 0 or s.next_event != first + s.event_count*7200 or s.next_event <= s.tick:
+func migrate_story(s: Dictionary, sim) -> bool:
+	if not s.get("event_count") is int or not s.get("history") is Array or not s.get("pending") is Dictionary:
 		return false
-	var settled: int = s.event_count
+	var epoch:int=int(sim.cfg.start_hour)*sim.HOUR
+	if s.get("next_event")!=epoch+500+s.event_count*7200:
+		return false
+	s.story=sim.fresh_story()
+	s.story.legacy=s.event_count
+	s.story.epoch=epoch+s.event_count*7200
 	if not s.pending.is_empty():
-		var e: Dictionary = s.pending
-		if not e.has_all(["due","id","start"]) or not e.due is int or not e.start is int:
-			return false
-		if e.start != s.next_event-7200 or e.start > s.tick or e.due != e.start+600 or e.due <= s.tick:
-			return false
-		if e.id != "tea-"+str(s.event_count) or settled == 0:
-			return false
-		settled -= 1
-	if s.history.size() != mini(settled,40):
-		return false
-	var number: int = settled - s.history.size()
+		s.pending.kind="tea"
+	var n:int=s.event_count-s.history.size()-(0 if s.pending.is_empty() else 1)
 	for item in s.history:
-		number += 1
-		if not item is Dictionary or not item.has_all(["id","tick","result"]) or not item.tick is int:
+		if not item is Dictionary:
 			return false
-		if item.id != "tea-"+str(number) or item.result not in ["请客","婉拒","到期婉拒"]:
-			return false
-		var start: int = first + (number-1)*7200
-		if item.tick < start or item.tick > s.tick or item.tick > start+600:
-			return false
-		if (item.tick == start+600) != (item.result == "到期婉拒"):
-			return false
+		item.kind="tea"
+		item.start=epoch+500+n*7200
+		item.expired=item.get("result")=="到期婉拒"
+		n+=1
 	return true
+
+func valid_events(s: Dictionary, sim) -> bool:
+	var t:Dictionary=s.story
+	for key in sim.fresh_story():
+		if typeof(t.get(key))!=typeof(sim.fresh_story()[key]):
+			return false
+	if t.rep.size()!=6 or t.follow not in ["","cake","call","glass","song"]:
+		return false
+	for x in t.rep:
+		if not x is int or x<0 or x>100:
+			return false
+	var epoch:int=int(sim.cfg.start_hour)*sim.HOUR
+	if t.legacy<0 or t.legacy>s.event_count or t.epoch!=epoch+t.legacy*7200 or t.pause_until<0 or t.pause_until>s.tick+1200:
+		return false
+	if s.next_event!=sim.event_time(s,s.event_count+1) or s.next_event<=s.tick:
+		return false
+	var settled:int=s.event_count-(0 if s.pending.is_empty() else 1)
+	if s.history.size()!=mini(settled,40):
+		return false
+	var n:int=settled-s.history.size()
+	var all_rows:Array=s.history.duplicate()
+	if not s.pending.is_empty():
+		all_rows.append(s.pending)
+	for e in all_rows:
+		n+=1
+		if not e is Dictionary or not e.get("kind") is String or not sim.STORIES.has(e.kind) or e.get("id")!=e.kind+"-"+str(n):
+			return false
+		var start:int=epoch+500+(n-1)*7200 if n<=t.legacy else sim.event_time(s,n)
+		if not e.get("start") is int or e.start!=start or start>s.tick:
+			return false
+		if n>settled:
+			if not e.get("due") is int or e.due!=start+600 or e.due<=s.tick:
+				return false
+		else:
+			if not e.get("tick") is int or not e.get("result") is String or e.tick<start or e.tick>s.tick or e.tick>start+600 or e.get("expired")!=(e.tick==start+600):
+				return false
+			if e.kind=="tea" and e.result not in ["请客","婉拒","到期婉拒"]:
+				return false
+	var d:Dictionary=t.deal
+	if d.is_empty():
+		return true
+	for key in ["who","base","bonus","start","due"]:
+		if not d.get(key) is int:
+			return false
+	if d.who not in [0,1] or d.start<s.last_day*sim.DAY or d.start>s.tick or d.due!=d.start+[45,55][d.who]*20 or d.due>=(s.last_day+1)*sim.DAY:
+		return false
+	var premium:int=d.bonus-[110,185][d.who]
+	if premium<20 or premium>100 or premium%5!=0 or d.base<0 or d.base>s.paid[d.who]:
+		return false
+	var done:bool=s.paid[d.who]-d.base>=2+d.who
+	var receipt:="market-"+str(s.last_day)
+	for row in s.ledger:
+		if row is Dictionary and row.get("id")==receipt:
+			return d.get("status")=="won" and done and row.get("amount")==d.bonus
+	return (d.get("status")=="expired" and s.tick>=d.due) or (d.get("status")=="active" and s.tick<d.due and not done)
 
 func valid_accounts(s: Dictionary, sim) -> bool:
 	if s.ledger.size() > 150 or s.days.size() != mini(s.last_day,30) or s.income < 0 or s.expense < 0:

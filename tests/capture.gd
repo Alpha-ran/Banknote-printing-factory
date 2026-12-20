@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -177,6 +177,23 @@ func capture() -> void:
 	if game.sim.s.state!="rest" or game.sim.s.task!=-1:
 		push_error("Meal action did not send worker to break area")
 		failed=true
+	game.close()
+	game.sim.s.seed=17
+	game.handle("market")
+	await shot("31-market")
+	game.handle("deal1")
+	game.close()
+	game.handle("up")
+	for i in 4:
+		while game.sim.s.pending.is_empty():
+			game.sim.step()
+		var e:Dictionary=game.sim.s.pending
+		if e.kind=="may" or e.kind=="fight":
+			await shot("32-family" if e.kind=="may" else "33-fight")
+		if not game.sim.respond(e.id,e.kind=="may"):
+			failed=true
+	game.handle("market")
+	await shot("34-contact")
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)
