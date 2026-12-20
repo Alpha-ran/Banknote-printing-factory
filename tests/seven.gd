@@ -24,7 +24,7 @@ func shot(label:String) -> void:
 	var path:="res://build/evidence/1280-"+label+".jpg"
 	verify(img!=null and img.get_size()==Vector2i(1280,720) and img.save_jpg(path,.78)==OK,path)
 	frames+=1
-	print("FRAME ",path," ",game.sim.s.chapter.phase," ",game.sim.s.cash)
+	print("FRAME ",path," ",game.sim.s.chapter.get("phase","free")," ",game.sim.s.cash)
 
 func pick(k:String) -> void:
 	game.handle("n_"+k)

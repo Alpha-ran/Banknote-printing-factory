@@ -35,14 +35,15 @@ if [[ "${1:-}" == "--graphics" ]]; then
         fi
         draw_scene() { xvfb-run -a -s "-screen 0 2048x1200x24" "$engine" "$@"; }
     fi
+    mkdir -p build/evidence
+    draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/seven.gd 2>&1 | tee build/seven.log
+    if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' build/seven.log; then exit 1; fi
+    grep -q 'SEVEN_OK 41 failures false' build/seven.log
     for size in 1280x720 1920x1080; do
         # Virtual displays have no physical sound card. Keep the normal graphics backend.
         draw_scene --audio-driver Dummy --disable-vsync --path . --resolution "$size" --script res://tests/capture.gd 2>&1 | tee "build/capture-$size.log"
         if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' "build/capture-$size.log"; then exit 1; fi
         [[ "$(grep -c "^res://build/evidence/${size%x*}-" "build/capture-$size.log")" == 48 ]]
     done
-    draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/seven.gd 2>&1 | tee build/seven.log
-    if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' build/seven.log; then exit 1; fi
-    grep -q 'SEVEN_OK 41 failures false' build/seven.log
     echo "Review both image sets and verify movement separately."
 fi
