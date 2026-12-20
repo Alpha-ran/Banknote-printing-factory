@@ -26,16 +26,16 @@ func configure(part:String,tint:String) -> void:
 	var cuff:=part=="sleeve"
 	cols=16 if apron else (20 if cuff else 32)
 	rows=8 if apron else (4 if cuff else 6)
-	radius=Vector2(.081,.085) if cuff else (Vector2(.223,.165) if hem else Vector2(.215,.163))
-	var length:=.34 if apron else (.068 if cuff else .149)
-	var seam:float=-.19 if cuff else (.119 if hem else .055)
+	radius=Vector2(.081,.085) if cuff else (Vector2(.203,.148) if hem else Vector2(.215,.163))
+	var length:=.34 if apron else (.068 if cuff else .12)
+	var seam:float=-.19 if cuff else (.146 if hem else .055)
 	for r in rows:
 		var t:=float(r)/(rows-1)
 		for c in cols:
 			var a:float=lerpf(-1.03,1.03,float(c)/(cols-1)) if apron else TAU*c/cols
 			var flare:=1.0+t*(.043 if cuff else .15)+(.023+.036*t)*sin(7*a+.84*t)+.018*cos(11*a-1.22*t)
 			if hem:
-				flare-=.31*exp(-t*5.7)
+				flare=.665+.358*smoothstep(0,.74,t)+.014*sin(7*a+.9*t)+.014*cos(11*a-1.3*t)
 			elif cuff and r==0:
 				flare=.89
 			rest.append(Vector3(radius.x*sin(a)*flare,seam-length*t+.005*t*sin(a*3),radius.y*cos(a)*flare))
@@ -60,7 +60,7 @@ func configure(part:String,tint:String) -> void:
 	var mat:=StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo=true
 	mat.albedo_color=Color(tint)
-	mat.roughness=.86
+	mat.roughness=.88
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 	material_override=mat
 	mesh=surface
@@ -89,12 +89,12 @@ func solve(frame:Transform3D,inertia:Transform3D) -> void:
 			var radial:=Vector2(q.x/radius.x,q.z/radius.y)
 			var bound:=.98 if rows==4 else 1.025
 			if hem:
-				bound=.782+.27*smoothstep(.0,.088,.12-q.y)
+				bound=.67+.326*smoothstep(.0,.079,.146-q.y)
 			if radial.length()<bound:
 				radial=radial.normalized()*bound
 				q.x=radial.x*radius.x
 				q.z=radial.y*radius.y
-			points[i]=rest[i]+(q-rest[i]).limit_length(.026)
+			points[i]=rest[i]+(q-rest[i]).limit_length(.012 if hem else .023)
 			peak=maxf(peak,points[i].distance_to(rest[i]))
 	steps+=1
 
@@ -140,7 +140,7 @@ func redraw() -> void:
 	var colors:=PackedColorArray()
 	for i in points.size():
 		var row:=int(i/cols)
-		var v:=.72 if row==rows-1 or row==1 else .98+.02*sin(i*3.1)
+		var v:=.8 if row==rows-1 else .96+.04*sin(i*3.1)
 		colors.append(Color(v,v,v))
 	arrays[Mesh.ARRAY_COLOR]=colors
 	arrays[Mesh.ARRAY_VERTEX]=points

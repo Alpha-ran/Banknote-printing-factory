@@ -79,7 +79,7 @@ func build(a) -> void:
 	for i in 6:
 		assert(not rig["Seat"+str(i)].morphs.is_empty())
 	dress("Bartender","f2dfb1")
-	tailor(rig.May.Pelvis,"hem","792638")
+	tailor(rig.May.Pelvis,"hem","903446")
 	tailor(rig.Waitress.Chest,"apron","135c54")
 	for side in ["L","R"]:
 		tailor(rig.May["Arm"+side],"sleeve","6a2435")
@@ -266,8 +266,8 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	if who=="May":
 		var left:Vector3=body.to_local(j.HandL.to_global(Vector3(0,-.077,0)))
 		var right:Vector3=body.to_local(j.HandR.to_global(Vector3(0,-.077,0)))
-		cake.position=(left+right)*.5+Vector3(0,.029,.011)
-		cake.rotation.z=clampf((left.y-right.y)*1.6,-.06,.06)
+		cake.position=(left+right)*.5+Vector3(0,.025,.009)
+		cake.rotation.z=clampf(atan2(left.y-right.y,left.x-right.x),-.11,.11)
 	if who=="Waitress":
 		tray.position=body.to_local(j.HandL.to_global(Vector3(0,-.072,0)))+Vector3(0,.029,.009)
 

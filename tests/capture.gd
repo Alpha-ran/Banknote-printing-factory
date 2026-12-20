@@ -269,7 +269,7 @@ func capture() -> void:
 				review.fov=29
 				await shot("43-eyes")
 				var prop:Node3D=game.town.cast.cake
-				review.position=prop.global_position+Vector3(.38,-.145,.495)
+				review.position=prop.global_position+Vector3(.32,-.131,.515)
 				review.look_at(prop.global_position+Vector3(0,-.028,0))
 				review.fov=29
 				await shot("45-hands")
@@ -306,7 +306,7 @@ func capture() -> void:
 			for t in 21:
 				game.sim.step()
 				game.present(.1)
-			review.position=Vector3(3.83,1.66,1.77)
+			review.position=Vector3(3.91,1.58,1.86)
 			review.look_at(Vector3(4.15,1.31,.23))
 			review.fov=39
 			await shot("47-listen")
