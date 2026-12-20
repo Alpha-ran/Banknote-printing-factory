@@ -80,6 +80,21 @@ func build(t) -> void:
 		if child is OmniLight3D:
 			dimmed[child]=child.light_energy
 
+func visitors(s:Dictionary) -> int:
+	var c:Dictionary=s.chapter
+	if c.get("ready",false):
+		return 0
+	if c.get("night",0)==6 and not c.done:
+		return 3
+	var agreement:Dictionary=s.story.deal
+	if agreement.get("status","") in ["active","won"]:
+		return 1<<int(agreement.who)
+	if c.get("night",0) in [3,4] and c.host!="":
+		return {"street":1,"club":2,"both":3}.get(c.host,0)
+	if c.get("night",0)==1 and c.extra=="rush":
+		return 2
+	return 0
+
 func sync(t,s:Dictionary,dt:float) -> bool:
 	var b=t.cast
 	var c:Dictionary=s.chapter
@@ -90,9 +105,12 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 	age+=dt
 	var dorm:bool=phase in ["repair_trust","dorm"]
 	slip.visible=dorm
-	for who in ["May","Chai","Seat5","Witness"]:
+	var guests:int=visitors(s) if t.active==2 and not dorm else 0
+	for who in ["May","Chai","Seat0","Seat5","Witness"]:
 		var body:Node3D=b.people[who]
 		var parent:Node3D=t.levels[2] if (dorm and who in ["May","Chai"]) or (phase=="rescue" and who in ["Seat5","Witness"]) else b
+		if (who=="Seat0" and guests&1) or (who=="Seat5" and guests&2):
+			parent=t.levels[2]
 		if body.get_parent()!=parent:
 			body.reparent(parent,false)
 	for prop in props.values():
@@ -102,6 +120,11 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 	b.cake.visible=true
 	for light in dimmed:
 		light.visible=true
+	# These are the same cast members as the upstairs negotiation.
+	if guests&1:
+		b.act("Seat0",Vector3(5.54,0,1.85),PI*.5,"chat",.61,0,.535)
+	if guests&2:
+		b.act("Seat5",Vector3(8.56,0,1.85),-PI*.5,"chat",3.04,0,.535)
 	if c.is_empty():
 		return false
 	blades.rotation.z+=dt*5.8
@@ -109,7 +132,8 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 		props[c.tool].visible=true
 	props.petition.visible=dorm or c.public
 	var final_scene:bool=phase in ["end","replay","sign"]
-	var showtime:bool=phase in ["song","power","tape"] or c.night==7 and c.done and c.ending!="shut"
+	var unplugged:bool=c.night==4 and c.power=="light" and not c.ready and s.tick<c.beat+360
+	var showtime:bool=unplugged or phase in ["song","power","tape"] or c.night==7 and c.done and c.ending!="shut"
 	var blackout:bool=phase=="power" or c.night==4 and c.power=="press" and not c.ready
 	if blackout:
 		for light in dimmed:
@@ -148,7 +172,7 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 			b.meeting_now=true
 			b.exchange=(s.tick-c.beat)*.1
 			b.act("May",at,1.99,"cake",.5)
-			b.move("Chai",Vector3(4.44,.07,-2.5),Vector3(4.57,0,-.05),b.exchange/2.5,-1.09,"chat",.14)
+			b.move("Chai",Vector3(4.44,.07,-.46),Vector3(4.57,0,-.05),b.exchange/1.1,-1.09,"chat",.14)
 		else:
 			b.move("May",at,Vector3(.24,0,1.07),(s.tick-c.beat)/33.0,0,"cake",.5)
 			b.people.May.visible=s.tick-c.beat<37

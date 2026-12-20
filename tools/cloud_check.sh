@@ -43,6 +43,6 @@ if [[ "${1:-}" == "--graphics" ]]; then
     done
     draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/seven.gd 2>&1 | tee build/seven.log
     if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' build/seven.log; then exit 1; fi
-    grep -q 'SEVEN_OK 33 failures false' build/seven.log
+    grep -q 'SEVEN_OK 41 failures false' build/seven.log
     echo "Review both image sets and verify movement separately."
 fi

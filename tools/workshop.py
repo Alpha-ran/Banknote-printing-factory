@@ -903,6 +903,62 @@ if __name__ == "__main__":
     rod((-11.503,-1.414,.083),(-11.503,-1.414,.419),.178,blue)
     rod((-11.503,-1.414,.42),(-11.503,-1.414,.431),.149,ink)
     # Standard service envelopes match the width and depth of the largest current press.
+    # Client lounge, east of the work aisle, clear of the upstairs landing,
+    # wall desk, south warehouse cart and all three future machine footprints.
+    pivot("PartnerLounge",(7.05,-1.86,0))
+    hide=surface("Cigar brown hide","663326",.035,.52,2)
+    hide_hi=surface("Rubbed seat grain","894832",.018,.47,2)
+    clay=surface("Glazed celadon","73a89a",.09,.22)
+    border=surface("Faded kilim","682d2c",0,.98,2)
+    reed=surface("Kilim thread","c49a5e",0,.87,2)
+    box((0,0,.019),(4.24,2.85,.022),border,.004)
+    for side in [-1,1]:
+        for j in range(3):
+            box((0,side*(1.24+.041*j),.032),(4.16,.014,.007),reed,0)
+        for i in range(25):
+            box((-1.925+.16*i,1.146*side,.033),(.076,.076,.006),reed,0,(0,0,pi/4))
+        x=1.625*side
+        for dx in [-.36,.36]:
+            for y in [-.96,.96]:
+                rod((x+dx,y,.029),(x+dx,y,.207),.053,wood)
+                rod((x+dx,y,.044),(x+dx,y,.082),.057,brass)
+        box((x,0,.252),(.996,2.31,.205),hide,.062)
+        box((x+.413*side,0,.623),(.233,2.34,.854),hide,.072)
+        box((x-.487*side,0,.208),(.045,2.27,.044),wood)
+        for j in range(3):
+            y=(j-1)*.642
+            box((x-.113*side,y,.43),(.762,.629,.204),hide_hi,.066)
+            box((x+.225*side,y,.764),(.246,.629,.564),hide,.074,(0,.113*side,0))
+            for off in [-.138,.138]:
+                for z in [.701,.872]:
+                    rod((x+.066*side,y+off,z),(x+.121*side,y+off,z),.022,wood,10)
+            for z in [.395,.482]:
+                rod((x-.495*side,y-.262,z),(x-.495*side,y+.262,z),.006,reed,8)
+        for y in [-1.059,1.059]:
+            box((x,y,.462),(.98,.21,.438),hide,.064)
+            rod((x-.39,y,.704),(x+.392,y,.704),.132,hide_hi)
+            for j in range(6):
+                rod((x-.485*side,y,.303+.058*j),(x-.504*side,y,.303+.058*j),.011,brass,10)
+    for x in [-.32,.32]:
+        for y in [-.618,.618]:
+            rod((x,y,.032),(x,y,.445),.039,wood)
+            rod((x,y,.045),(x,y,.101),.042,brass)
+    box((0,0,.17),(.695,1.33,.052),wood,.013)
+    box((0,0,.45),(.873,1.574,.105),wood,.032)
+    box((0,0,.507),(.783,1.48,.016),leather,.004)
+    for i in range(4):
+        box((.033+i*.009,.36,.527+.01*i),(.31,.45,.01),paper,.002,(0,0,.07*i))
+    box((.085,.39,.569),(.24,.37,.019),jade,.005,(0,0,.146))
+    rod((-.192,.17,.527),(-.263,.478,.527),.013,brass)
+    for side in [-1,1]:
+        xx=.247*side
+        rod((xx,-.31,.517),(xx,-.31,.541),.107,clay)
+        rod((xx,-.31,.54),(xx,-.31,.65),.066,clay)
+        rod((xx,-.31,.65),(xx,-.31,.653),.057,wood)
+    rod((.016,-.559,.516),(.016,-.559,.739),.117,clay)
+    rod((.016,-.559,.739),(.016,-.559,.754),.126,brass)
+    rod((.016,-.559,.753),(.016,-.559,.81),.029,wood)
+    pipe([(-.056,-.559,.578),(-.167,-.559,.642),(-.209,-.559,.751)],.026,clay)
     pivot("Expansion",(0,0,0))
     for k in range(3):
         x=-3.52+3.79*k

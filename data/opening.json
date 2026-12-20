@@ -3,25 +3,25 @@
   "title": "巷尾十七号",
   "worker_id": "chai_01",
   "worker_name": "阿猜",
-  "wage": 180,
-  "rent": 200,
-  "balance": 3000,
+  "wage": 440,
+  "rent": 600,
+  "balance": 12000,
   "start_hour": 16,
   "machines": [
     {
       "id": "jade_01",
       "name": "青轮一号",
       "ticks": 300,
-      "revenue": 240,
-      "maintenance": 40,
+      "revenue": 960,
+      "maintenance": 150,
       "x": -2.35
     },
     {
       "id": "coral_02",
       "name": "红匣二号",
       "ticks": 180,
-      "revenue": 125,
-      "maintenance": 25,
+      "revenue": 480,
+      "maintenance": 100,
       "x": 1.8
     }
   ],
@@ -33,7 +33,7 @@
         2
       ],
       "minutes": 26,
-      "bonus": 95
+      "bonus": 380
     },
     {
       "name": "双店联单",
@@ -42,7 +42,7 @@
         1
       ],
       "minutes": 32,
-      "bonus": 175
+      "bonus": 700
     }
   ]
 }

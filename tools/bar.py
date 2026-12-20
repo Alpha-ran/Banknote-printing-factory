@@ -172,20 +172,48 @@ disc(-6.36,1.68,.38,.205,.037,iron)
 pipe([(-6.36,1.68,.4),(-6.36,1.68,1.82),(-6.73,1.61,2.01)],.022,steel)
 ball((-6.74,1.61,2.01),.077,ink)
 pivot("Stairwell",(0,0,0))
-box((4.44,2.84,.019),(2.04,3.89,.034),ink)
-for j in range(11):
-    y=1.15+j*.333
-    box((4.44,y,.039),(1.91,.301,.03),teak if j<5 else walnut)
-    box((4.44,y-.13,.063),(1.92,.034,.027),brass if j<5 else iron)
-for x in [3.38,5.5]:
-    for j in range(9):
-        y=.94+j*.478
-        disc(x,y,0,.032,.929,brass)
-        if j%4==0:ball((x,y,.96),.073,honey)
-    rod((x,.94,.918),(x,4.77,.918),.061,teak)
-box((4.44,5.13,1.43),(1.92,.27,2.82),jade)
-box((4.44,4.96,1.39),(1.61,.095,2.59),ink)
-box((4.44,4.898,2.72),(1.93,.04,.067),aqua)
+# A quiet backbar bay in the same joinery as the bottle library.
+for j in range(13):
+    box((4.44,1.02+j*.31,.022),(2.32,.304,.038),teak if j%3 else walnut,.004)
+for side in [-1,1]:
+    x=4.44+side*1.07
+    box((x,2.81,1.14),(.18,3.69,2.28),walnut,.021)
+    box((x,2.81,2.31),(.24,3.75,.08),teak,.013)
+    for j in range(18):
+        box((x-side*.09,1.13+j*.194,1.18),(.04,.037,2.04),teak,.005)
+# Closed teak fronts, woven cane panels and amber bottles. No stair signage.
+box((4.44,2.95,1.12),(2.02,3.82,2.24),walnut,.014)
+for i in range(4):
+    x=3.69+i*.5
+    box((x,1.015,.75),(.472,.07,1.35),teak,.011)
+    for j in range(11):
+        box((x-.185+.037*j,.964,.76),(.018,.033,1.19),walnut,.002)
+    for z in [.195,1.3]:
+        box((x,.936,z),(.422,.046,.033),brass,.006)
+    box((x,.994,1.85),(.46,.059,.68),ink)
+    for j in range(3):
+        bx=x-.13+j*.13
+        m=[green,amber,red][(i+j)%3]
+        disc(bx,.877,1.521,.053,.218,m)
+        taper(bx,.877,1.739,.052,.053,.021,m)
+        disc(bx,.877,1.791,.021,.11,m)
+        disc(bx,.877,1.60,.054,.082,cream)
+        disc(bx,.877,1.893,.021,.018,brass)
+for z in [.08,1.485,2.21]:
+    box((4.44,.93,z),(2.19,.27,.066),teak,.012)
+for j in range(15):
+    x=3.455+j*.141
+    box((x,2.91,2.257),(.137,3.77,.04),teak if j%3==1 else walnut,.006)
+for x in [3.43,3.94,4.44,4.94,5.45]:
+    box((x,.942,1.82),(.042,.156,.70),teak)
+for j in range(3):
+    x=3.76+j*.655
+    box((x,3.47,2.444),(.60,.823,.333),wood,.018)
+    for y in [3.11,3.82]:
+        box((x,y,2.616),(.565,.045,.037),teak)
+    for dx in [-.15,.15]:
+        box((x+dx,3.47,2.619),(.035,.79,.022),iron)
+box((4.44,.815,1.468),(1.87,.033,.017),brass,.002)
 pivot("Snooker",(0,0,0))
 for i in range(16):
     x=6.11+i*.19

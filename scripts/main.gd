@@ -108,7 +108,7 @@ func travel(key: String) -> void:
 	if level==2 and key!="return_room":
 		cam.point_at(town.actor,true)
 	if key=="van":
-		hud.toast("已从后巷乘车离开，抵达街道。")
+		hud.toast("曼谷   /   2010")
 
 func close() -> void:
 	hud.show_view("")
@@ -126,7 +126,12 @@ func choose(key: String, twice: bool) -> void:
 			travel("enter")
 		else:
 			selected = key
-			hud.toast("巷尾十七号   ·   双击店面进入")
+			hud.toast("↑")
+	elif level==2 and key=="clients" and not preview_only:
+		if hud.view=="market":
+			close()
+		else:
+			handle("market")
 	elif level==2 and key=="logbook":
 		if preview_only:
 			hud.toast(sim.time_text()+"  ·  交班记录")

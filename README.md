@@ -1,4 +1,4 @@
-[七夜主线试玩说明](docs/SEVEN_NIGHTS.md)　0.4.0 开发版先验收场景，确认后再导出 Mac 包。
+[七夜主线试玩说明](docs/SEVEN_NIGHTS.md)　[曼谷 2010 价格说明](docs/BANGKOK_2010.md)　0.4.1 开发版先验收场景，确认后再导出 Mac 包。
 
 # 地下印钞工厂 · Soi 17
 

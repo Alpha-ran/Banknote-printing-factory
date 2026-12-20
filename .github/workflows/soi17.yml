@@ -94,6 +94,15 @@ jobs:
       - name: Export approved Mac build
         if: github.event_name == 'workflow_dispatch'
         run: bash tools/package_macos.sh --graphics
+      - name: Prepare 2010 scene gallery
+        run: python3 tools/review_2010.py
+      - name: Upload the review gallery
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-2010-Review
+          path: build/review/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload workshop and character frames for approval
         uses: actions/upload-artifact@v4
         with:
@@ -158,7 +167,7 @@ jobs:
           codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
-          grep -F 'SOI17_PACK_OK 0.4.0-dev' launch.log
+          grep -F 'SOI17_PACK_OK 0.4.1-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
           grep -Fx 'SOI17_SHIFT_OK' shift.log
@@ -172,7 +181,7 @@ jobs:
           roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
           codesign --verify --deep --strict --verbose=2 "$roundtrip"
           arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
-          test "$(grep -cF 'SOI17_PACK_OK 0.4.0-dev' launch.log)" -eq 2
+          test "$(grep -cF 'SOI17_PACK_OK 0.4.1-dev' launch.log)" -eq 2
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           cp launch.log shift.log verified/
           cd verified
@@ -189,7 +198,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Soi17-0.4.0-Mac-${{ github.run_attempt }}
+          name: Soi17-0.4.1-Mac-${{ github.run_attempt }}
           path: |
             verified/Soi17-macOS.zip
             verified/SHA256SUMS.txt

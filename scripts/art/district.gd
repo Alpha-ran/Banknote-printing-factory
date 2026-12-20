@@ -59,9 +59,10 @@ func portal(p: Node3D, at: Vector3, id: String, text: String, floor_id: int) -> 
 	a.pick(root,id,Vector3(0,1.30,0.08),Vector3(2.08,2.70,1.30),floor_id)
 	# Keep the street prompt below and in front of the striped canopy.
 	var caption_at := Vector3(0,1.20,0.49) if id=="enter" else Vector3(0,1.42,0.12)
-	a.sign_text(root,caption_at,text,0.268,a.CREAM,true)
-	for i in 3:
-		a.box(root,Vector3(0,0.036,0.38+i*0.14),Vector3(1.48-i*0.35,0.026,0.065),a.GOLD,"neon")
+	if id=="down":
+		caption_at=Vector3(0,1.31,.31)
+	var arrow:Label3D=a.sign_text(root,caption_at,text,.34 if id=="down" else .48,"ffd395" if id=="down" else "ffe8af",true)
+	arrow.no_depth_test=true
 
 func street(p: Node3D) -> void:
 	a.tiles(p,22,10,true)
@@ -110,7 +111,7 @@ func street(p: Node3D) -> void:
 	for i in 3:
 		a.round_part(p,Vector3(-4.55+i*0.48,0.30,3.54),0.19,0.6,a.RED)
 		a.round_part(p,Vector3(-4.55+i*0.48,0.42,3.54),0.196,0.10,a.CREAM)
-	portal(p,Vector3(0,0,1.55),"enter","▼   进入酒吧",0)
+	portal(p,Vector3(0,0,1.55),"enter","↑",0)
 
 func bar(p: Node3D) -> void:
 	var packed:=load("res://models/Bar.glb") as PackedScene
@@ -126,7 +127,6 @@ func bar(p: Node3D) -> void:
 			push_error("Missing bar group "+part)
 	panels.append([hall.find_child("BarSides",true,false),Vector3.RIGHT,1])
 	a.sign_text(p,Vector3(-1.12,3.05,-4.72),"SOI 17   •   สายลม   /   AFTER FIVE",0.294,"ffb1c1")
-	a.sign_text(p,Vector3(4.44,2.36,-4.84),"B1   /   STAFF",0.24,"81ffdb")
 	a.sign_text(p,Vector3(-7.28,0.92,-2.68),"17",0.30,"351c28")
 	for x in [-3.71,-1.25,1.21]:
 		a.lamp(p,Vector3(x,2.06,-2.68),"ffb368",1.62,3.32)
@@ -134,15 +134,19 @@ func bar(p: Node3D) -> void:
 		a.lamp(p,Vector3(x,1.62,3.59),"ffa766",1.38,2.88)
 	a.lamp(p,Vector3(-7.32,2.77,-2.82),"ff4e79",2.66,4.18)
 	a.lamp(p,Vector3(7.6,2.02,-1.78),"78ffdb",1.97,3.83)
-	a.lamp(p,Vector3(4.44,1.85,-3.98),"54ffdc",1.41,3.66)
+	a.lamp(p,Vector3(4.44,1.98,-1.02),"ffc885",.62,2.25)
 	neons.append(a.lamp(p,Vector3(-1.13,2.68,-4.16),"ff4476",1.0,4.18))
-	portal(p,Vector3(4.44,0,-1.18),"down","▼   地下工厂",1)
-	portal(p,Vector3(0,0,5.12),"exit","↩   回街道",1)
+	portal(p,Vector3(4.44,0,-1.18),"down","↓",1)
+	portal(p,Vector3(0,0,5.12),"exit","←",1)
 	print("SOI17_BAR_LOADED ",hall.get_child_count())
 
 func cellar(p: Node3D, cfg: Dictionary) -> void:
 	p.add_child(print_room)
 	print_room.build(a)
+	var reception:=a.group(p,Vector3(7.05,0,1.86),"ClientTable")
+	targets["clients"]=reception
+	a.pick(reception,"clients",Vector3.UP*.66,Vector3(4.22,1.54,2.32),2)
+	a.lamp(p,Vector3(7.06,2.66,1.68),"ffbd7a",1.74,4.01)
 	targets.meal=a.group(p,Vector3(-2.94,0,3.66),"Meal")
 	a.pick(targets.meal,"meal",Vector3.UP*.62,Vector3(1.98,1.24,.94),2)
 	targets.logbook=a.group(p,Vector3(11.26,0,3.98),"Logbook")
@@ -152,11 +156,11 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 		var anchor: Node3D=a.group(p,spot,key)
 		targets[key]=anchor
 		a.pick(anchor,key,Vector3.UP*1.11,Vector3(4.42 if key=="van" else 1.55,2.22,2.05 if key=="van" else 1.22),2 if key=="alley" else 3)
-	rear_sign=a.sign_text(p,Vector3(-8.83,.91,7.74),"后门 ↓ 后巷",.246,"adffdc",true)
-	return_sign=a.sign_text(p,Vector3(-8.83,.91,7.74),"↑ 回宿舍",.219,"adffdc",true)
+	rear_sign=a.sign_text(p,Vector3(-8.83,.91,7.74),"↓",.45,"adffdc",true)
+	return_sign=a.sign_text(p,Vector3(-8.83,.91,7.74),"↑",.45,"adffdc",true)
 	rear_sign.no_depth_test=true
 	return_sign.no_depth_test=true
-	street_sign=a.sign_text(p,Vector3(-8.274,2.19,10.38),"乘车离开  →  街道",.205,"ffe6ac",true)
+	street_sign=a.sign_text(p,Vector3(-8.274,2.19,10.38),"→",.47,"ffe6ac",true)
 	var sides := print_room.find_child("Sides",true,false)
 	if sides!=null:
 		panels.append([sides,Vector3.RIGHT,2])
@@ -169,7 +173,7 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 		var x: float = cfg.machines[i].x
 		a.lamp(p,Vector3(x,2.95,-2.19),"ffca80" if i==0 else "91e3d3",1.26,4.1)
 		a.ring(p,Vector3(x,0.038,-2.57),0.38,0.023,a.CREAM)
-	portal(p,Vector3(10.65,0,-0.76),"up","▲   回酒吧",2)
+	portal(p,Vector3(10.65,0,-0.76),"up","↑",2)
 	p.add_child(actor)
 	actor.name = cfg.worker_id
 	actor.build(a)

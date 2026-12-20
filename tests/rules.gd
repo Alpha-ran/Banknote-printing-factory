@@ -93,6 +93,7 @@ func _initialize() -> void:
 	run_ticks(long_run,Sim.DAY*40)
 	print("M2-09 41 days elapsed ms=",Time.get_ticks_msec()-started," retained entries=",long_run.s.ledger.size())
 	check(long_run.s.days.size()==30 and long_run.s.history.size()<=40 and long_run.s.ledger.size()<=150 and long_run.s.last_day==41,"M2-09 retention")
+	price_rules()
 	seven_rules()
 	print("Checks ",checked," failures ",errors)
 	quit(1 if errors else 0)
@@ -183,12 +184,12 @@ func test_contracts() -> void:
 	check(fast.take_order(0) and not fast.take_order(1),"Orders one commitment")
 	fast.assign(1)
 	run_ticks(fast,400)
-	check(fast.s.order.status=="won" and fast.s.cash==3345,"Orders rush paid")
+	check(fast.s.order.status=="won" and fast.s.cash==13340,"Orders rush paid")
 	fast.check_bonus()
-	check(fast.s.ledger.size()==3 and fast.s.cash==3345,"Orders only one bonus")
+	check(fast.s.ledger.size()==3 and fast.s.cash==13340,"Orders only one bonus")
 	run_ticks(fast,Sim.DAY-int(fast.s.tick)%Sim.DAY)
 	# The worker keeps producing after the bonus until the fifth batch trips a fault.
-	check(fast.s.paid[1]==5 and fast.s.days.back().income==720 and fast.s.cash==3275,"Orders ordinary work continues")
+	check(fast.s.paid[1]==5 and fast.s.days.back().income==2780 and fast.s.cash==13490,"Orders ordinary work continues")
 	check(fast.take_order(1),"Orders day reset")
 
 	var swap := Sim.new()
@@ -204,10 +205,10 @@ func test_contracts() -> void:
 		check(not slot.restore(swap).is_empty() and swap.s.order.status=="active","Orders restore")
 		swap.assign(1)
 		run_ticks(swap,220)
-		check(swap.s.order.status=="won" and swap.s.cash==3540,"Orders two sites")
+		check(swap.s.order.status=="won" and swap.s.cash==14140,"Orders two sites")
 	check(slot.write(swap,2,pose,1,true) and not slot.restore(swap).is_empty(),"Orders restore bonus")
 	swap.check_bonus()
-	check(swap.s.cash==3540 and swap.s.ledger.size()==3,"Orders paid state survives reload")
+	check(swap.s.cash==14140 and swap.s.ledger.size()==3,"Orders paid state survives reload")
 	for suffix in ["",".bak",".tmp"]:
 		if FileAccess.file_exists(slot.path+suffix):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(slot.path+suffix))
@@ -224,7 +225,7 @@ func test_contracts() -> void:
 	late.s.batches[1] = 1
 	late.collect_order(1)
 	late.step()
-	check(late.s.cash==3250 and late.s.order.status=="expired","Orders deadline excludes same-tick batch")
+	check(late.s.cash==12960 and late.s.order.status=="expired","Orders deadline excludes same-tick batch")
 	check(not late.take_order(1),"Orders no retry on expiry")
 
 	var prior := Sim.new()
@@ -246,7 +247,7 @@ func test_stories() -> void:
 	check(game.take_order(0) and game.sign_deal(1) and not game.sign_deal(0),"Story exclusive contract")
 	game.assign(1)
 	run_ticks(game,600)
-	check(game.s.cash==3690 and game.s.ledger.size()==5 and game.s.story.rep==[24,50,50,50,41,44],"Story combined pay and rival loss")
+	check(game.s.cash==14700 and game.s.ledger.size()==5 and game.s.story.rep==[24,50,50,50,41,44],"Story combined pay and rival loss")
 	var seen:Array=[]
 	for i in 5:
 		if i>0:
@@ -289,7 +290,7 @@ func seven_rules() -> void:
 	check(g.s.tick==19200 and story.choose(g,"open"),"Lease freezes time")
 	g.assign(1)
 	run_ticks(g,400)
-	check(c.phase=="call" and g.s.cash==3125,"First return before May")
+	check(c.phase=="call" and g.s.cash==12480,"First return before May")
 	story.choose(g,"rush")
 	run_ticks(g,220)
 	check(c.phase=="cake" and g.s.pending.is_empty() and g.s.paid[1]==2,"One contract vs one visit")
@@ -316,7 +317,7 @@ func seven_rules() -> void:
 				6:
 					check(c.clues==5,"Missing only testimony")
 					story.choose(g,"lookup")
-					check(c.rent==6100 and not g.can_take(0) and not story.choose(g,"lookup"),"Audit consumes commission only once")
+					check(c.rent==27000 and not g.can_take(0) and not story.choose(g,"lookup"),"Audit consumes commission only once")
 				7:
 					story.choose(g,"look")
 					story.choose(g,"listen")
@@ -342,3 +343,21 @@ func seven_rules() -> void:
 			check(story.choose(g,"next"),"Advance %d"%i)
 	check(c.phase=="sign" and not story.choose(g,"next") and not story.choose(g,"solo"),"One rescue only, no unfunded signature")
 	check(story.choose(g,"shut") and not story.choose(g,"shut"),"Close once")
+
+func price_rules() -> void:
+	var g:=Sim.new()
+	var slot:=Slot.new()
+	check(g.cfg.wage==440 and g.TEA==15 and g.REPAIR==350,"2010 wages and service costs")
+	check(g.STORIES.noodle[2][1]==-70,"Two bowls at 35")
+	var old:Dictionary=g.s.duplicate(true)
+	old.cash=3240
+	old.income=240
+	old.chapter=g.campaign.fresh()
+	old.chapter.rent=7000
+	old.ledger=[{"id":"jade_01-1","tick":19200,"reason":"订单","amount":240,"balance":3240}]
+	old.story.deal={"bonus":220}
+	check(slot.migrate_prices(old) and old.cash==12960 and old.story.deal.bonus==880 and old.chapter.rent==30000 and slot.valid_accounts(old,g),"Legacy nominal balances and commitments")
+	for i in 2:
+		g=Sim.new()
+		check(g.sign_deal(i) and g.s.story.deal.bonus==[620,880][i],"Partner quote "+str(i))
+		check(g.campaign.fresh().rent==30000,"New rent")

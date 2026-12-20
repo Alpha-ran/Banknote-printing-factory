@@ -9,7 +9,7 @@ var dirty := false
 var checkpoint := ""
 
 func fresh() -> Dictionary:
-	return {"night":1,"phase":"lease","base":[0,0],"clues":0,"rent":7000,"may":false,
+	return {"night":1,"phase":"lease","base":[0,0],"clues":0,"rent":30000,"may":false,
 		"table":"","host":"","power":"","public":false,"help":0,"streak":0,
 		"extra":"","mark":0,"due":0,"tool":"","swapped":false,"window":0,
 		"done":false,"beat":0,"signal_at":0,"ending":"","account":"","repair":false,
@@ -66,7 +66,7 @@ func extra_due(g) -> void:
 		g.change(5,-6)
 		g.message="加单超时 · 坤哥信任 −6"
 	elif s.paid[i]-c.mark>=need:
-		var bonus:int={"rush":160,"show":340,"late":220}[c.extra]
+		var bonus:int={"rush":640,"show":1350,"late":850}[c.extra]
 		g.book("extra-%d"%c.night,"夜班加单",bonus)
 		g.change(5,10)
 		c.extra="won"
@@ -154,7 +154,7 @@ func begin_next(g) -> void:
 	change_phase(c,"")
 	checkpoint=str(c.night)
 	if c.tool=="stage":
-		g.book("stage-%d"%c.night,"暖场演出",95)
+		g.book("stage-%d"%c.night,"暖场演出",350)
 
 func shut(g) -> void:
 	var s:Dictionary=g.s
@@ -206,36 +206,36 @@ func menu(g) -> Array:
 			a=[["回到第一夜开门","jump1"]]
 		"lease":
 			nameplate="杯底下的租单"
-			line="房东  「七晚之后，七千铢。少一铢也不续。」\n阿猜  「那九百铢订金，我亲手交给老板了。」\n前老板失踪了。窗边第七桌，谁还在订？"
-			a=[["揭开租单   ·   下楼安排第一批","open"]]
+			line="房东  「七晚之后，下月租金三万铢。少一铢也不续。」\n阿猜  「那三千铢订金，我亲手交给老板了。」\n前老板失踪了。窗边第七桌，谁还在订？"
+			a=[["揭开租单   ·   安排第一批","open"]]
 		"call":
 			nameplate="酒保递来一张餐巾"
-			line="「第七桌，留给昨晚没来的人。」\n小梅发来消息  「我到巷口了。」\n坤哥要红匣两批，26 分钟内另付 ฿160。\n每批 9 分钟 · 阿猜疲劳 %d%%"%int(s.fatigue/10)
-			a=[["接下急单   ·   回地下室","rush"],["不接，先等小梅","wait"]]
+			line="「第七桌，留给昨晚没来的人。」\n小梅发来消息  「我到巷口了。」\n坤哥要红匣两批，26 分钟内另付 ฿640。\n每批 9 分钟 · 阿猜疲劳 %d%%"%int(s.fatigue/10)
+			a=[["接下急单   ·   继续派工","rush"],["不接，先等小梅","wait"]]
 		"cake":
-			line="小梅  「生日也要等？他们又扣了宿舍押金。\n我想和阿猜把那张收据找出来。」\n"+contract(s)
+			line="小梅  「奶油都快化了。他们又扣了宿舍押金。\n我想和阿猜把那张收据找出来。」\n"+contract(s)
 			a=[["让他上楼   ·   停工 12 分钟","meet"],["继续赶工   ·   阿猜会失望","work"]]
 			if c.extra=="rush":
 				a.append(["改约再上楼   ·   免失信，放弃奖金","cancel"])
 		"table":
 			line=("小梅  「我找到了，收据编号是 017。」" if c.may else "酒保  「订位簿背面有个编号，017。」")+"\n包场客已经到门口，Som 还没出现。\n「空一桌，也要照付乐队钱。」"
-			a=[["留座等 Som   ·   核对盖章收据","keep"],["卖给包场客   ·   收 ฿260","sell"]]
+			a=[["留座等 Som   ·   核对盖章收据","keep"],["卖给包场客   ·   收 ฿1,200","sell"]]
 		"copy":
 			line="酒保从点歌本里抽出了一份复印件。\n用掉开场时间，还是照常收演出费？"
-			a=[["核对副本   ·   取得盖章收据","copy"],["让乐队开唱   ·   收 ฿120","skipcopy"]]
+			a=[["核对副本   ·   取得盖章收据","copy"],["让乐队开唱   ·   收 ฿450","skipcopy"]]
 		"host":
 			line="阿莲  「把今晚留给摊贩吧，大家轮着唱。」\n坤哥  「整晚归我，青轮再交一批。」"
 			a=[["街坊义演   ·   代班一次","street"]]
 			if count_batch(s,0)<3:
-				a.append(["夜场包场   ·   青轮 35 分钟内另奖 ฿340","club"])
-			if s.cash>=180:
-				a.append(["自费加演   ·   ฿180，两边都留","both"])
+				a.append(["夜场包场   ·   青轮 35 分钟内另奖 ฿1,350","club"])
+			if s.cash>=900:
+				a.append(["自费加演   ·   ฿900，两边都留","both"])
 		"power":
 			line="整条巷子黑了。备用电只够一边用。\n歌手  「那天交订金的时候，我就在旁边。」"
 			a=[["保舞台   ·   听证词，停工 18 分钟","light"],["保生产   ·   打烊时可补听录音","press"]]
 		"tape":
 			line="录音机和检修工具还在台上，只够留一个人。"
-			a=[["回放录音   ·   取证","tape"],["让师傅保养   ·   节省 ฿65","discount"]]
+			a=[["回放录音   ·   取证","tape"],["让师傅保养   ·   节省 ฿250","discount"]]
 		"repair_trust":
 			line="小梅  「上次说好不加班，你还记得吗？」\n宿舍里没人肯先拿出联名收条。"
 			a=[["答应准点收工   ·   今夜不加单","pledge"],["请酒保出面解释   ·   酒吧信任 −6","mediate"]]
@@ -243,12 +243,12 @@ func menu(g) -> Array:
 			line="小梅摊开了宿舍联名收条。\n「同一笔钱，他又跟工人收了一次。\n临走还撕掉了租约里写订金的那页。」"
 			a=[["贴到交班板上   ·   公开收条","post"],["只告诉阿猜   ·   保守秘密","hide"]]
 		"audit":
-			line="房东  「把三份证据摆在桌上。」\n"+clue_list(c)+"\n核实后，续租款从 ฿7,000 降至 ฿6,100。"
+			line="房东  「把三份证据摆在桌上。」\n"+clue_list(c)+"\n核实后，续租款从 ฿30,000 降至 ฿27,000。"
 			if c.clues==7:
-				a.append(["出示全套证据   ·   抵 ฿900","prove"])
+				a.append(["出示全套证据   ·   抵 ฿3,000","prove"])
 			elif c.clues in [3,5,6] and available(s):
-				a.append(["放弃今夜加单补查   ·   抵 ฿900","lookup"])
-			a.append(["保留原价   ·   ฿7,000","full"])
+				a.append(["放弃今夜加单补查   ·   抵 ฿3,000","lookup"])
+			a.append(["保留原价   ·   ฿30,000","full"])
 		"song":
 			line=("Som 来赴约。" if c.table=="keep" else "窗边又空了一把椅子。")+"\n"+("歌手唱起收据上的日期。" if c.clues&2 else "麦克风前，没人提那一夜。")+"\n"+("工人把钥匙放在你面前。" if c.public else "阿猜把钥匙揣回口袋。")
 			a=[["跟随歌手的视线   ·   望向第七桌","look"]]
@@ -256,11 +256,11 @@ func menu(g) -> Array:
 			line=("阿猜  「这次，钥匙留给大家。」" if c.public else "阿猜收起钥匙，一直看着窗外。")+"\n房东  「落锁以前，决定租约上写谁的名字。」"
 			a=[["继续营业   ·   收班后签约","listen"]]
 		"rescue":
-			line="街坊在后巷摆了一排小桌，老客带来了赊账。\n收回 ฿420。这是最后一次开门。"
+			line="街坊在后巷摆了一排小桌，老客带来了赊账。\n收回 ฿1,600。这是最后一次开门。"
 			a=[["收下旧账   ·   守到打烊","rescue"]]
 		"book","close":
 			nameplate="夜班租单" if c.phase=="book" else "确认收班"
-			line="已到账 ฿%d   /   续租 ฿%d   /   今晚扣 ฿445\n青轮 %d/3   ·   红匣 %d/3   ·   代班 %d 次\n%s\n%s"%[s.cash,c.rent,count_batch(s,0),count_batch(s,1),c.help,clue_list(c),contract(s)]
+			line="已到账 ฿%d   /   续租 ฿%d   /   今晚扣 ฿1,290\n青轮 %d/3   ·   红匣 %d/3   ·   代班 %d 次\n%s\n%s"%[s.cash,c.rent,count_batch(s,0),count_batch(s,1),c.help,clue_list(c),contract(s)]
 			if c.phase=="close":
 				if active(s):
 					line+="\n未交的合同将到期，黑市失约会扣信任。"
@@ -272,7 +272,7 @@ func menu(g) -> Array:
 					a.append(["请人代班   ·   立即恢复体力","sub"])
 				if c.done and (c.night!=1 or s.paid[0]+s.paid[1]>0):
 					if available(s) and count_batch(s,1)<3 and s.tick%g.DAY<28100:
-						a.append(["红匣 1 批 / 35 分钟  +฿220，错过末班车","late"])
+						a.append(["红匣 1 批 / 35 分钟  +฿850，错过末班车","late"])
 					a.append(["准备收班","review"])
 				else:
 					line+="\n"+("点设备派工，等小梅的消息。" if c.night==1 else "17:17 左右赴约，先安排生产。")
@@ -282,7 +282,7 @@ func menu(g) -> Array:
 		"upgrade":
 			nameplate="改造唯一的空位"
 			line="只能留一件。下一次开门前可换一次。"
-			a=[["维修台   ·   每夜首个故障自动修好","bench"],["宿舍风扇   ·   休息恢复加快一倍","fan"],["舞台灯   ·   每晚多收 ฿95","stage"]]
+			a=[["维修台   ·   每夜首个故障自动修好","bench"],["宿舍风扇   ·   休息恢复加快一倍","fan"],["舞台灯   ·   每晚多收 ฿350","stage"]]
 		"recap":
 			var d:Dictionary=s.days.back()
 			nameplate="落锁   /   已结账"
@@ -292,14 +292,14 @@ func menu(g) -> Array:
 				a.append(["换一次改造   ·   当前"+TOOLS[c.tool],"swap"])
 		"sign":
 			nameplate="谁来签新租约"
-			line="已扣夜费   ·   现金 ฿%d   /   应付 ฿%d\n阿猜 %d   街坊 %d   阿莲 %d   坤哥 %d\n员工需公开收条，阿猜、街坊均达 60。\n商家需信任 60，最多补 ฿1,600，独家供货。"%[s.cash,c.rent,r[1],r[3],r[4],r[5]]
+			line="已扣夜费   ·   现金 ฿%d   /   应付 ฿%d\n阿猜 %d   街坊 %d   阿莲 %d   坤哥 %d\n员工需公开收条，阿猜、街坊均达 60。\n商家需信任 60，最多补 ฿6,400，独家供货。"%[s.cash,c.rent,r[1],r[3],r[4],r[5]]
 			if s.cash>=c.rent:
 				a.append(["独立续租"+("   ·   阿猜将辞职" if r[1]<50 else ""),"solo"])
-			if c.public and mini(r[1],r[3])>=60 and s.cash+1000>=c.rent:
-				a.append(["员工入股 ฿1,000   ·   后续利润分两成","crew"])
+			if c.public and mini(r[1],r[3])>=60 and s.cash+4000>=c.rent:
+				a.append(["员工入股 ฿4,000   ·   后续利润分两成","crew"])
 			for i in 2:
-				if r[4+i]>=60 and s.cash+1600>=c.rent:
-					a.append(["%s入股 ฿%d   ·   %s退出"%[g.FACES[4+i],clampi(c.rent-s.cash,500,1600),g.FACES[5-i]],["lian","khun"][i]])
+				if r[4+i]>=60 and s.cash+6400>=c.rent:
+					a.append(["%s入股 ฿%d   ·   %s退出"%[g.FACES[4+i],clampi(c.rent-s.cash,2000,6400),g.FACES[5-i]],["lian","khun"][i]])
 			if s.cash<c.rent:
 				if c.night==7:
 					a.append(["带着线索再开一夜","next"])
@@ -361,7 +361,7 @@ func choose(g,key:String) -> bool:
 				c.clues|=1
 				g.change(3,12)
 			else:
-				g.book("table7","第七桌包场",260)
+				g.book("table7","第七桌包场",1200)
 				g.change(5,12)
 			c.account="Som 留下盖章收据。" if key=="keep" else "乐队手里还有副本。"
 			promise(g,key=="keep")
@@ -370,7 +370,7 @@ func choose(g,key:String) -> bool:
 			if key=="copy":
 				c.clues|=1
 			if key=="skipcopy":
-				g.book("warm","开场点唱",120)
+				g.book("warm","开场点唱",450)
 			if key=="pledge":
 				c.extra="pledge"
 				promise(g,true)
@@ -380,7 +380,7 @@ func choose(g,key:String) -> bool:
 			c.phase=""
 			c.signal_at=s.tick+540
 		"street","club","both":
-			if key=="both" and s.cash<180:
+			if key=="both" and s.cash<900:
 				return false
 			c.host=key
 			if key=="street":
@@ -391,7 +391,7 @@ func choose(g,key:String) -> bool:
 				g.change(5,25)
 				take(s,"show",0,35)
 			else:
-				g.book("band","加演一场",-180)
+				g.book("band","加演一场",-900)
 				g.change(4,8)
 				g.change(5,8)
 			c.account={"street":"街坊答应帮忙轮班。","club":"明晚夜场会来捧场。","both":"两边都拿到了请柬。"}[key]
@@ -418,14 +418,14 @@ func choose(g,key:String) -> bool:
 				c.clues=7
 				c.extra="lookup"
 			if key!="full":
-				c.rent=6100
+				c.rent=27000
 			c.account="明晚签约 · 应付 ฿%d"%c.rent
 			finish(g)
 		"look":
 			c.phase="key"
 		"listen","rescue":
 			if key=="rescue":
-				g.book("debts","老客还账",420)
+				g.book("debts","老客还账",1600)
 			finish(g)
 		"sub":
 			c.help-=1
@@ -447,7 +447,7 @@ func choose(g,key:String) -> bool:
 				c.clues|=2
 				c.account="录音里，歌手亲眼见房东收过订金。"
 			else:
-				g.book("care","保养优惠",65)
+				g.book("care","保养优惠",250)
 				c.account="保养完成，证词待补查。"
 			shut(g)
 		"bench","fan","stage":
@@ -463,7 +463,7 @@ func choose(g,key:String) -> bool:
 			c.resigned=key=="solo" and s.story.rep[1]<50
 			c.account={"solo":"店还是你的。","crew":"员工持有两成分红。","lian":"阿莲独家供货，坤哥退出。","khun":"坤哥独家供货，阿莲退出。","shut":"带着留下的人，去找下一间小店。"}[key]
 			if key!="shut":
-				c.contribution=1000 if key=="crew" else (0 if key=="solo" else clampi(c.rent-s.cash,500,1600))
+				c.contribution=4000 if key=="crew" else (0 if key=="solo" else clampi(c.rent-s.cash,2000,6400))
 				if c.contribution>0:
 					g.book("partner","入股款",c.contribution)
 				g.book("renew","签约续租",-c.rent)
@@ -482,7 +482,7 @@ func valid(s:Dictionary) -> bool:
 	for k in schema:
 		if typeof(c.get(k))!=typeof(schema[k]):
 			return false
-	if c.night<1 or c.night>8 or c.rent not in [6100,7000] or c.clues<0 or c.clues>7:
+	if c.night<1 or c.night>8 or c.rent not in [27000,30000] or c.clues<0 or c.clues>7:
 		return false
 	if c.night!=s.last_day+(0 if c.ready else 1) or c.base.size()!=2:
 		return false

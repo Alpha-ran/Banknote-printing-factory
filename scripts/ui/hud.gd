@@ -228,7 +228,7 @@ func build(font: Font) -> void:
 	business.append(button(records,"账本","ledger"))
 	business.append(button(records,"存档","save",INK))
 	business.append(button(records,"读档","load",INK))
-	buttons.exit=button(route,"← 回街道","exit",INK)
+	buttons.exit=button(route,"←","exit",INK)
 	divider(route)
 	caption(route,"镜头与灯光      /      CAMERA",13,TEAL)
 	var modes:=row(route)
@@ -281,12 +281,15 @@ func build(font: Font) -> void:
 	tab.hide()
 	order_button=button(quick,"今日加单","orders",TEAL)
 	business.append(order_button)
-	buttons.enter=button(quick,"进酒吧 →","enter",GOLD)
-	buttons.down=button(quick,"下楼去工厂 ↓","down",GOLD)
-	buttons.up=button(quick,"↑ 回酒吧","up",INK)
-	buttons.alley=button(route,"后门去后巷","alley",INK)
-	buttons.return_room=button(quick,"回宿舍","return_room",INK)
-	buttons.van=button(quick,"乘车离开","van",GOLD)
+	buttons.enter=button(quick,"↑","enter",GOLD)
+	buttons.down=button(quick,"↓","down",GOLD)
+	buttons.up=button(quick,"↑","up",INK)
+	buttons.alley=button(route,"↓","alley",INK)
+	buttons.return_room=button(quick,"↑","return_room",INK)
+	buttons.van=button(quick,"→","van",GOLD)
+	for portal_id in ["enter","exit","up","down","alley","return_room","van"]:
+		buttons[portal_id].add_theme_font_size_override("font_size",19)
+		buttons[portal_id].custom_minimum_size=Vector2(46,35)
 	event_box = panel(Vector2.ZERO,BLUSH)
 	skin(event_box,"card")
 	var event_col := column(event_box)
@@ -295,7 +298,7 @@ func build(font: Font) -> void:
 	offer.add_theme_constant_override("line_spacing",4)
 	scene_button=button(event_col,"查看现场","scene_event",TEAL)
 	var offer_row := row(event_col)
-	choice_a=button(offer_row,"请客  ฿35","tea",GOLD)
+	choice_a=button(offer_row,"请客  ฿15","tea",GOLD)
 	choice_b=button(offer_row,"婉拒","skip",CREAM)
 	event_box.visible = false
 	notice = caption(ui,"",17,CREAM)
@@ -382,11 +385,11 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 			speed.set_meta("active",active)
 			speed.add_theme_color_override("font_color",INK if active else Color("f2d5fa"))
 			speed.add_theme_stylebox_override("normal",style(Color("ff83ad") if active else Color.TRANSPARENT,Color.TRANSPARENT,9,20))
-	status.text = ["点击粉色招牌下的入口，或按右下角的进酒吧按钮。","穿过吧台，点击右侧楼梯前往地下工厂。","选一台机器，安排阿猜值守。","点车前往街道，或从后门回到宿舍。"][level]
+	status.text = ["曼谷   /   2010","巷尾十七号   /   2010","选一台机器，安排阿猜值守。","曼谷   /   2010"][level]
 	if level == 2 or not s.tour:
 		status.text = "%s    /    青轮 %s %d%%    ·    红匣 %s %d%%    ·    已交付 %d 批" % [sim.task_text(),sim.status(0),percent(sim,0),sim.status(1),percent(sim,1),s.paid[0]+s.paid[1]]
 	if level==3:
-		status.text="点车前往街道，或从后门回到宿舍。"
+		status.text="曼谷   /   2010"
 	order_button.visible=not preview and level!=3
 	objective.visible = not preview and level!=3
 	if not preview:
@@ -424,7 +427,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	if event_box.visible:
 		shown_offer = s.pending.id
 		scene_button.visible=level!=(2 if s.pending.kind=="tea" else 1)
-		scene_button.text="去地下室找阿猜" if s.pending.kind=="tea" else "去酒吧看现场"
+		scene_button.text="↓" if level==1 else "↑"
 		var entry:Array=sim.STORIES[s.pending.kind]
 		event_title.text="%s    /    剩 %d 分钟"%[entry[0],ceili((s.pending.due-s.tick)/20.0)]
 		choice_a.text=entry[2][0]
@@ -452,7 +455,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 			label="聚焦"
 		elif s.fault[station]:
 			cmd="fix"+str(station)
-			label="检修  ฿65"
+			label="检修  ฿350"
 		elif not s.tour and s.task==station:
 			cmd="rest"
 			label="休息"

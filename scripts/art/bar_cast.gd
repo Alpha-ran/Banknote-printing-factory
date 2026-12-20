@@ -84,15 +84,27 @@ func build(a) -> void:
 	for side in ["L","R"]:
 		tailor(rig.May["Arm"+side],"sleeve","6a2435")
 		tailor(rig.Chai["Arm"+side],"sleeve","2e2125")
-	cake=a.group(people.May,Vector3(0,1.09,.438),"Birthday")
-	disc(cake,Vector3.ZERO,.176,.017,"ccaa6c")
-	disc(cake,Vector3.UP*.063,.148,.112,"f5d4a6")
-	disc(cake,Vector3.UP*.107,.151,.035,"fff2d5")
-	for i in 10:
-		var offset:=Vector3(sin(.628*i)*.115,.133,cos(.628*i)*.115)
-		disc(cake,offset,.019,.022,"af1638" if i%2==0 else "fff5ec")
-	for x in [-.045,0,.045]:
-		disc(cake,Vector3(x,.161,0),.006,.074,"fb6985")
+	cake=a.group(people.May,Vector3(0,1.09,.438),"BakeryBox")
+	# Closed pastry carton, carried under the base with both palms.
+	a.box(cake,Vector3(0,.093,0),Vector3(.361,.187,.342),"ebcda6")
+	a.box(cake,Vector3(0,.011,0),Vector3(.368,.019,.348),"b68354")
+	a.box(cake,Vector3(0,.185,0),Vector3(.376,.043,.361),"fff1d4")
+	for side in [-1,1]:
+		a.box(cake,Vector3(side*.181,.089,0),Vector3(.004,.142,.031),"ad3546")
+		a.box(cake,Vector3(0,.091,side*.172),Vector3(.031,.144,.005),"ad3546")
+		a.box(cake,Vector3(side*.188,.185,0),Vector3(.005,.045,.031),"ba3d56")
+		a.box(cake,Vector3(0,.185,side*.181),Vector3(.031,.045,.005),"ba3d56")
+		var folded=a.box(cake,Vector3(.096*side,.216,.035),Vector3(.132,.005,.028),"b83150")
+		folded.rotation.y=-side*.42
+		for j in 14:
+			var t:float=j*TAU/14.0
+			var loop=a.box(cake,Vector3(side*(.049+.048*cos(t)),.235+.024*sin(t),0),Vector3(.026,.006,.028),"d3405c")
+			loop.rotation.z=atan2(.024*cos(t),-.048*side*sin(t))
+	a.box(cake,Vector3(0,.209,0),Vector3(.38,.004,.031),"ba3d56")
+	a.box(cake,Vector3(0,.213,0),Vector3(.031,.004,.365),"ba3d56")
+	a.box(cake,Vector3(0,.232,0),Vector3(.033,.035,.047),"8c1833")
+	disc(cake,Vector3(-.105,.209,-.092),.042,.006,"dca151")
+	a.box(cake,Vector3(-.105,.214,-.092),Vector3(.041,.003,.012),"fff2d8")
 	tray=a.group(people.Waitress,Vector3(.208,1.11,.44),"Service")
 	disc(tray,Vector3.ZERO,.21,.021,"9f7944")
 	for x in [-.077,.077]:
@@ -347,7 +359,7 @@ func update(sim,dt:float) -> bool:
 			else:
 				move("May",door,Vector3(.26,0,.87),elapsed/3.8,1.62,"cake",.29)
 			if meeting:
-				move("Chai",Vector3(4.44,.07,-2.5),Vector3(4.57,0,-.05),age/2.5,-1.09,"argue" if age<5 else "chat",.14)
+				move("Chai",Vector3(4.44,.07,-.46),Vector3(4.57,0,-.05),age/1.1,-1.09,"argue" if age<5 else "chat",.14)
 			else:
 				act("Witness",Vector3(4.7,0,-.1),-1.08,"stop",2.15)
 	elif fight:

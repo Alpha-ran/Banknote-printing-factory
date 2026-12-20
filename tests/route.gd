@@ -74,6 +74,10 @@ func run() -> void:
 		await check_time("bar")
 		await world_click("down",1.35)
 		check(game.level==2,"M1-03 bar to cellar")
+		if cycle==0 and game.level==2:
+			await world_click("clients",.64)
+			check(game.hud.view=="market","M1 lounge pick")
+			game.close()
 		if game.level!=2:
 			break
 		check(game.town.machines.size()==2 and game.town.actor.get_instance_id()==worker_id,"M1-05 one worker")

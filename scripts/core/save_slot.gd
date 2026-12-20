@@ -1,6 +1,6 @@
 extends RefCounted
 # A versioned data-only snapshot. Never deserialize objects or executable resources.
-const VERSION := 4
+const VERSION := 5
 const MAX_SIZE := 2097152
 var path := "user://soi17.sav"
 
@@ -71,6 +71,10 @@ func read_checked(file: String, sim) -> Dictionary:
 		root.schema_version = 3
 	if root.schema_version==3 and root.state is Dictionary:
 		if not migrate_story(root.state,sim):
+			return {}
+		root.schema_version=4
+	if root.schema_version==4 and root.state is Dictionary:
+		if not migrate_prices(root.state):
 			return {}
 		root.schema_version=VERSION
 	if root.schema_version != VERSION or not root.state is Dictionary:
@@ -244,8 +248,8 @@ func valid_events(s: Dictionary, sim) -> bool:
 			return false
 	if d.who not in [0,1] or d.start<s.last_day*sim.DAY or d.start>s.tick or d.due!=d.start+[45,55][d.who]*20 or d.due>=(s.last_day+1)*sim.DAY:
 		return false
-	var premium:int=d.bonus-[110,185][d.who]
-	if premium<20 or premium>100 or premium%5!=0 or d.base<0 or d.base>s.paid[d.who]:
+	var premium:int=d.bonus-[440,740][d.who]
+	if premium<80 or premium>400 or premium%20!=0 or d.base<0 or d.base>s.paid[d.who]:
 		return false
 	var done:bool=s.paid[d.who]-d.base>=2+d.who
 	var receipt:="market-"+str(s.last_day)
@@ -297,3 +301,38 @@ func restore(sim, backup := false) -> Dictionary:
 	sim.remainder = snapshot.remainder
 	sim.message = ""
 	return snapshot
+
+# Prior builds used a 3,000 unit float. Preserve the relative ledger, remaining
+# order deadlines and earned bonuses, then use current prices for new sales.
+func migrate_prices(state:Dictionary) -> bool:
+	if not state.get("ledger") is Array or not state.get("days") is Array:
+		return false
+	for entry in [state]+state.days:
+		if not entry is Dictionary:
+			return false
+		for key in ["cash","income","expense"]:
+			if not entry.get(key) is int:
+				return false
+			entry[key]*=4
+	for row in state.ledger:
+		if not row is Dictionary or not row.get("amount") is int or not row.get("balance") is int:
+			return false
+		row.amount*=4
+		row.balance*=4
+	if not state.get("story") is Dictionary or not state.story.get("deal") is Dictionary:
+		return false
+	if not state.story.deal.is_empty():
+		if not state.story.deal.get("bonus") is int:
+			return false
+		state.story.deal.bonus*=4
+	var c=state.get("chapter",{})
+	if not c is Dictionary:
+		return false
+	if not c.is_empty():
+		if c.get("rent") not in [6100,7000] or not c.get("contribution") is int:
+			return false
+		c.rent=27000 if c.rent==6100 else 30000
+		c.contribution*=4
+		if c.get("account") is String and c.account.begins_with("明晚签约"):
+			c.account="明晚签约 · 应付 ฿%d"%c.rent
+	return true

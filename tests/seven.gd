@@ -44,6 +44,24 @@ func run() -> void:
 	game=Scene.instantiate()
 	root.add_child(game)
 	game.set_process(false)
+	await shot("84-street")
+	game.handle("enter")
+	await shot("85-bar")
+	game.cam.step_index=3
+	game.cam.aim=Vector2(4.41,2.03)
+	await shot("86-cellar-door")
+	game.handle("down")
+	game.cam.reset_view()
+	await shot("87-floor")
+	game.handle("alley")
+	game.cam.reset_view()
+	await shot("88-lane")
+	game.handle("return_room")
+	game.handle("up")
+	game.handle("exit")
+	game.cam.reset_view()
+	for key in ["enter","exit","down","up","alley","return_room","van"]:
+		verify(game.hud.buttons[key].text in ["↑","↓","→","←"],"navigation "+key)
 	pick("start")
 	var g=game.sim
 	g.s.seed=17
@@ -59,11 +77,34 @@ func run() -> void:
 	pick("rush")
 	tick(210)
 	await shot("54-cake")
+	verify(game.town.cast.cake.is_visible_in_tree() and game.town.cast.cake.name=="BakeryBox","sealed box")
+	var review:=Camera3D.new()
+	game.add_child(review)
+	review.current=true
+	game.hud.ui.hide()
+	var at:Vector3=game.town.cast.cake.global_position
+	review.position=at+Vector3(.66,.77,1.25)
+	review.look_at(at+Vector3(0,.18,0))
+	review.fov=42
+	await shot("89-box")
+	game.cam.current=true
+	game.hud.ui.show()
+	review.queue_free()
 	pick("cancel")
 	tick(57)
 	await shot("55-meet")
 	for n in range(1,8):
 		if n>1:
+			if n==6:
+				game.frame(2,Vector2(7.05,-.71),3)
+				await shot("90-lounge")
+				for actor in ["Seat0","Seat5"]:
+					verify(game.town.cast.people[actor].is_visible_in_tree(),"lounge "+actor)
+				game.choose("clients",false)
+				verify(game.hud.view=="market","click clients")
+				await shot("91-partners")
+				game.close()
+				game.cam.reset_view()
 			tick(500)
 			if n==2:
 				verify(not g.s.pending.is_empty(),"ambient missing")
@@ -123,6 +164,7 @@ func run() -> void:
 		verify(not saved.is_empty() and saved.state==g.s,"round trip "+str(n))
 		if n<7:
 			pick("next")
+	verify(g.s.cash>=30000 and c.rent==27000,"independent renewal possible")
 	await shot("66-sign")
 	for route in ["solo","lian","crew"]:
 		pick(route)
