@@ -27,6 +27,17 @@ func spawn(who:String, model:String, size:Vector3) -> void:
 		figure.find_child("IcedTea",true,false).visible=false
 	rig[who]=map
 
+func dress(who:String,color:String) -> void:
+	for mesh in people[who].find_children("*","MeshInstance3D",true,false):
+		for i in mesh.mesh.get_surface_count():
+			var original:Material=mesh.mesh.surface_get_material(i)
+			if original and ("garment" in original.resource_name or "garment" in mesh.name):
+				var cloth:=original.duplicate() as StandardMaterial3D
+				if cloth:
+					cloth.albedo_texture=null
+					cloth.albedo_color=Color(color)
+					mesh.set_surface_override_material(i,cloth)
+
 func disc(parent:Node3D,at:Vector3,r:float,h:float,tint:String) -> void:
 	var m:=MeshInstance3D.new()
 	var shape:=CylinderMesh.new()
@@ -52,6 +63,9 @@ func build(a) -> void:
 	spawn("Bartender","Guest",Vector3(1.06,1.02,1.06))
 	for i in 6:
 		spawn("Seat"+str(i),["Guest","Brawler","Guest","Brawler","Guest","Brawler"][i],Vector3.ONE*(.93+.027*i))
+	for i in 6:
+		dress("Seat"+str(i),["c19a72","3e4555","557249","8a3b46","394971","775449"][i])
+	dress("Bartender","f2dfb1")
 	cake=a.group(people.May,Vector3(0,1.09,.438),"Birthday")
 	disc(cake,Vector3.ZERO,.176,.017,"ccaa6c")
 	disc(cake,Vector3.UP*.063,.148,.112,"f5d4a6")
@@ -67,7 +81,7 @@ func build(a) -> void:
 		disc(tray,Vector3(x,.09,0),.043,.164,"b95821")
 		disc(tray,Vector3(x,.174,0),.044,.023,"ffe2bb")
 		disc(tray,Vector3(x+.017,.217,0),.004,.097,"e92237")
-	stool=a.group(people.Riot,Vector3(0,.98,.45),"LooseStool")
+	stool=a.group(self,Vector3(0,.98,.45),"LooseStool")
 	disc(stool,Vector3.ZERO,.215,.103,"99252a")
 	disc(stool,Vector3.DOWN*.32,.048,.57,"b68a46")
 	disc(stool,Vector3.DOWN*.62,.218,.036,"443637")
@@ -132,9 +146,13 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 		j["Forearm"+side].rotation.x=elbow
 		j["Hand"+side].rotation=Vector3(-.18 if mode=="stop" else .09,0,d*.04)
 	if who=="Riot":
-		stool.visible=alarm
-		stool.position=Vector3(0,1.07+.35*beat,.475+.105*beat)
-		stool.rotation.x=-.26-.43*beat
+		stool.visible=true
+		if alarm:
+			stool.position=body.transform*Vector3(0,1.07+.35*beat,.475+.105*beat)
+			stool.rotation=Vector3(-.26-.43*beat,yaw,0)
+		else:
+			stool.position=Vector3(-1.61,.66,1.1)
+			stool.rotation=Vector3.ZERO
 	if who=="May":
 		cake.position.y=1.09+.009*talk
 	if who=="Waitress":
@@ -144,7 +162,9 @@ func move(who:String,a:Vector3,b:Vector3,time:float,yaw:float,mode:String,seed_v
 	var path:=b-a
 	var progress:=clampf(time,0,1)
 	var weight:=smoothstep(0,.08,progress)*(1.0-smoothstep(.89,1,progress))
-	var angle:=lerp_angle(lerp_angle(yaw,atan2(path.x,path.z),smoothstep(.0,.18,progress)),yaw,smoothstep(.78,1,progress))
+	var angle:=lerp_angle(atan2(path.x,path.z),yaw,smoothstep(.78,1,progress))
+	if who=="Waitress" or who=="Bartender":
+		angle=lerp_angle(PI-yaw if who=="Waitress" else yaw,angle,smoothstep(.0,.18,progress))
 	act(who,a.lerp(b,progress),angle,mode,seed_value+path.length()*progress,weight)
 
 func update(sim,dt:float) -> bool:
@@ -159,6 +179,7 @@ func update(sim,dt:float) -> bool:
 		person.visible=false
 	var kind:String=s.pending.get("kind","")
 	var age:float=(s.tick-int(s.pending.get("start",s.tick)))*.1+fraction
+	var elapsed:=age
 	var after:=false
 	var accepted:=false
 	if kind=="" and not s.history.is_empty():
@@ -166,15 +187,17 @@ func update(sim,dt:float) -> bool:
 		age=(s.tick-last.tick)*.1+fraction
 		if age<10.0:
 			after=true
+			elapsed=(s.tick-last.start)*.1+fraction
 			kind=last.kind
 			accepted=last.result==sim.STORIES[kind][2][0]
 	var fight:=kind=="fight"
+	stool.visible=false
 	var family:=kind in ["may","cake"]
 	var meeting:=family and after and accepted
 	if not is_visible_in_tree():
 		return meeting
 	for i in 4:
-		var table:float=[-3.29,-3.29,7.41,7.41][i]
+		var table:float=[-3.29,-3.29,-7.41,7.41][i]
 		var side:=1.0 if i%2==0 else -1.0
 		act("Seat"+str(i),Vector3(table-side*1.013,0,3.39+.21*side),side*PI*.5,"chat",i*2.78,0,.735)
 	for i in 2:
@@ -183,8 +206,8 @@ func update(sim,dt:float) -> bool:
 	move("Bartender",Vector3(-3.66,0,-3.59),Vector3(1.63,0,-3.59),clampf((10.0-absf(route-10.0)-2.0)/6.0,0,1),0,"chat",.89)
 	if route>10:
 		move("Bartender",Vector3(1.63,0,-3.59),Vector3(-3.66,0,-3.59),(route-12.0)/6.0,0,"chat",.89)
-	var start:=Vector3(-4.86,0,.27)
-	var end:=Vector3(-7.31,0,1.49)
+	var start:=Vector3(-3.87,0,.94)
+	var end:=Vector3(-7.31,0,1.52)
 	if route<10:
 		move("Waitress",start,end,(route-1.0)/3.2,0,"serve",2.5)
 	else:
@@ -195,13 +218,17 @@ func update(sim,dt:float) -> bool:
 		var spot:=Vector3(3.61,0,.45)
 		var face:=1.99
 		if after and not accepted:
-			move("May",spot,door,age/6.0,PI,"cake",.6)
+			var turn_at:=Vector3(.26,0,.87)
+			if age<2.9:
+				move("May",spot,turn_at,age/2.9,0,"cake",.6)
+			else:
+				move("May",turn_at,door,(age-2.9)/3.1,0,"cake",.6)
 			people.May.visible=age<6
 		else:
-			if after or age>=3.8:
-				move("May",Vector3(.26,0,.87),spot,1.0 if after else (age-3.8)/2.9,face,"cake",.64)
+			if elapsed>=3.8:
+				move("May",Vector3(.26,0,.87),spot,(elapsed-3.8)/2.9,face,"cake",.64)
 			else:
-				move("May",door,Vector3(.26,0,.87),age/3.8,1.62,"cake",.29)
+				move("May",door,Vector3(.26,0,.87),elapsed/3.8,1.62,"cake",.29)
 			if meeting:
 				move("Chai",Vector3(4.44,.07,-2.5),Vector3(4.57,0,-.05),age/2.5,-1.09,"argue" if age<5 else "chat",.14)
 			else:
@@ -211,11 +238,15 @@ func update(sim,dt:float) -> bool:
 		var victim:=Vector3(.24,0,.38)
 		var post:=Vector3(-.17,0,1.39)
 		act("Riot",trouble,1.53,"chair" if not after and age<5.6 else "argue",1.46)
+		if age>=5.1 and age<5.6 and not after:
+			var lower:=smoothstep(5.1,5.6,age)
+			stool.position=stool.position.lerp(Vector3(-1.61,.66,1.1),lower)
+			stool.rotation.x*=1-lower
 		act("Witness",victim,-1.46,"hurt" if after or age>3.7 else "stop",.74)
-		move("Officer",door,post,1.0 if after else (age-2.1)/3.65,-2.2 if not after or not accepted else 2.7,"stop" if after or age>5.3 else "walk",2.21)
-		people.Officer.visible=after or age>2.1
+		move("Officer",door,post,(elapsed-2.1)/3.65,-2.2 if not after or not accepted else 2.7,"stop" if elapsed>5.3 else "walk",2.21)
+		people.Officer.visible=elapsed>2.1
 		if after:
-			move("Riot",trouble,Vector3(-3.1,0,1.02),age/3.6,1.62,"walk" if age<3.6 else "chat",.34)
+			move("Riot",trouble,Vector3(-3.1,0,.61),age/3.6,1.62,"walk" if age<3.6 else "chat",.34)
 	elif kind!="" and kind!="tea":
 		note.visible=kind in ["lease","dues","glass","quiet","shift","call"]
 		var point:=Vector3(1.05,0,.67)
@@ -226,4 +257,5 @@ func update(sim,dt:float) -> bool:
 		else:
 			move("Witness",door,point,age/4.4,-1.5,mode,.77)
 		act("Riot",Vector3(-.22,0,.68),1.51,"chat" if accepted else "argue",2.79)
+		stool.visible=false
 	return meeting

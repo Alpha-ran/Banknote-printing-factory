@@ -185,6 +185,10 @@ func capture() -> void:
 	game.close()
 	game.handle("up")
 	game.hud.ui.hide()
+	for key in ["exit","down"]:
+		for label in game.town.targets[key].find_children("*","Label3D",true,false):
+			if label not in hints:
+				hints.append(label)
 	for hint in hints:
 		hint.hide()
 	review.current=true
@@ -194,7 +198,7 @@ func capture() -> void:
 	while game.sim.s.tick%200!=65:
 		game.sim.step()
 	await shot("35-service")
-	review.position=Vector3(-3.43,1.76,1.29)
+	review.position=Vector3(-3.43,1.76,5.87)
 	review.look_at(Vector3(-3.29,1.16,3.46))
 	review.fov=39
 	await shot("40-booth")
@@ -220,17 +224,17 @@ func capture() -> void:
 				await shot("38-chair")
 				for t in 54:
 					game.sim.step()
-				review.position=Vector3(-2.72,1.72,-.63)
-				review.look_at(Vector3(-.56,1.24,1.04))
-				review.fov=38
+				review.position=Vector3(-.68,1.73,-.53)
+				review.look_at(Vector3(-.26,1.29,1.33))
+				review.fov=35
 				await shot("39-police")
-				if not game.town.cast.people.Officer.visible or game.town.cast.stool.visible:
+				if not game.town.cast.people.Officer.visible or game.town.cast.stool.position.y>.7:
 					failed=true
 			else:
 				for t in 78:
 					game.sim.step()
-				review.position=Vector3(4.63,1.55,.56)
-				review.look_at(Vector3(3.61,1.33,.44))
+				review.position=Vector3(4.83,1.56,.39)
+				review.look_at(Vector3(3.61,1.32,.44))
 				review.fov=39
 				await shot("36-may")
 			game.cam.current=true
@@ -247,7 +251,7 @@ func capture() -> void:
 			for hint in hints:
 				hint.hide()
 			review.current=true
-			review.position=Vector3(4.87,1.53,1.91)
+			review.position=Vector3(4.51,1.57,1.96)
 			review.look_at(Vector3(4.1,1.25,.2))
 			review.fov=35
 			await shot("37-reunion")

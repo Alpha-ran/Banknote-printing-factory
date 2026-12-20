@@ -33,7 +33,7 @@ if npc:
         "Brawler":("b66020","52241c","313233","915237"),
         "Guest":("297877","133634","634e39","ae7054")
     }[role]
-    skin=surface(role+" complexion",skin_hex,0,.57,2)
+    skin=surface(role+" complexion",skin_hex,0,.55,3)
     cotton=surface(role+" garment",fabric,0,.79,2)
     trim=surface(role+" piping",edge,0,.72)
     denim=surface(role+" trousers",pants,0,.84,2)
@@ -199,7 +199,7 @@ parts["Face"][0].scale=(1.035,1.014,1.036)
 # A continuous head surface with inset sockets. All eyelid margins follow this surface.
 profile=[(.015,.008,.067,.061),(.021,.026,.083,.032),(.032,.049,.092,.003),(.045,.063,.091,-.016),(.062,.069,.094,-.041),(.082,.07,.094,-.071),(.1,.074,.095,-.089),(.118,.076,.092,-.096),(.14,.076,.094,-.098),(.16,.077,.093,-.097),(.18,.076,.089,-.092),(.2,.069,.079,-.082),(.217,.055,.064,-.068),(.232,.034,.041,-.045),(.239,.014,.02,-.02),(.24,.001,.001,-.001)]
 if female:
-    profile=[(z,w*(.83 if z<.062 else .95),f,r) for z,w,f,r in profile]
+    profile=[(z,w*(.82 if z<.062 else .95),f,r) for z,w,f,r in profile]
 elif police:
     profile=[(z,w*(1.07 if z<.1 else 1),f,r) for z,w,f,r in profile]
 def section(z):
@@ -223,7 +223,7 @@ def face(x,z):
 def point(t,z):
     w,f,r=section(z); x=w*sin(t); c=cos(t)
     y=(f+r)*.5+(f-r)*.5*c
-    if c>0:y+=.012*sin(t)**2*c+face(x,z)*(.76 if female else 1)*min(1,c*2.5)
+    if c>0:y+=.012*sin(t)**2*c+face(x,z)*(.86 if female else 1)*min(1,c*2.5)
     return Vector((x,-y,z))
 def depth(x,z):
     return point(math.asin(max(-1,min(1,x/section(z)[0]))),z).y
@@ -242,7 +242,7 @@ for s in [-1,1]:
     def eye(t,v,offset=0):
         x=.0165+.028*t
         a=sin(pi*t)**.83
-        z=.119+.0012*t+s*.00031+a*(-.0037+(.0096 if female else .0081)*v)
+        z=.119+.0012*t+s*.00031+a*(-.0037+(.0103 if female else .0081)*v)
         y=depth(x,z)-.00065-.0038*a-offset
         return Vector((x*s,y,z))
     grid([[eye(t/40,v/7) for t in range(41)] for v in range(8)],ivory,False,False)
@@ -342,7 +342,7 @@ def lock(mat,a,b,c,d,width,depth,segments=10):
         rr.append([p+amp*(side*width*cos(i*pi/3)+norm*depth*sin(i*pi/3)) for i in range(6)])
     grid(rr,mat)
 
-for i in range(260 if npc else 2160):
+for i in range(860 if npc else 2160):
     a=rng.uniform(-pi,pi)
     t=rng.uniform(-.018,.995)
     front=max(0,cos(a))
@@ -350,7 +350,7 @@ for i in range(260 if npc else 2160):
     v=max(-.024,t-rng.uniform(.045,.265))
     h=.001+t*.003+front**3*.007
     lock(rng.choice([hair,hair,sable,locks,umber]),scalp(a,t,-.0004),scalp(a+sweep*.35,t+.018,h),scalp(a+sweep*.81,v+.025,h*.71),scalp(a+sweep,v,.00031),rng.uniform(.00048,.00196),.00087,6)
-for i in range(120 if npc else 910):
+for i in range(410 if npc else 910):
     a=rng.uniform(-1.03,.73)
     t=rng.uniform(-.029,.65)
     z=rng.uniform(.11,.38)
@@ -358,27 +358,35 @@ for i in range(120 if npc else 910):
 if female:
     for d in [-1,1]:
         oval((d*.083,-.019,.079),(.006,.006,.009),gold)
-        for j in range(75):
-            u=j/74
+        for j in range(288):
+            u=j/287
             a=d*(.73+2.39*u)
-            start=scalp(d*.32,.92,.008)
-            x=d*(.087+.017*sin(pi*u)+rng.uniform(-.005,.005))
+            start=scalp(d*(.06+.93*u),.8+.19*rng.random(),.006)
+            x=d*(.081+.016*sin(pi*u)+rng.uniform(-.008,.008))
             end=(x*.83,.091+.026*u,-.134+rng.uniform(-.04,.03)) if role=="May" else (d*.015,.112,.114)
-            lock(rng.choice([hair,locks,sable,umber]),start,(x,-.139+.251*u,.26),(x*1.29,-.067+.243*u,.074),end,.014,.01,14)
+            lock(rng.choice([hair,locks,sable,umber]),start,(x,-.139+.251*u,.26),(x*1.29,-.067+.243*u,.074),end,rng.uniform(.001,.006),.0038,18)
         for j in range(12):
             lock(locks,scalp(d*.7,.53), (d*.102,-.085,.167),(d*.057,-.068,.096),(d*.089,-.032,.025+j*.003),.0015,.0011)
     if role=="Server":
         oval((0,.109,.137),(.063,.056,.066),hair)
     else:
-        for i in range(55):
+        for i in range(245):
             x=rng.uniform(-.083,.083)
-            lock(rng.choice([hair,sable,locks]),(x*.24,.033,.239),(x,.119,.19),(x,.132,.049),(x,.11,rng.uniform(-.2,-.141)),.016,.013)
+            lock(rng.choice([hair,sable,locks]),(x*.24,.033,.239),(x,.119,.19),(x,.132,.049),(x,.11,rng.uniform(-.2,-.141)),.007,.005)
 if police:
     loft(trim,[(.159,.089,.109,0),(.19,.098,.116,0),(.233,.114,.124,-.006),(.259,.099,.107,-.006)])
     oval((0,-.102,.161),(.09,.07,.009),rubber,(.12,0,0))
     loft(gold,[(.173,.096,.115,0),(.181,.098,.116,0)])
     oval((0,-.126,.211),(.021,.005,.026),gold)
     oval((0,-.132,.211),(.012,.004,.016),red)
+if female:
+    for d in [-1,1]:
+        for j in range(27):
+            v=j/27
+            q=eye(v,1,.0009)
+            q.x=abs(q.x)*d
+            rod(q,q+Vector((d*.0013*v,-.0017,.0008+.0014*v)),.00027,hair,5)
+
 for s,side in [(-1,"R"),(1,"L")]:
     joint("Thigh"+side,(s*.093,0,0),"Pelvis")
     loft(denim,[(-.454,.068,.069,-.013),(-.405,.073,.075,-.012),(-.369,.079,.078,-.012),(-.342,.075,.078,-.004),(-.232,.087,.09,0),(-.118,.093,.102,.006),(-.046,.096,.106,.004),(.038,.076,.081,.003)],fold=.045)
@@ -444,8 +452,11 @@ if not npc:
         rod((0,a,0),(0,b,0),r,m)
 if npc:
     if female:
-        parts["Chest"][0].scale=(.84,.91,1)
+        parts["Chest"][0].scale=(.81,.88,1)
         parts["Face"][0].scale=(1.15,1.08,.99)
+        for side in ["L","R"]:
+            parts["Arm"+side][0].scale=(.91,.91,1)
+            parts["Thigh"+side][0].scale=(.96,.91,1)
     if role=="Brawler":
         parts["Chest"][0].scale=(1.15,1.09,1.03)
     export_set(role)

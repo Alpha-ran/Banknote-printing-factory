@@ -52,6 +52,8 @@ def surface(name,hexcolor,metal,rough,wear=0):
             grease=np.clip((.35-pat)*3.8,0,.32)[:,:,None]
             pix=pix*(1-grease)*(1-fade)+fade*np.array([.42,.445,.373])
             pix*=1+.038*np.sin(np.arange(N)[:,None,None]*2.62)
+        if name.endswith((" garment"," trousers")):
+            pix=c*.81+pix*.19
         if wear==3:
             pix=c*(.973+.084*(pat-.5)+.052*(grain-.5))[:,:,None]
             pix[:,:,0]+=.011*(pat-.5)
