@@ -88,7 +88,13 @@ func read_checked(file: String, sim) -> Dictionary:
 		if not v is float or not is_finite(v):
 			return {}
 	if root.level==3:
-		if root.camera.x < -20.42 or root.camera.x > -7.2 or absf(root.camera.z)>8.42:
+		if root.camera.get("map")==1:
+			if root.camera.x < -16.5 or root.camera.x > 15 or root.camera.z < -12.4 or root.camera.z > -3.1:
+				return {}
+		elif root.camera.x < -20.42 or root.camera.x > -7.2 or absf(root.camera.z)>8.42:
+			return {}
+	elif root.level==2 and root.camera.get("map")==1:
+		if absf(root.camera.x)>12 or absf(root.camera.z)>7.2:
 			return {}
 	elif absf(root.camera.x)>7.0 or absf(root.camera.z)>5.0:
 		return {}

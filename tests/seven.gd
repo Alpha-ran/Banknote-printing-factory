@@ -37,6 +37,10 @@ func tick(n:int) -> void:
 	game.present(0.0)
 
 func run() -> void:
+	if OS.get_environment("GITHUB_ACTIONS")!="true":
+		push_error("The capture run needs an isolated runner save directory")
+		quit(2)
+		return
 	game=Scene.instantiate()
 	root.add_child(game)
 	game.set_process(false)

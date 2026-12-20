@@ -296,6 +296,11 @@ func seven_rules() -> void:
 	story.choose(g,"meet")
 	run_ticks(g,500)
 	check(c.extra=="miss" and g.s.paid[1]==3 and not g.assign(1),"Meeting costs bonus, demand capped")
+	run_ticks(g,1170)
+	check(not g.s.pending.is_empty() and g.s.tick<g.s.pending.due,"Early close with live visitor")
+	var snapshots:=Slot.new()
+	snapshots.path="user://seven-rules.tmp.sav"
+	var lens:={"map":1,"x":-4.5,"y":0.0,"z":-6.88,"yaw":0.0,"pitch":0.8,"r":7.2}
 	for i in range(1,9):
 		if i!=1:
 			run_ticks(g,1600)
@@ -328,6 +333,11 @@ func seven_rules() -> void:
 			story.choose(g,"fan")
 			check(not story.choose(g,"swap"),"One refit only")
 		check(g.s.last_day==i and not story.choose(g,"close"),"One closing fee %d"%i)
+		if i==1:
+			check(not g.s.history.back().expired and g.s.history.back().tick<g.s.history.back().start+600,"Closing declines before deadline")
+		check(snapshots.write(g,3,lens,-1,true),"Write sealed shift %d"%i)
+		var copy_game:=Sim.new()
+		check(not snapshots.restore(copy_game).is_empty() and copy_game.s==g.s,"Restore sealed shift %d"%i)
 		if i!=8:
 			check(story.choose(g,"next"),"Advance %d"%i)
 	check(c.phase=="sign" and not story.choose(g,"next") and not story.choose(g,"solo"),"One rescue only, no unfunded signature")

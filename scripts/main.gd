@@ -321,6 +321,8 @@ func store_chapter() -> bool:
 		success=snap.write(sim,level,cam.capture(),lighting,town.section)
 	if not success:
 		hud.toast("七夜存档失败，请检查存储空间")
+		if OS.get_environment("GITHUB_ACTIONS")=="true":
+			print("SEVEN_SAVE_FAILED ",sim.s.chapter.phase," ",cam.capture()," valid chapter=",sim.campaign.valid(sim.s)," worker=",slot.valid_worker(sim.s,sim)," events=",slot.valid_events(sim.s,sim)," accounts=",slot.valid_accounts(sim.s,sim)," orders=",slot.valid_order(sim.s,sim))
 	else:
 		sim.campaign.checkpoint=""
 	sim.campaign.dirty=false

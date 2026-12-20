@@ -159,8 +159,10 @@ func begin_next(g) -> void:
 func shut(g) -> void:
 	var s:Dictionary=g.s
 	var c:Dictionary=s.chapter
+	# A player-initiated close takes the default choice now. Only the clock
+	# can record an expiry at the exact due tick.
 	if not s.pending.is_empty():
-		g.finish_event(false,true)
+		g.finish_event(false,s.tick>=s.pending.due)
 	s.tick=c.night*g.DAY
 	g.settle_deal()
 	extra_due(g)
@@ -263,7 +265,7 @@ func menu(g) -> Array:
 				if active(s):
 					line+="\n未交的合同将到期，黑市失约会扣信任。"
 				if not s.pending.is_empty():
-					line+="\n未回应的事件将按超时处理。"
+					line+="\n未回应的来客按第二项结算。"
 				a.append(["落锁结账   ·   跳过白天","close"])
 			else:
 				if c.help>0:
