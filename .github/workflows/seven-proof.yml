@@ -1,0 +1,64 @@
+name: Seven nights screenshot proof
+on:
+  push:
+    branches: ['codex/seven-review-e574ddd']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Soi17-Chai-Review
+          github-token: ${{ github.token }}
+          run-id: 50618295199
+          path: shots
+      - name: Index only captured chapter frames, without altering the pixels
+        run: |
+          python3 - <<'PY'
+          import base64,html,json,pathlib,hashlib
+          frames=[{"name":"51-lease","caption":"第一夜 · 杯底租单"},{"name":"52-red","caption":"第一夜 · 地下室开机"},{"name":"53-call","caption":"第一夜 · 餐巾与限时单"},{"name":"54-cake","caption":"第一夜 · 小梅带蛋糕来访"},{"name":"55-meet","caption":"第一夜 · 阿猜上楼赴约"},{"name":"80-book","caption":"第一夜 · 租单和收班入口"},{"name":"56-ambient","caption":"第二夜 · 营业中的随机事件"},{"name":"57-table","caption":"第二夜 · 遇到包场客"},{"name":"58-som","caption":"第二夜 · 留桌等到 Som"},{"name":"71-sell","caption":"第二夜 · 把第七桌卖给包场客"},{"name":"81-upgrade","caption":"第二夜 · 在三个改造中选一个"},{"name":"59-fan","caption":"第二夜 · 宿舍风扇与交班单"},{"name":"82-bench","caption":"第二夜 · 安装维修台"},{"name":"72-copy","caption":"第三夜 · 核对收据副本"},{"name":"60-host","caption":"第三夜 · 阿莲与坤哥同时请客"},{"name":"61-power","caption":"第四夜 · 全巷停电"},{"name":"62-song","caption":"第四夜 · 保住舞台，听歌手作证"},{"name":"73-tape","caption":"第四夜 · 保住生产，打烊后听录音"},{"name":"74-mend","caption":"第五夜 · 失约后修复关系"},{"name":"63-dorm","caption":"第五夜 · 宿舍里的联名收条"},{"name":"64-audit","caption":"第六夜 · 把三份证据交给房东"},{"name":"75-lookup","caption":"第六夜 · 放弃加单补查"},{"name":"65-final","caption":"第七夜 · 最后一首歌"},{"name":"70-key","caption":"第七夜 · 阿猜留下钥匙"},{"name":"76-empty","caption":"第七夜 · 没人坐下的第七桌"},{"name":"66-sign","caption":"第七夜 · 结清夜费再签约"},{"name":"67-solo","caption":"结局 · 独立续租"},{"name":"69-crew","caption":"结局 · 员工合伙"},{"name":"68-lian","caption":"结局 · 阿莲入股"},{"name":"83-khun","caption":"结局 · 坤哥入股"},{"name":"77-short","caption":"第七夜 · 资金不足时的选择"},{"name":"78-rescue","caption":"补救夜 · 后巷收回旧账"},{"name":"79-closed","caption":"结局 · 暂时关门"}]
+          out=pathlib.Path("review")
+          out.mkdir()
+          assert len(set(f["name"] for f in frames))==33
+          doc="""<!doctype html><html lang="zh-Hans"><meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>地下印钞工厂 · 第七桌的空位</title>
+          <style>
+          *{box-sizing:border-box}body{background:#150f1c;color:#fff0e0;margin:0;font:16px system-ui,sans-serif}
+          main,header{width:min(94%,1280px);margin:auto}header{padding:26px 0 12px}h1{margin:.25em 0;font-size:clamp(22px,4vw,40px)}small{letter-spacing:2px;color:#7ce8cc}
+          nav{position:sticky;top:0;background:#150f1cf8;display:flex;gap:8px;flex-wrap:wrap;padding:12px 0}
+          a{color:#ffb698;text-decoration:none;padding:6px 10px;background:#342439;border-radius:6px}a:hover,a:focus{color:white;background:#79445a}
+          figure{scroll-margin-top:84px;margin:18px 0 60px}img{display:block;width:100%;height:auto;border-radius:8px}
+          figcaption{font-size:18px;margin:8px 0 14px}strong{font-variant-numeric:tabular-nums;color:#ff83a7;margin-right:16px}p{line-height:1.7}footer{padding-bottom:36px}
+          @media(max-width:700px){figure{scroll-margin-top:152px}nav{font-size:13px}}
+          </style>
+          <header><small>SOI 17　/　BANGKOK　　0.4.0</small><h1>第七桌的空位</h1><p>33 张 Godot 游戏截图，按夜次排列。同一夜的不同选择并列展示。第 27 张起有结局剧透。</p></header>
+          <main><nav>"""
+          for at,label in [(1,"第一夜"),(7,"第二夜"),(14,"第三夜"),(16,"第四夜"),(19,"第五夜"),(21,"第六夜"),(23,"第七夜"),(27,"签约结局"),(31,"补救夜")]:
+              doc+=f'<a href="#f{at}">{label}</a>'
+          doc+="</nav>"
+          digests=set()
+          for n,f in enumerate(frames,1):
+              jpg,=pathlib.Path("shots").rglob("1280-"+f["name"]+".jpg")
+              raw=jpg.read_bytes()
+              assert raw.startswith(bytes.fromhex("ffd8ff")) and raw.endswith(bytes.fromhex("ffd9"))
+              digests.add(hashlib.sha256(raw).hexdigest())
+              text=html.escape(f["caption"])
+              doc+=f'<figure id="f{n}"><figcaption><strong>{n:02d}</strong>{text}</figcaption><img width="1280" height="720" loading="lazy" alt="{text}" src="data:image/jpeg;base64,{base64.b64encode(raw).decode()}"></figure>'
+              (out/(f"{n:02d}-"+f["name"]+".jpg")).write_bytes(raw)
+          doc+='<footer><a href="#f1">回到第一夜</a>　Godot 4.4.1　/　e574ddd　/　50618295199</footer></main></html>'
+          assert doc.count("data:image/jpeg;base64,")==33
+          assert len(digests)==33
+          (out/"index.html").write_text(doc,encoding="utf8")
+          print("Verified 33 distinct scene captures with original JPEGs.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-Seven-Nights-33
+          path: review/
+          retention-days: 30
+          if-no-files-found: error
