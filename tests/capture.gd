@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact","35-service","36-may","37-reunion","38-chair","39-police","40-booth","02-bar"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -184,14 +184,79 @@ func capture() -> void:
 	game.handle("deal1")
 	game.close()
 	game.handle("up")
+	game.hud.ui.hide()
+	for hint in hints:
+		hint.hide()
+	review.current=true
+	review.position=Vector3(-6.37,1.64,3.46)
+	review.look_at(Vector3(-7.31,1.14,1.49))
+	review.fov=39
+	while game.sim.s.tick%200!=65:
+		game.sim.step()
+	await shot("35-service")
+	review.position=Vector3(-3.43,1.76,1.29)
+	review.look_at(Vector3(-3.29,1.16,3.46))
+	review.fov=39
+	await shot("40-booth")
+	game.cam.current=true
+	game.hud.ui.show()
+	for hint in hints:
+		hint.show()
 	for i in 4:
 		while game.sim.s.pending.is_empty():
 			game.sim.step()
 		var e:Dictionary=game.sim.s.pending
 		if e.kind=="may" or e.kind=="fight":
+			game.hud.ui.hide()
+			for hint in hints:
+				hint.hide()
+			review.current=true
+			if e.kind=="fight":
+				for t in 27:
+					game.sim.step()
+				review.position=Vector3(-.85,1.59,3.15)
+				review.look_at(Vector3(-.54,1.06,.51))
+				review.fov=41
+				await shot("38-chair")
+				for t in 54:
+					game.sim.step()
+				review.position=Vector3(-2.72,1.72,-.63)
+				review.look_at(Vector3(-.56,1.24,1.04))
+				review.fov=38
+				await shot("39-police")
+				if not game.town.cast.people.Officer.visible or game.town.cast.stool.visible:
+					failed=true
+			else:
+				for t in 78:
+					game.sim.step()
+				review.position=Vector3(4.63,1.55,.56)
+				review.look_at(Vector3(3.61,1.33,.44))
+				review.fov=39
+				await shot("36-may")
+			game.cam.current=true
+			game.hud.ui.show()
+			for hint in hints:
+				hint.show()
 			await shot("32-family" if e.kind=="may" else "33-fight")
 		if not game.sim.respond(e.id,e.kind=="may"):
 			failed=true
+		if e.kind=="may":
+			for t in 39:
+				game.sim.step()
+			game.hud.ui.hide()
+			for hint in hints:
+				hint.hide()
+			review.current=true
+			review.position=Vector3(4.87,1.53,1.91)
+			review.look_at(Vector3(4.1,1.25,.2))
+			review.fov=35
+			await shot("37-reunion")
+			if not game.town.cast.people.Chai.visible or game.town.actor.visible:
+				failed=true
+			game.cam.current=true
+			game.hud.ui.show()
+			for hint in hints:
+				hint.show()
 	game.handle("market")
 	await shot("34-contact")
 	game.queue_free()

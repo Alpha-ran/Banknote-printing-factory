@@ -62,6 +62,13 @@ func present(dt: float) -> void:
 	var old := town.actor.position
 	var point := old.lerp(sim.position(),1.0-exp(-17.0*dt*int(sim.s.speed)))
 	town.actor.pose(point,point-old,"idle" if sim.s.tick<sim.s.story.pause_until else sim.s.state,dt,int(sim.s.speed))
+	var upstairs:bool=town.cast.update(sim,dt)
+	town.actor.visible=not upstairs
+	if level==2 and sim.s.pending.get("kind","")=="tea":
+		town.actor.joints.IcedTea.visible=true
+		town.actor.shelf.visible=false
+		town.actor.joints.ArmL.rotation.x=-.31
+		town.actor.joints.ForearmL.rotation.x=-1.47-.27*sin(town.cast.clock*2)
 	cam.advance(dt)
 	for i in 2:
 		town.machines[i].animate(town.a,sim.status(i),dt*int(sim.s.speed))
@@ -141,6 +148,19 @@ func handle(key: String) -> void:
 	if preview_only and key in ["job0","job1","fix0","fix1","rest","tea","skip","ledger","load","save","rate1","rate2","rate4","orders","accept0","accept1","market","deal0","deal1"]:
 		return
 	match key:
+		"scene_event":
+			if sim.s.pending.is_empty():
+				return
+			if level==3:
+				travel("return_room")
+			if level==0:
+				travel("enter")
+			if level==2 and sim.s.pending.kind!="tea":
+				travel("up")
+			elif level==1 and sim.s.pending.kind=="tea":
+				travel("down")
+			close()
+			cam.reset_view()
 		"worker","m0","m1":
 			choose(key,false)
 		"close":

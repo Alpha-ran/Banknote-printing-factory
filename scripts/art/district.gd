@@ -5,6 +5,7 @@ const Worker = preload("res://scripts/art/worker.gd")
 const Machine = preload("res://scripts/art/machine.gd")
 var print_room := preload("res://scripts/art/print_room.gd").new()
 var a := Art.new()
+var cast := preload("res://scripts/art/bar_cast.gd").new()
 var actor := Worker.new()
 var levels: Array[Node3D] = []
 var machines := []
@@ -118,6 +119,8 @@ func bar(p: Node3D) -> void:
 		return
 	var hall:=packed.instantiate()
 	p.add_child(hall)
+	p.add_child(cast)
+	cast.build(a)
 	for part in ["BarSides","Parquet","Taproom","BottleLibrary","Bandstand","Stairwell","Snooker","Booths","IndoorGarden"]:
 		if hall.find_child(part,true,false)==null:
 			push_error("Missing bar group "+part)

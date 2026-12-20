@@ -21,6 +21,7 @@ var report: PanelContainer
 var card_title: Label
 var card_body: Label
 var card_buttons: HBoxContainer
+var scene_button:Button
 var event_box: PanelContainer
 var choice_a: Button
 var choice_b: Button
@@ -257,6 +258,7 @@ func build(font: Font) -> void:
 	event_title=caption(event_col,"",18,GOLD)
 	offer = caption(event_col,"",15)
 	offer.add_theme_constant_override("line_spacing",4)
+	scene_button=button(event_col,"查看现场","scene_event",TEAL)
 	var offer_row := row(event_col)
 	choice_a=button(offer_row,"请客  ฿35","tea",GOLD)
 	choice_b=button(offer_row,"婉拒","skip",CREAM)
@@ -386,6 +388,8 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	event_box.visible = not s.pending.is_empty()
 	if event_box.visible:
 		shown_offer = s.pending.id
+		scene_button.visible=level!=(2 if s.pending.kind=="tea" else 1)
+		scene_button.text="去地下室找阿猜" if s.pending.kind=="tea" else "去酒吧看现场"
 		var entry:Array=sim.STORIES[s.pending.kind]
 		event_title.text="%s    /    剩 %d 分钟"%[entry[0],ceili((s.pending.due-s.tick)/20.0)]
 		choice_a.text=entry[2][0]
@@ -472,7 +476,7 @@ func fill_card(sim) -> void:
 						lines.append(why)
 				elif active.who==i:
 					var state:String={"active":"交付中","expired":"失约","won":"已结清"}[active.status]
-					lines.append("%s  ·  %s %d/%d 批   +฿%d"%[state,["青轮","红匣"][i],mini(s.paid[i]-active.base,2+i),2+i,active.bonus])
+					lines.append("%s  ·  %s %d/%d 批   +฿%d"%[state,["青轮","红匣"][i],mini(s.paid[i]-active.base,2+i),2+i,0 if active.status=="expired" else active.bonus])
 			lines.append("\n履约  信任 +9 / 另一方 −4    失约  信任 −12 / 暴露 +6")
 			lines.append("暴露 60 停接新约，80 停工一小时。午夜街坊帮忙降温。")
 			if not s.history.is_empty():
