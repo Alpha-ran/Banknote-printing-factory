@@ -219,7 +219,7 @@ def area(name,at,power,color,scale):
     l.location=at
     l.rotation_euler=(Vector((0,1,.5))-l.location).to_track_quat('-Z','Y').to_euler()
 if __name__ == "__main__":
-    pivot("JadeHull",(-2.35,1.47,0))
+    pivot("JadeHull",(-2.35,4.02,0))
     base(0,2.65,jade)
     for s in [-1,1]:
         x=s*1.035
@@ -241,11 +241,11 @@ if __name__ == "__main__":
         box((-.22+.255*j,-.61,1.13),(.104,.13,.009),brass,0,(.14,0,0))
     dial(-1.04,-.39,1.98)
     console(1.08,-.686,1.51)
-    pivot("MainDrum",(-2.35,1.53,1.482))
+    pivot("MainDrum",(-2.35,4.08,1.482))
     rod((-.91,0,0),(.91,0,0),.291,steel,64)
     for x in [-.802,-.726,.726,.802]:rod((x-.022,0,0),(x+.022,0,0),.305,brass,48)
     box((0,0,.289),(1.36,.017,.01),iron,0)
-    pivot("Flywheel",(-3.29,.62,.98))
+    pivot("Flywheel",(-3.29,3.17,.98))
     for r,w,d,m in [(.554,.075,.138,red),(.478,.032,.117,steel),(.197,.08,.137,brass)]:ring(0,0,0,r,w,d,m)
     for i in range(4):
         box((0,0,0),(.976,.081,.068),red,.018,(0,i*pi/4,0))
@@ -255,7 +255,7 @@ if __name__ == "__main__":
     rod((0,-.144,0),(0,.27,0),.119,steel,12)
     rod((0,-.18,0),(0,-.137,0),.069,iron,6)
     rod((.376,0,0),(.376,-.233,0),.041,brass)
-    pivot("CoralHull",(1.8,1.47,0))
+    pivot("CoralHull",(1.8,4.02,0))
     base(0,1.71,red)
     box((0,.405,1.38),(1.66,.563,1.07),red,.083)
     for x in [-.67,.67]:
@@ -274,7 +274,7 @@ if __name__ == "__main__":
         box((-.31+.31*j,-.463,1.05),(.17,.224,.013),blue)
     dial(-.412,-.648,1.983)
     console(.694,-.66,1.684)
-    pivot("Platen",(1.8,1.06,1.49))
+    pivot("Platen",(1.8,3.61,1.49))
     rod((0,0,0),(0,0,.552),.158,steel)
     box((0,0,0),(1.18,.708,.165),iron,.025)
     for j in range(7):
@@ -328,7 +328,7 @@ if __name__ == "__main__":
             for x in [6.28,9.27]:
                 box((side*x,y,.006),(.73,.055,.01),gold,0)
         for y in ([-6.82,1.32,3.42] if side==1 else [3.42]):
-            x=side*11.014
+            x=4.56 if side>0 and y>0 else side*11.014
             for dx in [-.63,.63]:
                 for dy in [-.88,.88]:
                     box((x+dx,y+dy,1.07),(.082,.082,2.14),jade)
@@ -341,7 +341,7 @@ if __name__ == "__main__":
                         box((x+col,y+dy,z+.32),(.59,.74,.51),card if side==1 else paper)
                         box((x+col,y+dy,z+.32),(.07,.75,.52),paper if side==1 else wood)
         for j in range(3):
-            x=side*9.618
+            x=side*9.618 if side<0 else 5.78
             yy=3.983-j*.772
             rod((x,yy,0),(x,yy,.94),.324,[jade,red,steel][j])
             for z in [.05,.5,.91]:
@@ -349,10 +349,10 @@ if __name__ == "__main__":
             rod((x+.17,yy,.94),(x+.17,yy,.988),.056,brass)
         if side>0:
             for z in [1.6,2.08]:
-                rod((11.66,5.48,z),(11.66,-7.82,z),.095,brass)
-    box((4.44,4.61,.945),(1.94,1.83,1.89),iron)
-    box((4.44,4.61,1.91),(1.94,1.83,.05),steel)
-    pivot("Stair",(4.44,0,0))
+                rod((11.66,.21,z),(11.66,-7.82,z),.095,brass)
+    box((10.65,4.61,.945),(1.94,1.83,1.89),iron)
+    box((10.65,4.61,1.91),(1.94,1.83,.05),steel)
+    pivot("Stair",(10.65,0,0))
     for i in range(8):
         h=(i+1)*.237
         box((0,1.03+i*.34,h*.5),(1.94,.337,h),iron)
@@ -364,11 +364,11 @@ if __name__ == "__main__":
         rod((x,.88,1.086),(x,3.42,2.85),.053,brass)
     pivot("FloorDetails",(0,0,0))
     for x in [-2.35,1.8]:
-        box((x,1.43,.011),(3.1,2.17,.022),iron)
+        box((x,3.98,.011),(3.1,2.17,.022),iron)
         for i in range(15):
-            box((x-1.41+i*.2,.44,.029),(.093,.147,.009),gold,0,(0,0,-.38))
+            box((x-1.41+i*.2,2.99,.029),(.093,.147,.009),gold,0,(0,0,-.38))
         for s in [-1,1]:
-            box((x+1.59*s,1.121,.009),(.045,2.644,.013),gold)
+            box((x+1.59*s,3.671,.009),(.045,2.644,.013),gold)
     for i in range(3):
         x=-2.71+i*2.71
         box((x,-3.419,.008),(2.66,.32,.014),ink)
@@ -471,7 +471,7 @@ if __name__ == "__main__":
             box((x-.29+j*.295,-3,1.084),(.232,.441,.064),[red,steel,brass][j])
         pivot('LockerWest' if s<0 else 'LockerEast',(0,0,0))
         for j in range(3):
-            xx=s*(9.92+j*.67)
+            xx=s*(9.92+j*.67) if s<0 else 4.01+j*.65
             box((xx,5.17,1.25),(.623,.74,2.49),iron)
             box((xx,4.774,1.257),(.574,.068,2.377),leather,.014)
             for z in [.35,2.16]:
@@ -518,7 +518,7 @@ if __name__ == "__main__":
         rod((xx,-6.199,1.977),(xx,-6.199,2.079),.111,steel)
         for z in [1.452,1.79,1.931]:rod((xx,-6.199,z),(xx,-6.199,z+.031),.248,iron)
     pivot("Safety",(0,0,0))
-    for xx in [-3.73,3.38]:
+    for xx in [-.68,3.38]:
         box((xx,5.189,.607),(.44,.441,1.23),iron)
         rod((xx,4.924,.101),(xx,4.924,.836),.178,red)
         rod((xx,4.924,.41),(xx,4.924,.64),.18,paper)
@@ -742,7 +742,7 @@ if __name__ == "__main__":
             soft((x,4.739,2.419-.045*j),(.043,.042,.034),red if j>4 else paper)
     # Cage lights and conduit along the east and west racks.
     for s in [-1,1]:
-        x=s*9.609
+        x=s*9.609 if s<0 else 5.78
         for j in range(3):
             xx=x+s*(j-.98)*.081
             rod((xx,5.427,2.951),(xx,1.929,2.951),.024,brass)
@@ -921,45 +921,207 @@ if __name__ == "__main__":
     for x in [-3.51,3.63,10.45,-14.492]:
         box((x,-7.894,.382),(7.08,.138,.788),plaster)
         box((x,-7.921,.783),(7.1,.143,.061),jade)
-    for x in [-11.458,-4.517,1.72]:
-        for t in [-1,0,1]:
-            rod((x+t*.467,-8.292,.075),(x+t*.467,-8.292,.666),.19,jade if t else red)
-            rod((x+t*.467,-8.292,.66),(x+t*.467,-8.292,.699),.2,iron)
-        for dx in [-.67,.67]:
-            rod((x+dx,-8.746,.066),(x+dx,-8.746,.722),.056,gold)
-            rod((x+dx,-8.746,.456),(x+dx,-8.746,.58),.061,ink)
-    for x in [-13.12,-3.19]:
-        for i in range(5):
-            box((x+i*.147,-11.429,.009),(.067,1.08,.017),ochre,0,(0,0,-.26))
+    pivot("SoiMarket",(0,0,0))
+    wet=surface("Rain slick","303e42",.23,.185,2)
+    melon=surface("Papaya","f99428",0,.63)
+    leaf=surface("Basil leaves","456e37",0,.71)
+    chili=surface("Chilli lacquer","b93421",.09,.328)
+    stripe=surface("Faded awning","ad3c32",0,.87,2)
+    # Uneven wet patches and broken paving, two clear wheel tracks.
+    for j in range(43):
+        x=-14+(j*3.819)%13
+        y=-9.1-(j*1.177)%5.42
+        soft((x,y,-.007),(.254+.47*sin(j)**2,.061+.123*cos(j)**2,.009),wet)
+    for j in range(23):
+        x=-14+j*.598
+        box((x,-14.02,.052),(.589,1.16,.124),floor,.005)
+        box((x,-13.416,.041),(.586,.103,.12),iron)
+    # Mobile noodle stall with striped canopy, stock pots and condiment caddy.
+    pivot("NoodleCart",(-3.822,-9.194,0))
+    box((0,0,.613),(1.86,.803,.734),jade,.033)
+    box((0,0,1.007),(1.974,.917,.095),steel,.027)
+    for s in [-1,1]:
+        for t in [-1,1]:
+            rod((s*.89,t*.377,.24),(s*.89,t*.377,2.114),.029,steel)
+            rod((s*.673,t*.357,.238),(s*.673,t*.458,.238),.228,tire,32)
+            rod((s*.673,t*.459,.238),(s*.673,t*.474,.238),.161,steel)
+        box((s*.439,-.426,.631),(.809,.045,.526),wood)
+        box((s*.439,-.458,.631),(.744,.028,.443),ochre)
+    for j in range(15):
+        x=-1.078+j*.154
+        m=stripe if j%2 else linen
+        for t in [-1,1]:
+            box((x,t*.326,2.194),(.157,.693,.047),m,.005,(-t*.344,0,0))
+        box((x,-.651,1.999),(.154,.031,.168),m)
+        soft((x,-.649,1.921),(.078,.019,.06),m)
+    rod((-.77,-.36,1.944),(.768,-.36,1.944),.038,amber)
+    for j in range(2):
+        x=-.636+.434*j
+        rod((x,0,1.05),(x,0,1.37),.192,steel,40)
+        rod((x,0,1.36),(x,0,1.395),.205,steel,40)
+        soft((x,0,1.398),(.187,.187,.046),steel)
+        rod((x,0,1.425),(x,0,1.472),.044,tire)
+        rod((x+.195,0,1.126),(x+.245,.123,1.616),.016,wood)
+    for j in range(5):
+        x=.141+j*.141
+        rod((x,-.246,1.051),(x,-.246,1.243),.055,[red,amber,ink,jade,red][j])
+        rod((x,-.246,1.24),(x,-.246,1.302),.028,paper)
+    for j in range(7):
+        rod((.556,.13,1.072+j*.038),(.556,.13,1.122+j*.038),.146,enamel,32)
+        rod((.556,.13,1.112+j*.038),(.556,.13,1.122+j*.038),.151,blue,32)
+    # Red plastic stools, enamel side table and a bucket of bottled soda.
+    for x,y in [(-1.39,-.326),(-.943,-.996),(.892,-.969)]:
+        for t in [-1,1]:
+            for s in [-1,1]:rod((x+.167*s,y+.167*t,.014),(x+.117*s,y+.117*t,.411),.028,chili)
+        box((x,y,.424),(.378,.378,.065),chili,.029)
+        box((x,y,.46),(.114,.039,.006),ink,0)
+    rod((-1.49,.204,.02),(-1.49,.204,.716),.064,iron)
+    rod((-1.49,.204,.713),(-1.49,.204,.764),.362,steel,36)
+    for i in range(3):rod((-1.61+i*.122,.169,.768),(-1.61+i*.122,.169,.943),.051,enamel)
+    pivot("SouthStoop",(0,0,0))
+    def crate(x,y,z,m):
+        for side in [-1,1]:
+            for v in [-1,1]:
+                box((x+side*.306,y+v*.205,z+.173),(.044,.042,.346),m)
+            for j in range(4):
+                box((x,y+side*.213,z+.042+.092*j),(.64,.034,.06),m)
+                box((x+side*.312,y,z+.042+.092*j),(.031,.451,.057),m)
+        box((x,y,z+.017),(.611,.411,.031),m)
+    for i in range(7):
+        x=-6.238+i*.704;y=-13.78
+        crate(x,y,.12,[jade,red,ochre][i%3])
+        for j in range(18):
+            soft((x-.244+j%6*.097,y-.128+(j//6)*.133,.447+.033*sin(j)),(.062,.081,.076),[melon,leaf,chili][i%3])
+    for x,y in [(-12.89,-13.78),(-10.26,-14.03),(-2.333,-9.04),(-12.926,-8.521),(-6.947,-8.27)]:
+        rod((x,y,.081),(x,y,.486),.223,wood)
+        rod((x,y,.456),(x,y,.528),.251,red)
+        for j in range(17):
+            a=j*2.4; d=.182+.22*sin(j)**2
+            v=Vector((d*cos(a),d*sin(a),.312+.61*cos(j)**2))
+            rod((x,y,.46),Vector((x,y,.46))+v,.009,leaf,6)
+            tr=Matrix.Translation(Vector((x,y,.46))+v*.885)@v.to_track_quat('Z','Y').to_matrix().to_4x4()@Matrix.Diagonal((.066,.024,.216,1))
+            bmesh.ops.create_uvsphere(geom(leaf if j%3 else moss,0),u_segments=10,v_segments=6,radius=1,matrix=tr,calc_uvs=False)
+    # Two step-through commuters with wire wheels, baskets and mirrors.
+    for index,(xx,yy,ang) in enumerate([(-11.78,-9.76,-.36),(-11.526,-13.767,.19)]):
+        pivot("Scooter"+str(index),(xx,yy,.02 if not index else .125))
+        parts["Scooter"+str(index)][0].rotation_euler.z=ang
+        paint=chili if index==0 else jade
+        for s in [-1,1]:
+            ring(.618*s,0,.293,.249,.051,.118,tire,36)
+            ring(.618*s,0,.293,.194,.016,.123,steel,36)
+            rod((.618*s,-.103,.293),(.618*s,.103,.293),.064,iron)
+            for j in range(16):
+                a=j*pi/8
+                rod((.618*s,-.066,.293),(.618*s+.199*cos(a),-.061,.293+.199*sin(a)),.006,steel,6)
+            rod((.618,s*.082,.293),(.437,s*.082,.964),.032,steel)
+            rod((-.618,s*.086,.293),(-.461,s*.086,.652),.034,iron)
+            rod((.447,s*.242,1.024),(.421,s*.307,1.208),.012,steel)
+            soft((.412,s*.307,1.213),(.068,.037,.059),iron)
+        box((-.319,0,.59),(.832,.371,.323),paint,.113)
+        box((-.299,0,.797),(.878,.355,.135),tire,.065)
+        box((.169,0,.297),(.554,.326,.099),ink,.044)
+        box((.41,0,.637),(.173,.421,.738),paint,.081,(0,-.279,0))
+        box((.429,0,1.003),(.26,.413,.161),paint,.071)
+        rod((.532,0,1.008),(.594,0,1.008),.083,lamp)
+        rod((.41,-.361,1.019),(.41,.361,1.019),.024,tire)
+        rod((-.861,-.169,.321),(-.16,-.169,.321),.069,steel)
+        box((-.793,0,.646),(.096,.243,.084),red)
+        soft((-.47,0,.934),(.163,.158,.177),ochre)
+        soft((-.414,-.069,.952),(.14,.116,.093),window)
+    pivot("LanePower",(0,0,0))
+    for x in [-12.98,-2.291]:
+        rod((x,-8.4,.054),(x,-8.4,3.613),.082,iron)
+        box((x,-8.4,3.159),(.146,.849,.103),wood)
+        for j in range(5):
+            rod((x,-8.738+.162*j,3.174),(x,-8.738+.162*j,3.391),.044,porcelain)
+        box((x,-8.497,1.64),(.338,.208,.544),steel)
+        for j in range(5):box((x,-8.618,1.493+j*.049),(.233,.033,.021),ink)
+    for j in range(5):
+        pipe([(-12.98+i*.53445,-8.738+j*.162,3.388-(.5+.085*j)*sin(pi*i/20)) for i in range(21)],.013,ink)
+    for i in range(11):
+        x=-12.69+i*.984
+        if -10.57<x<-6.02:continue
+        z=2.77-.627*sin(pi*i/10)
+        rod((x,-8.571,z),(x,-8.571,z+.457),.011,ink)
+        soft((x,-8.571,z),(.062,.062,.097),amber)
+    # Short cab-over passenger van. Rounded cross sections run front to rear.
     pivot("SoiVan",(-8.274,-10.174,.003))
     parts["SoiVan"][0].rotation_euler.z=pi/2
-    box((0,0,.578),(1.876,4.256,.684),bluecoat,.147)
-    box((0,.417,1.193),(1.829,3.266,1.132),bluecoat,.156)
-    box((0,-1.583,.881),(1.812,1.067,.308),bluecoat,.102)
-    box((0,-1.296,1.342),(1.699,.098,.819),window,.032,(-.392,0,0))
-    box((0,.423,1.779),(1.777,3.081,.168),bluecoat,.081)
-    for j in range(6):box((-.576+.228*j,.604,1.873),(.031,2.222,.025),bluecoat,.009)
+    petrol=surface("Deep peacock lacquer","28505a",.52,.28,1)
+    chrome=surface("Polished trim","c7ccbe",.81,.2)
+    glass=surface("Solar glass","24434b",.36,.1)
+    def shell(sections,m):
+        bm=geom(m,0); rows=[]
+        for y,w,base,top in sections:
+            r=min(.104,(top-base)*.4)
+            rr=[]
+            for sx,sz,angle in [(1,1,0),(-1,1,pi/2),(-1,-1,pi),(1,-1,3*pi/2)]:
+                for j in range(5):
+                    a=angle+j*pi/8
+                    rr.append(bm.verts.new((sx*(w-r)+r*cos(a),y,(top if sz>0 else base)-sz*r+r*sin(a))))
+            rows.append(rr)
+        for aa,bb in zip(rows,rows[1:]):
+            for i in range(len(aa)):bm.faces.new((aa[i-1],bb[i-1],bb[i],aa[i]))
+        bm.faces.new(rows[0]);bm.faces.new(rows[-1])
+    shell([(-2.253,.761,.437,.923),(-2.19,.873,.342,1.067),(-2.012,.931,.331,1.125),(-1.807,.942,.307,1.139),(1.784,.94,.307,1.159),(2.132,.906,.358,1.132),(2.19,.815,.411,1.07)],petrol)
+    shell([(-2.019,.869,1.029,1.162),(-1.553,.868,1.044,1.754),(-1.431,.887,1.041,1.872),(1.886,.903,1.046,1.886),(2.113,.84,1.026,1.787)],tire)
+    shell([(-1.571,.827,1.764,1.84),(-1.394,.911,1.762,1.954),(1.898,.916,1.762,1.967),(2.111,.816,1.742,1.886)],petrol)
+    box((0,-1.825,1.471),(1.648,.044,.776),glass,.021,(-.641,0,0))
+    box((0,-2.119,1.107),(1.692,.296,.047),petrol,.019,(.188,0,0))
+    for j in range(8):
+        box((-.636+.182*j,.343,1.971),(.039,2.643,.022),petrol,.01)
+    for y in [-1.024,1.53]:
+        for s in [-1,1]:box((.79*s,y,2.013),(.094,.115,.184),tire)
+        box((0,y,2.097),(1.789,.079,.063),chrome)
+    for x in [-.815,.815]:
+        rod((x,-1.223,2.139),(x,1.763,2.139),.024,chrome)
+    for j in range(6):box((-.625+j*.25,.249,2.103),(.039,2.825,.035),steel)
+    box((0,-2.26,.762),(.914,.061,.379),ink,.026)
+    for j in range(6):box((0,-2.299,.623+.054*j),(.894,.019,.017),chrome,.003)
+    box((0,-2.259,.419),(1.828,.167,.193),tire,.061)
+    box((0,-2.345,.45),(1.71,.033,.057),chrome)
+    box((0,-2.373,.451),(.487,.019,.166),paper)
+    box((0,2.194,.381),(1.868,.14,.127),steel)
     for s in [-1,1]:
-        for y in [-1.394,1.373]:
-            rod((s*.766,y,.362),(s*.994,y,.362),.359,tire,32)
-            rod((s*.996,y,.362),(s*1.01,y,.362),.218,steel)
-            rod((s*1.011,y,.362),(s*1.022,y,.362),.109,iron)
-            for t in range(6):
-                a=t*pi/3
-                rod((s*1.012,y+.154*sin(a),.362+.154*cos(a)),(s*1.019,y+.154*sin(a),.362+.154*cos(a)),.021,iron,8)
-        for y,w in [(-.668,.973),(.47,1.061),(1.519,.818)]:
-            box((s*.916,y,1.353),(.039,w,.582),window,.017)
-            box((s*.938,y+.354,.957),(.039,.167,.041),iron)
-        box((s*.94,.02,.558),(.036,4.074,.073),iron)
-        box((s*.999,-1.162,1.161),(.183,.123,.175),iron,.033)
-        box((s*.636,-2.123,.741),(.443,.09,.215),lamp,.035)
-        box((s*.84,-2.169,.739),(.106,.026,.186),gold)
-        box((s*.74,2.108,.681),(.232,.067,.334),red)
-        rod((s*.694,-1.111,1.797),(s*.851,-1.479,1.003),.064,bluecoat)
-    box((0,-2.14,.42),(1.922,.146,.182),steel,.064)
-    box((0,-2.125,.725),(.767,.077,.292),ink)
-    for j in range(4):box((0,-2.168,.617+.069*j),(.738,.04,.019),steel,0)
-    box((0,-2.226,.467),(.48,.024,.157),paper)
+        rod((s*.837,-2.044,1.117),(s*.809,-1.576,1.787),.049,petrol)
+        rod((s*.49,-2.075,1.119),(s*.25,-1.991,1.316),.013,tire)
+        rod((s*.565,-1.976,1.345),(s*.034,-2.026,1.254),.016,ink)
+        box((s*.617,-2.242,.828),(.315,.069,.221),lamp,.029)
+        for j in range(7):box((s*(.49+j*.041),-2.281,.829),(.011,.012,.177),chrome,.002)
+        box((s*.817,-2.191,.821),(.093,.072,.233),amber,.032)
+        box((s*.893,2.078,.756),(.059,.141,.542),red)
+        box((s*.904,2.078,.894),(.047,.15,.079),amber)
+        for y,w in [(-1.087,.934),(.016,1.069),(1.258,1.152)]:
+            box((s*.901,y,1.449),(.056,w+.062,.658),petrol,.025)
+            box((s*.934,y,1.445),(.022,w,.563),glass,.01)
+            box((s*.948,y,1.147),(.019,w,.027),chrome)
+            box((s*.945,y-.187,1.445),(.02,.041,.562),tire)
+            box((s*.949,y+.336,1.023),(.024,.188,.054),tire)
+            box((s*.966,y+.336,1.036),(.029,.157,.018),chrome)
+        for y in [-.577,.634]:
+            box((s*.944,y,.717),(.013,.017,.75),ink)
+        for h,t,m in [(.829,.052,card),(.896,.022,chrome),(.755,.035,tire)]:
+            box((s*.946,0,h),(.014,4.016,t),m,.004)
+        box((s*.947,0,.369),(.055,1.852,.118),tire)
+        box((s*.994,0,.247),(.191,1.63,.049),steel)
+        for j in range(7):box((s*.955,1.902,1.242+j*.064),(.024,.205,.023),ink)
+        rod((s*.923,-1.467,1.19),(s*1.088,-1.54,1.326),.028,iron)
+        box((s*1.088,-1.54,1.385),(.163,.127,.219),tire,.047)
+        box((s*1.088,-1.471,1.393),(.139,.021,.167),chrome)
+        for y in [-1.392,1.393]:
+            def axle(a,b,r,m):
+                rod((s*a,y,.346),(s*b,y,.346),r,m,48)
+            axle(.937,.962,.403,ink)
+            axle(.787,1.013,.348,tire)
+            axle(1.013,1.022,.243,steel)
+            axle(1.023,1.031,.184,chrome)
+            axle(1.03,1.051,.089,iron)
+            for j in range(12):
+                a=j*pi/6
+                for r,d,b in [(.155,.031,1.033),(.068,.013,1.054)]:
+                    rod((s*(b-.01),y+r*cos(a),.346+r*sin(a)),(s*b,y+r*cos(a),.346+r*sin(a)),d,ink if r>.1 else chrome,10)
+            pipe([(s*.963,y+.416*cos(i*pi/24),.348+.416*sin(i*pi/24)) for i in range(25)],.024,petrol)
+            box((s*.89,y+.401,.249),(.218,.037,.283),tire)
     export_set("Workshop")
     area('Softbox',(-4,-4,8),890,(1,.82,.66),5)
     area('Window',(1,3,5),710,(.44,.86,1),4)

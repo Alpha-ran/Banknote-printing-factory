@@ -27,7 +27,7 @@ func build(a) -> void:
 			push_error("Missing worker joint "+key)
 			return
 		joints[key]=pivot
-	var tag: Label3D=a.sign_text(joints.Chest,Vector3(.09,.348,.136),"ชัย",.023,"182f30")
+	var tag: Label3D=a.sign_text(joints.Chest,Vector3(.09,.348,.136),"ชัย",.02,"dfb878")
 	tag.rotation.y=.28
 	tag.outline_size=0
 	var back: Label3D=a.sign_text(joints.Chest,Vector3(0,.284,-.145),"ซอย 17",.046,"f5d6a1")

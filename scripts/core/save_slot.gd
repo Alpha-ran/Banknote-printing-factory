@@ -1,6 +1,6 @@
 extends RefCounted
 # A versioned data-only snapshot. Never deserialize objects or executable resources.
-const VERSION := 2
+const VERSION := 3
 const MAX_SIZE := 2097152
 var path := "user://soi17.sav"
 
@@ -63,6 +63,11 @@ func read_checked(file: String, sim) -> Dictionary:
 		return {}
 	if root.schema_version == 1 and root.state is Dictionary and not root.state.has("order"):
 		root.state.order = {}
+		root.schema_version = 2
+	if root.schema_version == 2 and root.state is Dictionary:
+		var old = root.state
+		if old.get("state") == "work" and old.get("z") is float and absf(old.z+0.02)<0.001:
+			old.z=-2.57
 		root.schema_version = VERSION
 	if root.schema_version != VERSION or not root.state is Dictionary:
 		return {}
@@ -97,7 +102,7 @@ func read_checked(file: String, sim) -> Dictionary:
 		return {}
 	if s.tick < 0 or int(s.tick/sim.DAY) != s.last_day or s.fatigue < 0 or s.fatigue > 1000:
 		return {}
-	if not is_finite(s.x) or not is_finite(s.z) or absf(s.x) > 3.6 or s.z < -0.05 or s.z > 2.2:
+	if not is_finite(s.x) or not is_finite(s.z) or absf(s.x) > 3.6 or s.z < -2.6 or s.z > 2.2:
 		return {}
 	for field in ["progress","batches","paid","fault"]:
 		if s[field].size() != 2:

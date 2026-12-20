@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func home() -> Vector2:
 	if level==3:
-		return Vector2(-7.58,-7.22)
+		return Vector2(-7.58,-7.45)
 	if level==2:
 		return Vector2(0,-0.25)
 	return FRONT if level == 0 else WHOLE
@@ -86,7 +86,7 @@ func frame_map() -> void:
 	if level==2:
 		height*=1.25
 	elif level==3:
-		height*=.61
+		height*=.702
 	# The small interiors fit the screen at the default scale. Only larger maps scroll.
 	size = minf(height,height*16.0/9.0/aspect) if level!=0 else maxf(height,height*1.35/aspect)
 	var half_w := size*aspect*0.5

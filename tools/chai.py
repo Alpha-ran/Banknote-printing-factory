@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from workshop import (bpy,bmesh,Vector,Matrix,Euler,pi,sin,cos,scene,out,area,geom,box,rod,parts,pivot,
     surface,export_set,steel,iron,brass,paper,ink,red)
 from math import exp,sqrt
-skin=surface("Warm skin","a5664b",0,.61,3)
+skin=surface("Warm skin","996049",0,.61,3)
 stubble_tone=surface("Nostril","552f26",0,.87)
 shadow=surface("Skin crease","8d4832",0,.68)
 lips=surface("Lip","985c50",0,.43)
@@ -13,10 +13,10 @@ hair=surface("Black hair","151316",0,.74)
 locks=surface("Hair light","282222",0,.72)
 eyes=surface("Brown iris","432b21",0,.26)
 ivory=surface("Sclera","9e8975",0,.33)
-cotton=surface("Petrol cotton","216061",0,.84,2)
-trim=surface("Woven trim","163e42",0,.85,2)
-orange=surface("Ochre tape","ec9539",0,.76)
-denim=surface("Indigo twill","303947",0,.79,2)
+cotton=surface("Petrol cotton","472b31",0,.84,2)
+trim=surface("Woven trim","231d20",0,.85,2)
+orange=surface("Ochre tape","785d42",0,.76)
+denim=surface("Indigo twill","25272c",0,.79,2)
 seam=surface("Twill seam","455061",0,.79)
 hide=surface("Boot leather","613721",0,.58,2)
 rubber=surface("Rubber sole","211d1b",0,.76)
@@ -103,7 +103,7 @@ for s in [-1,1]:
     box((s*.089,-.123,.253),(.105,.012,.115),trim,.005,(0,0,s*.286))
     box((s*.089,-.131,.296),(.109,.014,.033),cotton,.004,(0,0,s*.286))
     oval((s*.089,-.14,.289),(.005,.003,.005),brass)
-    cord(orange,[(s*.022,-.134,.339),(s*.104,-.119,.34),(s*.185,-.061,.344)],.0045)
+    cord(trim,[(s*.022,-.134,.339),(s*.104,-.119,.34),(s*.185,-.061,.344)],.0017)
     cord(trim,[(s*.142,-.068,.09),(s*.157,-.063,.183),(s*.18,-.059,.273)],.002)
     for i in range(10):
         x=s*(.047+i*.009)
@@ -114,7 +114,19 @@ for j in range(6):
     z=.046+.06*j
     oval((0,-(.132 if j<3 else .14),z),(.006,.004,.006),paper)
 cord(trim,[(-.012,-.134,.024),(-.012,-.132,.158),(-.012,-.142,.31),(-.012,-.134,.382)],.004)
-box((.09,-.129,.348),(.114,.008,.039),paper,.002,(0,0,.28))
+box((.09,-.129,.348),(.092,.008,.032),trim,.002,(0,0,.28))
+# Ribbed undershirt and a fine chain with small framed pendant.
+chain=surface("Old gold","d89a43",.75,.26)
+patch(hide,[(0,-.146,.318),(.047,-.109,.404),(.046,-.067,.444),(-.046,-.067,.444),(-.047,-.109,.404)])
+for t in [-1,1]:
+    pts=[(t*.049,-.058,.449),(t*.052,-.102,.416),(t*.036,-.13,.376),(0,-.151,.327)]
+    cord(chain,pts,.00152)
+    for a,b in zip(pts,pts[1:]):
+        for j in range(8):
+            oval(Vector(a).lerp(Vector(b),j/8),(.002,.0019,.002),chain,n=8)
+box((0,-.153,.308),(.028,.007,.037),chain,.003)
+box((0,-.157,.308),(.021,.003,.03),ink,.001)
+oval((0,-.16,.308),(.006,.002,.011),chain)
 rod((-.105,-.135,.267),(-.105,-.135,.338),.005,steel,10)
 rod((-.105,-.135,.327),(-.105,-.135,.343),.006,red,10)
 # Shoulder yoke and stitched back stripe.
@@ -124,7 +136,7 @@ for s in [-1,1]:
 joint("Face",(0,-.022,.44),"Chest")
 parts["Face"][0].scale=(1.035,1.014,1.036)
 # A continuous head surface with inset sockets. All eyelid margins follow this surface.
-profile=[(.015,.008,.067,.061),(.021,.026,.083,.032),(.032,.044,.091,.003),(.045,.057,.09,-.016),(.062,.064,.093,-.041),(.082,.07,.094,-.071),(.1,.074,.095,-.089),(.118,.076,.092,-.096),(.14,.076,.094,-.098),(.16,.077,.093,-.097),(.18,.076,.089,-.092),(.2,.069,.079,-.082),(.217,.055,.064,-.068),(.232,.034,.041,-.045),(.239,.014,.02,-.02),(.24,.001,.001,-.001)]
+profile=[(.015,.008,.067,.061),(.021,.026,.083,.032),(.032,.049,.092,.003),(.045,.063,.091,-.016),(.062,.069,.094,-.041),(.082,.07,.094,-.071),(.1,.074,.095,-.089),(.118,.076,.092,-.096),(.14,.076,.094,-.098),(.16,.077,.093,-.097),(.18,.076,.089,-.092),(.2,.069,.079,-.082),(.217,.055,.064,-.068),(.232,.034,.041,-.045),(.239,.014,.02,-.02),(.24,.001,.001,-.001)]
 def section(z):
     z=max(.015,min(.24,z))
     i=next(i for i in range(len(profile)-1) if profile[i+1][0]>=z)
@@ -139,7 +151,9 @@ def face(x,z):
       +.003*g(x,z,0,.08,.004,.006)-.002*g(x,z,0,.071,.004,.007)
       +.0017*g(x,z,.005,.071,.003,.007)-.0025*g(x,z,.021+.35*(.082-z),.07,.003,.014)
       -.004*g(x,z,.045,.071,.019,.025)+.005*g(x,z,.043,.103,.021,.016)
-      -.0095*g(x,z,.031,.122,.019,.012)+.005*g(x,z,.028,.137,.023,.01)
+      -.008*g(x,z,.031,.122,.021,.014)+.007*g(x,z,.028,.135,.024,.011)
+      -.0018*g(x,z,.031,.11,.019,.002)+.0016*g(x,z,.03,.114,.02,.004)
+      -.0013*g(x,z,.008,.14,.002,.01)-.001*g(x,z,.025,.151,.04,.0017)
       +.0035*g(x,z,0,.06,.025,.009)-.0024*g(x,z,0,.045,.015,.005)+.003*g(x,z,0,.033,.019,.009))
 def point(t,z):
     w,f,r=section(z); x=w*sin(t); c=cos(t)
@@ -163,7 +177,7 @@ for s in [-1,1]:
     def eye(t,v,offset=0):
         x=.0165+.028*t
         a=sin(pi*t)**.83
-        z=.12+.0023*t+s*.00031+a*(-.00325+.00714*v)
+        z=.119+.0012*t+s*.00031+a*(-.0037+.0081*v)
         y=depth(x,z)-.00065-.0038*a-offset
         return Vector((x*s,y,z))
     grid([[eye(t/40,v/7) for t in range(41)] for v in range(8)],ivory,False,False)
@@ -189,10 +203,10 @@ for s in [-1,1]:
         grid(strips,skin,False,False)
         cord(locks if dr>0 else tear,strips[0],.00048 if dr>0 else .00031)
         cord(shadow if dr>0 else lid,strips[5][4:-4],.00039)
-    for j in range(122):
+    for j in range(201):
         t=rng.random()
         x=.012+.04*t
-        z=.133+.0044*sin(t*pi)-.002*t+rng.uniform(-.0023,.0005)*(1-.56*t)
+        z=.13+.006*sin(t*pi)-.002*t+rng.uniform(-.0023,.0005)*(1-.56*t)
         q=x+.001+.004*t; h=z+.0037*(1-t)-.0011*t
         rod((x*s,depth(x,z)-.00046,z),(q*s,depth(q,h)-.00064,h),rng.uniform(.00016,.00039),rng.choice([locks,hair,beard]),5)
 mouth=[]
@@ -205,18 +219,43 @@ for j in range(7):
     mouth.append(row)
 grid(mouth,lips,False,False)
 cord(stubble_tone,[(x,y-.00097,z) for x,y,z in mouth[3]],.00048)
-for j in range(1950):
+for j in range(3100):
     z=rng.uniform(.023,.078); t=rng.uniform(-1.27,1.27)
     p=point(t,z)
     if (abs(p.x)<.025 and .05<z<.064) or (z>.055 and .023<abs(p.x)<.041) or (z>.071 and abs(p.x)<.017):continue
-    rod(p+Vector((0,.0001,0)),p+Vector((.0002,-.00048,-rng.uniform(.00035,.0014))),rng.uniform(.00009,.000245),beard,5)
+    rod(p+Vector((0,.0001,0)),p+Vector((.0002,-.00048,-rng.uniform(.00035,.0014))),rng.uniform(.000129,.00032),beard,5)
 
+# Worn moustache, split brow, smile creases and small ear stud.
+old_scar=surface("Old scar","bb8263",0,.81)
+wrinkle=surface("Weathered folds","7d4b39",0,.84)
+for side in [-1,1]:
+    for j in range(380):
+        t=rng.random()
+        x=side*(.001+.023*t)
+        z=.072-.008*t*t+rng.uniform(-.003,.0031)
+        x2=x+side*.0024; z2=z-.0037-.003*t
+        rod((x,depth(x,z)-.00037,z),(x2,depth(x2,z2)-.00084,z2),rng.uniform(.00012,.00032),rng.choice([beard,locks,hair]),5)
+    for row in range(3):
+        pts=[]
+        for j in range(11):
+            t=j/10; x=side*(.044+t*.012)
+            z=.12-.001*row+t*(.0015-.0034*row)
+            pts.append((x,depth(x,z)-.00014,z))
+        cord(wrinkle,pts,.0002)
+    for j in range(120):
+        x=rng.uniform(-.016,.016)
+        z=rng.uniform(.028,.042)
+        rod((x,depth(x,z)-.00026,z),(x,depth(x,z-.002)-.00053,z-.002),.00023,beard,5)
+for j in range(19):
+    z=.126+j*.00122; x=-.038+.00039*j
+    oval((x,depth(x,z)-.00075,z),(.00082,.00074,.00131),old_scar,n=8)
+oval((.081,-.014,.086),(.0027,.0021,.0027),brass)
 # Close cut with a tapered nape, exposed ears and irregular temples.
 sable=surface("Soft black","221e1b",0,.7)
 umber=surface("Warm fibres","362d27",0,.73)
 def scalp(a,t,h=0):
     aa=abs(math.atan2(sin(a),cos(a)))
-    edge=.083+.049*exp(-((aa-1.52)/.64)**2)+.099*exp(-(aa/.978)**6)-.009*exp(-((aa-.88)/.175)**2)+.002*sin(13*a)+.001*sin(29*a)
+    edge=.083+.049*exp(-((aa-1.52)/.64)**2)+.108*exp(-(aa/.978)**6)-.009*exp(-((aa-.88)/.175)**2)-.009*exp(-(aa/.247)**2)+.0011*sin(13*a)+.001*sin(29*a)
     z=edge+(.24-edge)*t
     v=point(a,z)
     n=Vector((sin(a)*(1-t*t),-cos(a)*(1-t*t),max(0,t)**1.55)).normalized()
@@ -245,11 +284,11 @@ for i in range(2160):
     v=max(-.024,t-rng.uniform(.045,.265))
     h=.001+t*.003+front**3*.007
     lock(rng.choice([hair,hair,sable,locks,umber]),scalp(a,t,-.0004),scalp(a+sweep*.35,t+.018,h),scalp(a+sweep*.81,v+.025,h*.71),scalp(a+sweep,v,.00031),rng.uniform(.00048,.00196),.00087,6)
-for i in range(490):
+for i in range(910):
     a=rng.uniform(-1.03,.73)
-    t=rng.uniform(-.044,.62)
+    t=rng.uniform(-.029,.65)
     z=rng.uniform(.11,.38)
-    lock(rng.choice([sable,locks,hair,umber]),scalp(a,t,-.00057),scalp(a+.082,t+.081,.009),scalp(a+.184,t+z*.68,.015),scalp(a+.322,t+z,.006),rng.uniform(.00033,.00117),.00062,7)
+    lock(rng.choice([sable,locks,hair,umber]),scalp(a,t,-.00057),scalp(a-.057,t+.104,.016),scalp(a-.131,t+z*.71,.021),scalp(a-.22,min(.998,t+z+.17),.005),rng.uniform(.00037,.00129),.00062,7)
 for s,side in [(-1,"R"),(1,"L")]:
     joint("Thigh"+side,(s*.093,0,0),"Pelvis")
     loft(denim,[(-.454,.068,.069,-.013),(-.405,.073,.075,-.012),(-.369,.079,.078,-.012),(-.342,.075,.078,-.004),(-.232,.087,.09,0),(-.118,.093,.102,.006),(-.046,.096,.106,.004),(.038,.076,.081,.003)],fold=.045)
@@ -278,6 +317,19 @@ for s,side in [(-1,"R"),(1,"L")]:
         rod((x,y,z),(x+.004*cos(a),y+.004*sin(a),z+.001),.001,fray,6)
     joint("Forearm"+side,(0,0,-.304),"Arm"+side)
     loft(skin,[(-.278,.031,.029,0),(-.223,.03,.031,0),(-.142,.04,.041,0),(-.082,.049,.05,0),(-.038,.05,.051,0),(.012,.043,.044,0),(.03,.029,.031,0)])
+    if s==-1:
+        # Faded linework wrapping around the forearm.
+        dye=surface("Faded ink","253736",0,.87)
+        for i in range(6):
+            pts=[]
+            for j in range(31):
+                t=j/30; a=-1.05+.39*sin(2*pi*t+i*.88)
+                z=-.065-.112*t
+                w=.049-.009*t
+                pts.append(((w+.001)*sin(a),-.002-(w+.001)*cos(a),z))
+            cord(dye,pts,.00133)
+        for h in [-.184,-.191]:
+            rod((0,0,h),(0,0,h+.003),.0384,dye,32)
     if s==1:
         rod((0,0,-.244),(0,0,-.217),.035,rubber)
         rod((.029,0,-.23),(.041,0,-.23),.024,steel)

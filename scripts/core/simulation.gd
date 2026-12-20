@@ -21,7 +21,7 @@ func _init() -> void:
 		"ids":[cfg.machines[0].id,cfg.machines[1].id],
 		"tick":int(cfg.start_hour)*HOUR, "speed":1, "cash":int(cfg.balance),
 		"progress":[0,0], "batches":[0,0], "paid":[0,0], "fault":[false,false],
-		"task":-1, "state":"idle", "x":0.0, "z":1.25, "fatigue":0,
+		"task":-1, "state":"idle", "x":0.0, "z":-1.30, "fatigue":0,
 		"tour":true, "visit":0, "hold":45, "pending":{}, "history":[],
 		"next_event":int(cfg.start_hour)*HOUR+500, "event_count":0,
 		"order":{}, "ledger":[], "income":0, "expense":0, "days":[], "last_day":0
@@ -100,7 +100,7 @@ func position() -> Vector3:
 func destination(job: int) -> Vector2:
 	if job == -1:
 		return REST
-	return Vector2(cfg.machines[job].x,-0.02)
+	return Vector2(cfg.machines[job].x,-2.57)
 
 func assign(job: int) -> bool:
 	if job < -1 or job > 1:

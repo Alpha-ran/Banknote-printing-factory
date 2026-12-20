@@ -10,7 +10,7 @@ var hitbox: Area3D
 func build(a, which: int, config: Dictionary, room: Node3D) -> void:
 	id=which
 	name=config.id
-	position=Vector3(config.x,0,-1.47)
+	position=Vector3(config.x,0,-4.02)
 	if which==0:
 		wheel=room.find_child("Flywheel",true,false) as Node3D
 		drum=room.find_child("MainDrum",true,false) as Node3D
@@ -23,7 +23,7 @@ func build(a, which: int, config: Dictionary, room: Node3D) -> void:
 	var h := 1.91 if which==0 else 2.24
 	var w := 2.69 if which==0 else 1.78
 	lamp=a.round_part(self,Vector3(w/2-0.16,h+0.04,0.3),0.076,0.16,a.GOLD)
-	label=a.sign_text(self,Vector3(0,h+0.39,-0.74),config.name,0.21,a.CREAM,true)
+	label=a.sign_text(self,Vector3(0,h+0.12,1.01),config.name,0.21,a.CREAM,true)
 	hitbox=a.pick(self,"m"+str(id),Vector3(0,h*0.5,0.05),Vector3(w,h,1.62),2)
 func animate(a,status: String,dt: float) -> void:
 	if status=="运转":

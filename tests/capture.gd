@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -52,6 +52,9 @@ func capture() -> void:
 	await shot("03-cellar-day")
 	game.handle("alley")
 	await shot("19-rear")
+	game.lighting=1
+	await shot("27-rain")
+	game.lighting=0
 	game.handle("return_room")
 	game.hud.toggle_menu()
 	game.hud.slide.custom_step(0.25)
@@ -121,8 +124,8 @@ func capture() -> void:
 	review.fov=48
 	await shot("17-logbook")
 	game.lighting=1
-	review.position=Vector3(4.32,4.21,1.15)
-	review.look_at(Vector3(8.31,1.19,-3.14))
+	review.position=Vector3(10.36,4.21,1.13)
+	review.look_at(Vector3(7.43,1.19,-3.14))
 	review.fov=51
 	await shot("25-night")
 	review.position=Vector3(.89,2.58,-1.47)
@@ -145,6 +148,20 @@ func capture() -> void:
 	review.position=Vector3(-9.78,1.32,6.01)
 	review.look_at(Vector3(-10.3,1.016,3.69))
 	await shot("24-bunks")
+	review.position=Vector3(-.28,4.76,3.81)
+	review.look_at(Vector3(0,1.34,-4.01))
+	review.fov=38
+	await shot("30-line")
+	review.position=Vector3(-4.22,1.78,13.78)
+	review.look_at(Vector3(-8.22,1.07,10.21))
+	review.fov=35
+	await shot("28-van")
+	game.lighting=1
+	review.position=Vector3(-4.992,1.74,12.863)
+	review.look_at(Vector3(-3.889,1.14,9.299))
+	review.fov=43
+	await shot("29-market")
+	game.lighting=0
 	game.cam.current=true
 	for hint in hints:
 		hint.show()

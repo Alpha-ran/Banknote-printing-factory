@@ -217,7 +217,7 @@ func test_contracts() -> void:
 	late.s.task = 1
 	late.s.state = "work"
 	late.s.x = float(late.cfg.machines[1].x)
-	late.s.z = -0.02
+	late.s.z = -2.57
 	late.s.progress[1] = 179
 	late.s.batches[1] = 1
 	late.collect_order(1)

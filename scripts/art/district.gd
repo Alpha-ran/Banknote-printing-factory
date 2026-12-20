@@ -163,9 +163,9 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 		machines.append(machine)
 		targets["m"+str(i)] = machine
 		var x: float = cfg.machines[i].x
-		a.lamp(p,Vector3(x,2.95,0.36),"ffca80" if i==0 else "91e3d3",1.26,4.1)
-		a.ring(p,Vector3(x,0.038,-0.02),0.38,0.023,a.CREAM)
-	portal(p,Vector3(4.44,0,-0.76),"up","▲   回酒吧",2)
+		a.lamp(p,Vector3(x,2.95,-2.19),"ffca80" if i==0 else "91e3d3",1.26,4.1)
+		a.ring(p,Vector3(x,0.038,-2.57),0.38,0.023,a.CREAM)
+	portal(p,Vector3(10.65,0,-0.76),"up","▲   回酒吧",2)
 	p.add_child(actor)
 	actor.name = cfg.worker_id
 	actor.build(a)
