@@ -6,7 +6,7 @@ var age:=0.0
 var last:=""
 var dimmed:Dictionary={}
 var blades:Node3D
-var lit:Node3D
+var slip:Node3D
 var caption:Label3D
 var led:Label3D
 
@@ -71,6 +71,11 @@ func build(t) -> void:
 		a.box(props.bench,Vector3(0,.19+.211*j,.435),Vector3(1.13,.046,.07),"c8bc94")
 	a.box(props.bench,Vector3(0,1.02,0),Vector3(1.4,.12,.94),"ac824e")
 	a.sign_text(props.bench,Vector3(0,1.37,.15),"检修",.19,"ffd27b",true)
+	slip=a.group(t.levels[2],Vector3(-8.94,1.15,5.02),"DormReceipt")
+	a.box(slip,Vector3.ZERO,Vector3(.29,.015,.35),"f2e3bc")
+	for j in 4:
+		a.box(slip,Vector3(0,.013,-.1+j*.056),Vector3(.19,.005,.01),"855235")
+	slip.visible=false
 	for child in hall.get_children():
 		if child is OmniLight3D:
 			dimmed[child]=child.light_energy
@@ -84,9 +89,10 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 		age=0
 	age+=dt
 	var dorm:bool=phase in ["repair_trust","dorm"]
-	for who in ["May","Chai"]:
+	slip.visible=dorm
+	for who in ["May","Chai","Seat5","Witness"]:
 		var body:Node3D=b.people[who]
-		var parent:Node3D=t.levels[2] if dorm else b
+		var parent:Node3D=t.levels[2] if (dorm and who in ["May","Chai"]) or (phase=="rescue" and who in ["Seat5","Witness"]) else b
 		if body.get_parent()!=parent:
 			body.reparent(parent,false)
 	for prop in props.values():
@@ -113,7 +119,14 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 		if t.active==1:
 			t.environment.ambient_light_energy=.145
 			t.sun.light_energy=.047
+	if phase=="rescue":
+		b.clock+=age
+		b.act("Seat5",Vector3(-2.97,.0,10.23),1.48,"chat",.15,0,.46)
+		b.move("Witness",Vector3(.93,0,10.32),Vector3(-1.77,0,10.22),age/3,-1.41,"paper",2.4)
+		b.note.visible=true
+		return false
 	if dorm:
+		slip.rotation.z=.1*sin(age*1.11)
 		b.cake.visible=false
 		b.clock+=age
 		b.act("May",Vector3(-9.31,.08,4.99),1.44,"paper",.56)
@@ -152,6 +165,9 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 	if c.night==4:
 		props.street.visible=c.host in ["street","both"]
 		props.club.visible=c.host in ["club","both"]
+	if blackout:
+		b.act("Seat4",Vector3(-6.61,.36,-1.86),.48,"stop",1.7)
+		b.move("Seat3",Vector3(-4.33,0,.41),Vector3(-5.75,0,-.77),age/2.15,-2.54,"chat",.84)
 	if showtime and not blackout:
 		props.show.visible=true
 		led.text="สายลม    /    最后一首" if c.night>=7 else "17   /   不插电"
@@ -160,7 +176,9 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 	if not s.pending.is_empty():
 		return false
 	var partner:String=""
-	if phase in ["lease","call","copy","table"]:
+	if phase=="call":
+		b.move("Bartender",Vector3(.36,0,1.11),Vector3(2.77,0,2.37),age/2.5,.41,"paper",1.08)
+	elif phase in ["lease","copy","table"]:
 		b.move("Witness",Vector3(.36,0,1.11),Vector3(2.77,0,2.37),age/2.5,.41,"paper",1.08)
 		b.note.visible=true
 		if phase=="table" and c.may:
@@ -170,6 +188,9 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 		partner="Seat1"
 	if c.table=="sell" and c.night==2:
 		partner="Seat2"
+	if phase=="key":
+		b.act("Chai",Vector3(3.49,0,2.48),-.08,"chat",.34)
+		caption.text="07   /   钥匙" if c.public else "07   /   散场"
 	if phase in ["host","audit"]:
 		partner="Seat0"
 		b.act("Seat5",Vector3(4.303,0,3.38),-PI*.5,"argue",.23,0,.735)
@@ -178,6 +199,10 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 		if phase=="audit":
 			b.act("Chai",Vector3(4.02,0,2.09),-.72,"chat",.41)
 		caption.text="阿莲    /    坤哥"
+	if phase=="tape":
+		led.visible=true
+		led.text="REC    /    017"
+		b.act("Seat4",Vector3(-6.61,.36,-1.86),.48,"paper",1.7)
 	if c.night==4:
 		partner="Seat5" if c.host=="club" else "Seat0"
 	if final_scene:
@@ -188,9 +213,16 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 		if c.ending=="":
 			partner=""
 		if c.ending=="shut":
-			b.people.Witness.hide()
+			for actor in b.people.values():
+				actor.hide()
+			caption.text="07   /   暂时关门"
+			for light in dimmed:
+				light.visible=false
+			t.environment.ambient_light_energy=.18
+			t.sun.light_energy=.08
+			props.stage.visible=false
 	if partner!="":
 		b.act(partner,Vector3(2.277,0,3.6),PI*.5,"chat",2.3,0,.735)
 		if phase not in ["host","audit"] and not final_scene:
 			caption.text={"Seat1":"Som   /   017","Seat2":"已包场","Seat0":"街坊义演","Seat5":"夜场包席"}.get(partner,"07")
-	return phase=="audit" or partner=="Chai"
+	return phase in ["key","audit"] or partner=="Chai"

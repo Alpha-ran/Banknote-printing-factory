@@ -88,6 +88,8 @@ func run() -> void:
 					pick("prove")
 				7:
 					await shot("65-final")
+					pick("look")
+					await shot("70-key")
 					pick("listen")
 		verify(c.done and c.night==n,"objective "+str(n))
 		if game.level==1:
@@ -126,7 +128,104 @@ func run() -> void:
 		verify(game.sim.s.chapter.phase=="sign","reopen")
 	pick("crew")
 	pick("replay")
+	pick("jump3")
+	for n in range(3,8):
+		tick(1590)
+		match n:
+			3: pick("club")
+			4: pick("light")
+			5: pick("post")
+			6: pick("prove")
+			7:
+				pick("look")
+				pick("listen")
+		for i in [0,1]:
+			for attempt in 12:
+				if g.campaign.count_batch(g.s,i)==3:
+					break
+				if g.s.fault[i]:
+					g.repair(i)
+				if g.s.fatigue>790:
+					g.assign(-1)
+					tick(440)
+				g.assign(i)
+				tick(410)
+		pick("book")
+		pick("review")
+		pick("close")
+		if n==4:
+			pick("stage")
+		if n<7:
+			pick("next")
+	pick("khun")
+	verify(game.sim.s.chapter.ending=="khun","nightclub route")
+	await shot("83-khun")
+	pick("replay")
 	pick("jump2")
 	verify(game.sim.s.chapter.night==2 and game.sim.s.chapter.clues==0,"replay")
+	# A second, deliberately poor run exercises the other blocking and rescue night.
+	pick("book")
+	pick("leave")
+	pick("start")
+	pick("open")
+	game.handle("job1")
+	tick(350)
+	pick("rush")
+	tick(200)
+	pick("work")
+	tick(300)
+	verify(game.sim.s.chapter.extra=="won","work beats deadline")
+	for n in range(1,9):
+		if n>1:
+			tick(1590)
+			match n:
+				2:
+					pick("sell")
+					await shot("71-sell")
+				3:
+					await shot("72-copy")
+					pick("skipcopy")
+					tick(560)
+					pick("club")
+				4:
+					pick("press")
+					tick(230)
+				5:
+					await shot("74-mend")
+					pick("pledge")
+					tick(560)
+					pick("hide")
+				6:
+					await shot("75-lookup")
+					pick("lookup")
+				7:
+					pick("look")
+					await shot("76-empty")
+					pick("listen")
+				8:
+					await shot("78-rescue")
+					pick("rescue")
+		pick("book")
+		if n==1:
+			await shot("80-book")
+		pick("review")
+		pick("close")
+		if n==4:
+			await shot("73-tape")
+			pick("tape")
+		if n in [2,4]:
+			if n==2:
+				await shot("81-upgrade")
+			pick("bench")
+			if n==2:
+				await shot("82-bench")
+		verify(game.sim.s.last_day==n,"short shift "+str(n))
+		if n==7:
+			await shot("77-short")
+		if n<8:
+			pick("next")
+	pick("shut")
+	verify(game.sim.s.chapter.ending=="shut","closure")
+	await shot("79-closed")
 	print("SEVEN_OK ",frames," failures ",failed)
 	quit(1 if failed else 0)

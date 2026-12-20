@@ -312,7 +312,9 @@ func seven_rules() -> void:
 					check(c.clues==5,"Missing only testimony")
 					story.choose(g,"lookup")
 					check(c.rent==6100 and not g.can_take(0) and not story.choose(g,"lookup"),"Audit consumes commission only once")
-				7: story.choose(g,"listen")
+				7:
+					story.choose(g,"look")
+					story.choose(g,"listen")
 				8: story.choose(g,"rescue")
 		check(c.done,"Night objective %d"%i)
 		story.choose(g,"book")

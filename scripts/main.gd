@@ -412,10 +412,10 @@ func direct() -> void:
 				frame(2,Vector2(-8.7,-2.55),3)
 			"cake":
 				frame(1,Vector2(2.1,.6),3)
-			"lease","call","table","copy","host","audit","sign","end","replay":
+			"lease","call","table","copy","host","audit","sign","end","replay","key":
 				frame(1,Vector2(2.13,-1.53),3)
 			"rescue":
-				frame(3,Vector2.ZERO,0)
+				frame(3,Vector2(-4.5,-6.88),2)
 			"upgrade":
 				frame(1,Vector2.ZERO,0)
 	if sim.campaign.dirty:

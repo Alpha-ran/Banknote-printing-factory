@@ -36,7 +36,7 @@ func title(c:Dictionary) -> String:
 
 func slip(s:Dictionary) -> String:
 	var c:Dictionary=s.chapter
-	return "第 %d 夜   ·   %s   /   %s"%[c.night,TITLES[c.night],"可续租" if s.cash>=c.rent else "还差 ฿%d"%(c.rent-s.cash)]
+	return "租单   ·   第 %d 夜   ·   %s   /   %s"%[c.night,TITLES[c.night],"可续租" if s.cash>=c.rent else "还差 ฿%d"%(c.rent-s.cash)]
 
 func promise(g,kept:bool) -> void:
 	var c:Dictionary=g.s.chapter
@@ -109,7 +109,9 @@ func pulse(g) -> void:
 	var t:int=s.tick%g.DAY-19200
 	if not c.done:
 		if c.night==1:
-			if c.signal_at==0 and (s.paid[0]+s.paid[1]>0 or t>=1500):
+			if t==1500 and s.paid[0]+s.paid[1]==0:
+				g.message="点红匣二号，再点派阿猜值守，第一批就能到账。"
+			if c.signal_at==0 and (s.paid[0]+s.paid[1]>0 or t>=8800):
 				c.signal_at=s.tick+200
 				change_phase(c,"call")
 				return
@@ -126,7 +128,10 @@ func pulse(g) -> void:
 					change_phase(c,MAIN[c.night])
 			return
 	if s.tick%g.DAY>=g.DAY-1:
-		change_phase(c,"close")
+		if c.night==1 and s.paid[0]+s.paid[1]==0:
+			change_phase(c,"retry")
+		else:
+			change_phase(c,"close")
 	elif s.tick>=s.next_event and c.window<2 and (c.done or c.night!=1):
 		ambient(g)
 
@@ -193,6 +198,10 @@ func menu(g) -> Array:
 	var a:Array=[]
 	var nameplate:String=TITLES[c.night]
 	match c.phase:
+		"retry":
+			nameplate="第一夜   /   未开工"
+			line="第一批没有交付。从开门重来，点红匣派工。"
+			a=[["回到第一夜开门","jump1"]]
 		"lease":
 			nameplate="杯底下的租单"
 			line="房东  「七晚之后，七千铢。少一铢也不续。」\n阿猜  「那九百铢订金，我亲手交给老板了。」\n前老板失踪了。窗边第七桌，谁还在订？"
@@ -240,7 +249,10 @@ func menu(g) -> Array:
 			a.append(["保留原价   ·   ฿7,000","full"])
 		"song":
 			line=("Som 来赴约。" if c.table=="keep" else "窗边又空了一把椅子。")+"\n"+("歌手唱起收据上的日期。" if c.clues&2 else "麦克风前，没人提那一夜。")+"\n"+("工人把钥匙放在你面前。" if c.public else "阿猜把钥匙揣回口袋。")
-			a=[["听完最后一首   ·   继续营业至签约","listen"]]
+			a=[["跟随歌手的视线   ·   望向第七桌","look"]]
+		"key":
+			line=("阿猜  「这次，钥匙留给大家。」" if c.public else "阿猜收起钥匙，一直看着窗外。")+"\n房东  「落锁以前，决定租约上写谁的名字。」"
+			a=[["继续营业   ·   收班后签约","listen"]]
 		"rescue":
 			line="街坊在后巷摆了一排小桌，老客带来了赊账。\n收回 ฿420。这是最后一次开门。"
 			a=[["收下旧账   ·   守到打烊","rescue"]]
@@ -256,7 +268,7 @@ func menu(g) -> Array:
 			else:
 				if c.help>0:
 					a.append(["请人代班   ·   立即恢复体力","sub"])
-				if c.done:
+				if c.done and (c.night!=1 or s.paid[0]+s.paid[1]>0):
 					if available(s) and count_batch(s,1)<3 and s.tick%g.DAY<28100:
 						a.append(["红匣 1 批 / 35 分钟  +฿220，错过末班车","late"])
 					a.append(["准备收班","review"])
@@ -285,7 +297,7 @@ func menu(g) -> Array:
 				a.append(["员工入股 ฿1,000   ·   后续利润分两成","crew"])
 			for i in 2:
 				if r[4+i]>=60 and s.cash+1600>=c.rent:
-					a.append(["%s补 ฿%d   ·   %s退出"%[g.FACES[4+i],maxi(0,c.rent-s.cash),g.FACES[5-i]],["lian","khun"][i]])
+					a.append(["%s入股 ฿%d   ·   %s退出"%[g.FACES[4+i],clampi(c.rent-s.cash,500,1600),g.FACES[5-i]],["lian","khun"][i]])
 			if s.cash<c.rent:
 				if c.night==7:
 					a.append(["带着线索再开一夜","next"])
@@ -407,6 +419,8 @@ func choose(g,key:String) -> bool:
 				c.rent=6100
 			c.account="明晚签约 · 应付 ฿%d"%c.rent
 			finish(g)
+		"look":
+			c.phase="key"
 		"listen","rescue":
 			if key=="rescue":
 				g.book("debts","老客还账",420)
@@ -447,7 +461,7 @@ func choose(g,key:String) -> bool:
 			c.resigned=key=="solo" and s.story.rep[1]<50
 			c.account={"solo":"店还是你的。","crew":"员工持有两成分红。","lian":"阿莲独家供货，坤哥退出。","khun":"坤哥独家供货，阿莲退出。","shut":"带着留下的人，去找下一间小店。"}[key]
 			if key!="shut":
-				c.contribution=1000 if key=="crew" else maxi(0,c.rent-s.cash)
+				c.contribution=1000 if key=="crew" else (0 if key=="solo" else clampi(c.rent-s.cash,500,1600))
 				if c.contribution>0:
 					g.book("partner","入股款",c.contribution)
 				g.book("renew","签约续租",-c.rent)
@@ -473,7 +487,7 @@ func valid(s:Dictionary) -> bool:
 	for i in 2:
 		if not c.base[i] is int or c.base[i]<0 or count_batch(s,i)<0 or count_batch(s,i)>3:
 			return false
-	if c.phase not in MAIN and c.phase not in ["lease","cake","copy","repair_trust","tape","book","close","recap","upgrade","sign","end","replay"]:
+	if c.phase not in MAIN and c.phase not in ["key","retry","lease","cake","copy","repair_trust","tape","book","close","recap","upgrade","sign","end","replay"]:
 		return false
 	if c.phase in ["end","replay"] and not END.has(c.ending):
 		return false

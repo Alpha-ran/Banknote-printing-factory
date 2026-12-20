@@ -60,6 +60,7 @@ var page_key:=""
 var enter_story:Button
 var resume_story:Button
 var restart:Button
+var confirm_restart:ConfirmationDialog
 var business: Array[Button] = []
 
 func set_preview() -> void:
@@ -138,6 +139,9 @@ func button(parent: Node, text: String, action: String, tint := TEAL) -> Button:
 	return b
 
 func dispatch(action: String) -> void:
+	if action=="restart_confirm":
+		confirm_restart.popup_centered()
+		return
 	if action=="menu":
 		toggle_menu()
 		return
@@ -256,7 +260,14 @@ func build(font: Font) -> void:
 	var quick:=row(actions)
 	enter_story=button(quick,"七夜主线","n_start",BLUSH)
 	resume_story=button(quick,"继续七夜","n_resume",BLUSH)
-	restart=button(route,"重新开局 · 覆盖七夜存档","n_start",INK)
+	restart=button(route,"重新开始七夜","restart_confirm",INK)
+	confirm_restart=ConfirmationDialog.new()
+	confirm_restart.title="重新开局"
+	confirm_restart.dialog_text="重新开始会覆盖七夜进度。自由经营存档保留。"
+	confirm_restart.ok_button_text="确认重开"
+	confirm_restart.cancel_button_text="取消"
+	confirm_restart.confirmed.connect(func(): dispatch("n_start"))
+	add_child(confirm_restart)
 	tab=button(ui,"","n_book",BLUSH)
 	sheet=panel(Vector2(20,94))
 	sheet.add_theme_stylebox_override("panel",style(Color("20142df5"),Color("734160"),18,14))
