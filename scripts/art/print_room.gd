@@ -33,7 +33,8 @@ func build(a) -> void:
 		copy_label.outline_size=0
 	desk.rotation.y=-PI/2
 	desk.position=Vector3(11.26,0,3.98)-desk.basis*Vector3(7.81,0,5.889)
-	a.sign_text(self,Vector3(10.43,3.37,3.98),"交班记录  ·  账本",.216,a.CREAM,true)
+	var ledger_hint: Label3D=a.sign_text(self,Vector3(10.66,2.08,3.98),"交班账本 →",.215,a.CREAM,true)
+	ledger_hint.no_depth_test=true
 	a.sign_text(self,Vector3(-2.81,1.58,3.52),"พักกินข้าว  ·  用餐",.185,a.CREAM,true)
 	a.sign_text(self,Vector3(10.99,.929,1.815),"น้ำดื่ม",.105,"b1eaff")
 	a.lamp(self,Vector3(-2.81,2.12,3.87),"ffd094",1.02,2.93)
@@ -48,7 +49,7 @@ func build(a) -> void:
 	a.lamp(self,Vector3(4.43,2.67,-1.35),a.PINK,1.7,3.12)
 	for side in [-1,1]:
 		for i in 3:
-			a.sign_text(self,Vector3(side*2.14+(i-1)*.453,2.36,-5.32),["มวยไทย","ศึกใหญ่","คืนนี้"][i],.066,"ffdda1")
+			a.sign_text(self,Vector3(side*2.14+(i-1)*.453,2.36,-5.31),["มวยไทย","ศึกใหญ่","คืนนี้"][i],.066,"ffdda1")
 		a.lamp(self,Vector3(side*2.1,2.73,-3.12),"82e8de",1.86,4.27)
 		a.lamp(self,Vector3(side*7.78,2.18,-4.75),"d1ffea",1.21,2.97)
 		a.sign_text(self,Vector3(side*7.78,2.52,-4.35),"A  /  ซ่อมบำรุง" if side<0 else "B  /  เครื่องมือ",.22,"ffda8e",true)
