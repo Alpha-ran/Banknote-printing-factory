@@ -7,6 +7,7 @@ var tray:Node3D
 var stool:Node3D
 var note:Node3D
 var clock:=0.0
+var meeting_now:=false
 var previous:=-1
 var fraction:=0.0
 
@@ -25,6 +26,10 @@ func spawn(who:String, model:String, size:Vector3) -> void:
 		assert(map[key]!=null)
 	if model=="Chai":
 		figure.find_child("IcedTea",true,false).visible=false
+	map["morphs"]=[]
+	for shape in map.Face.find_children("*","MeshInstance3D",true,false):
+		for index in shape.get_blend_shape_count():
+			map.morphs.append([shape,index,String(shape.mesh.get_blend_shape_name(index))])
 	rig[who]=map
 
 func dress(who:String,color:String) -> void:
@@ -62,9 +67,9 @@ func build(a) -> void:
 	spawn("Waitress","Server",Vector3.ONE*.955)
 	spawn("Bartender","Guest",Vector3(1.06,1.02,1.06))
 	for i in 6:
-		spawn("Seat"+str(i),["Guest","Brawler","Guest","Brawler","Guest","Brawler"][i],Vector3.ONE*(.93+.027*i))
+		spawn("Seat"+str(i),["Nok","Som","Lek","Dara","Fon","Ton"][i],Vector3.ONE*[.95,1.02,.99,.978,.92,1.044][i])
 	for i in 6:
-		dress("Seat"+str(i),["c19a72","3e4555","557249","8a3b46","394971","775449"][i])
+		assert(not rig["Seat"+str(i)].morphs.is_empty())
 	dress("Bartender","f2dfb1")
 	cake=a.group(people.May,Vector3(0,1.09,.438),"Birthday")
 	disc(cake,Vector3.ZERO,.176,.017,"ccaa6c")
@@ -89,6 +94,19 @@ func build(a) -> void:
 	a.box(note,Vector3.ZERO,Vector3(.245,.016,.194),"eddfc4","wood")
 	for i in 4:
 		a.box(note,Vector3(.0,.01,-.053+.027*i),Vector3(.163,.003,.005),"614c3a","wood")
+	var key:=OmniLight3D.new()
+	key.position=Vector3(4.5,2.34,1.19)
+	key.light_color=Color("ffe2bd")
+	key.omni_range=2.46
+	key.light_energy=.83
+	add_child(key)
+	var rim:=OmniLight3D.new()
+	rim.position=Vector3(2.94,2.11,-.43)
+	rim.light_color=Color("9fb7ed")
+	rim.omni_range=2.1
+	rim.light_energy=.79
+	add_child(rim)
+	print("SOI17_PORTRAIT ",rig.May.morphs.size())
 	print("SOI17_BAR_CAST ",people.size())
 
 func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,seat:float=0.0) -> void:
@@ -98,7 +116,28 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	body.position=at
 	body.rotation.y=yaw
 	var t:=clock+phase
-	var talk:=sin(t*2.45)+.27*sin(t*4.71)
+	var active_voice:=smoothstep(-.32,.32,sin(.98*clock+phase*1.13)+.22*sin(2.12*t))
+	var talk:=(sin(t*2.45)+.27*sin(t*4.71))*(.34+.66*active_voice)
+	var blink_time:=fmod(t+phase*.71,3.91+.22*cos(phase))
+	var blink:=smoothstep(0,.076,blink_time)*(1.0-smoothstep(.076,.194,blink_time))
+	var words:=maxf(0,.55+.25*sin(t*15.71)+.21*sin(t*23.7))*active_voice
+	var worry:=.12
+	var relief:=.16+.32*active_voice
+	if who=="May":
+		worry=.77+.15*sin(.95*t) if not meeting_now else .37
+		relief=0
+		words*=1-walk
+	if mode=="hurt" or mode=="argue":
+		worry=.91
+		relief=0
+	for slot in j.morphs:
+		var strength:=0.0
+		match slot[2]:
+			"Blink":strength=blink
+			"Speak":strength=words
+			"Worry":strength=worry
+			"Relief":strength=relief
+		slot[0].set_blend_shape_value(slot[1],strength)
 	var beat:=smoothstep(-.4,.85,sin(t*1.62))
 	var swing:=sin(phase*5.22)*walk
 	var sitting:=seat>0
@@ -109,6 +148,13 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	j.Pelvis.rotation.y=.062*swing
 	j.Chest.rotation=Vector3((.106 if sitting else .042)+.015*talk+(.13*beat if alarm else .0),.084*sin(t*1.34)-.137*swing,.025*sin(t*1.19))
 	j.Face.rotation=Vector3(.052*talk+(.23 if mode=="hurt" else -.05),.175*sin(t*.93),.048*sin(t*.71))
+	if sitting:
+		j.Chest.rotation.x+=.075*(1.0-active_voice)+.034*sin(t*.91)
+		j.Face.rotation.y*=.48
+	if who=="May":
+		j.Face.rotation.x+=.16*smoothstep(.19,.91,sin(t*1.55))-.055
+		j.Face.rotation.z-=.043
+		j.Chest.rotation.y*=.35
 	if mode=="hurt":
 		j.Chest.rotation.x+=.36
 	for d in [-1.0,1.0]:
@@ -124,7 +170,7 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 		var spread:float=.122
 		var turn:float=-.06
 		if sitting or mode in ["chat","stop","hurt","argue"]:
-			var emphasis:float=beat if d>0 else 1.0-beat
+			var emphasis:float=(beat if d>0 else 1.0-beat)*(.15+.85*active_voice)
 			upper=-.37-.34*emphasis
 			elbow=-.79-.57*emphasis
 			turn=-.29
@@ -142,6 +188,11 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 			elbow=-1.26+(.4*beat if alarm else 0.0)
 			turn=0.0 if mode=="serve" else -.205
 			spread=.035
+			if mode=="cake":
+				upper+=.044*sin(t*1.48)+.017*d
+				elbow-=.046*sin(t*1.48)+.04*d
+				turn=-.154
+				spread=.067
 		j["Arm"+side].rotation=Vector3(upper,d*turn,d*spread)
 		j["Forearm"+side].rotation.x=elbow
 		j["Hand"+side].rotation=Vector3(-.18 if mode=="stop" else .09,0,d*.04)
@@ -154,9 +205,12 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 			stool.position=Vector3(-1.61,.66,1.1)
 			stool.rotation=Vector3.ZERO
 	if who=="May":
-		cake.position.y=1.09+.009*talk
+		var left:Vector3=body.to_local(j.HandL.to_global(Vector3(0,-.077,0)))
+		var right:Vector3=body.to_local(j.HandR.to_global(Vector3(0,-.077,0)))
+		cake.position=(left+right)*.5+Vector3(0,.042,.018)
+		cake.rotation.z=clampf((left.y-right.y)*1.6,-.06,.06)
 	if who=="Waitress":
-		tray.position.y=1.11+.01*talk
+		tray.position=body.to_local(j.HandL.to_global(Vector3(0,-.072,0)))+Vector3(0,.043,.009)
 
 func move(who:String,a:Vector3,b:Vector3,time:float,yaw:float,mode:String,seed_value:float) -> void:
 	var path:=b-a
@@ -194,10 +248,11 @@ func update(sim,dt:float) -> bool:
 	stool.visible=false
 	var family:=kind in ["may","cake"]
 	var meeting:=family and after and accepted
+	meeting_now=meeting
 	if not is_visible_in_tree():
 		return meeting
 	for i in 4:
-		var table:float=[-3.29,-3.29,-7.41,7.41][i]
+		var table:float=[-3.29,-3.29,-7.41,-7.41][i]
 		var side:=1.0 if i%2==0 else -1.0
 		act("Seat"+str(i),Vector3(table-side*1.013,0,3.39+.21*side),side*PI*.5,"chat",i*2.78,0,.735)
 	for i in 2:

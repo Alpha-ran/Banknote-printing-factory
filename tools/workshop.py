@@ -158,7 +158,7 @@ def base(x,w,m):
         for r in [-1,1]:
             for z in [.41,.711]:
                 rod((xx+r*w*.185,-.719,z),(xx+r*w*.185,-.77,z),.024,steel,6)
-def export_set(model):
+def export_set(model, animate_face=False):
     # Planar coordinates are scaled per metre. Preserve editable bevel modifiers in the blend.
     for tag,(parent,groups) in parts.items():
         for (mat,bev),bm in groups.items():
@@ -169,6 +169,9 @@ def export_set(model):
                 axis=max(range(3),key=lambda j:abs(face.normal[j]))
                 for loop in face.loops:
                     v=loop.vert.co
+                    if tag=="Portrait":
+                        loop[uv].uv=(.5+v.x*5,v.z/.26)
+                        continue
                     loop[uv].uv=(v[(axis+1)%3]*.68+.31,v[(axis+2)%3]*.68+.53)
             mesh=bpy.data.meshes.new(tag+"_"+mat.name)
             bm.to_mesh(mesh)
@@ -181,6 +184,9 @@ def export_set(model):
             o=obj(mesh.name,mesh)
             o.parent=parent
             mesh.materials.append(mat)
+            if animate_face and tag=="Portrait":
+                from portrait import expression
+                expression(o)
             if bev>.002:
                 mesh.materials.append(steel if mat in (jade,red,iron,brass) else mat)
                 mod=o.modifiers.new("Edge break","BEVEL")
@@ -200,7 +206,7 @@ def export_set(model):
             if link.from_node.type=="BUMP" and link.to_socket.name=="Normal":
                 links.append((t,link.from_socket,link.to_socket))
                 t.links.remove(link)
-    bpy.ops.export_scene.gltf(filepath=str(assets/(model+'.glb')),export_format='GLB',export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+    bpy.ops.export_scene.gltf(filepath=str(assets/(model+'.glb')),export_format='GLB',export_apply=not animate_face,export_morph=True,export_yup=True,export_cameras=False,export_lights=False)
     for t,src,dst in links: t.links.new(src,dst)
     import json
     with (assets/(model+'.glb')).open('rb') as stream:

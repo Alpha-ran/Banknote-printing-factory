@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact","35-service","36-may","37-reunion","38-chair","39-police","40-booth","02-bar"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact","35-service","36-may","37-reunion","38-chair","39-police","40-booth","02-bar","41-second","42-counter","43-eyes","44-reply"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -202,6 +202,16 @@ func capture() -> void:
 	review.look_at(Vector3(-3.29,1.16,3.46))
 	review.fov=39
 	await shot("40-booth")
+	review.position=Vector3(-7.22,1.68,5.96)
+	review.look_at(Vector3(-7.41,1.18,3.36))
+	await shot("41-second")
+	review.position=Vector3(-2.93,1.89,-3.33)
+	review.look_at(Vector3(-2.95,1.49,-.94))
+	review.fov=42
+	await shot("42-counter")
+	if game.town.cast.rig.May.morphs.is_empty():
+		push_error("No portrait shape keys")
+		failed=true
 	game.cam.current=true
 	game.hud.ui.show()
 	for hint in hints:
@@ -237,6 +247,10 @@ func capture() -> void:
 				review.look_at(Vector3(3.61,1.32,.44))
 				review.fov=39
 				await shot("36-may")
+				review.position=Vector3(4.32,1.56,.36)
+				review.look_at(Vector3(3.61,1.514,.46))
+				review.fov=29
+				await shot("43-eyes")
 			game.cam.current=true
 			game.hud.ui.show()
 			for hint in hints:
@@ -255,6 +269,12 @@ func capture() -> void:
 			review.look_at(Vector3(4.1,1.25,.2))
 			review.fov=35
 			await shot("37-reunion")
+			for t in 26:
+				game.sim.step()
+			review.position=Vector3(4.51,1.61,.54)
+			review.look_at(Vector3(3.63,1.451,.451))
+			review.fov=36
+			await shot("44-reply")
 			if not game.town.cast.people.Chai.visible or game.town.actor.visible:
 				failed=true
 			game.cam.current=true
