@@ -1,0 +1,135 @@
+extends MeshInstance3D
+# Moving-frame Verlet cloth with a sewn top row and elliptical body colliders.
+const H:=1.0/60.0
+var rest:=PackedVector3Array()
+var points:=PackedVector3Array()
+var previous:=PackedVector3Array()
+var edges:=PackedVector3Array()
+var triangles:=PackedInt32Array()
+var cols:=0
+var rows:=0
+var radius:=Vector2.ZERO
+var surface:=ArrayMesh.new()
+var last:=Transform3D.IDENTITY
+var accumulator:=0.0
+var active:=false
+var peak:=0.0
+var steps:=0
+
+func stitch(a:int,b:int) -> void:
+	edges.append(Vector3(a,b,rest[a].distance_to(rest[b])))
+
+func configure(part:String,tint:String) -> void:
+	var apron:=part=="apron"
+	var cuff:=part=="sleeve"
+	cols=16 if apron else (20 if cuff else 32)
+	rows=8 if apron else (4 if cuff else 6)
+	radius=Vector2(.079,.082) if cuff else Vector2(.199,.15)
+	var length:=.34 if apron else (.086 if cuff else .19)
+	var seam:float=-.18 if cuff else .055
+	for r in rows:
+		var t:=float(r)/(rows-1)
+		for c in cols:
+			var a:float=lerpf(-1.03,1.03,float(c)/(cols-1)) if apron else TAU*c/cols
+			var flare:=1.0+t*(.07 if cuff else .21)+(.024+.022*t)*sin(7*a+.84*t)+.018*cos(11*a-1.22*t)
+			rest.append(Vector3(radius.x*sin(a)*flare,seam-length*t+.005*t*sin(a*3),radius.y*cos(a)*flare))
+	points=rest.duplicate()
+	previous=rest.duplicate()
+	for r in rows:
+		for c in cols:
+			var i:=r*cols+c
+			var j:=r*cols+(c+1)%cols
+			var across:=not apron or c<cols-1
+			if across:
+				stitch(i,j)
+			if r==0:
+				continue
+			stitch(i,i-cols)
+			if r>=2:
+				stitch(i,i-2*cols)
+			if across:
+				stitch(i,j-cols)
+				stitch(j,i-cols)
+				triangles.append_array(PackedInt32Array([i-cols,j-cols,i,i,j-cols,j]))
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=Color(tint)
+	mat.roughness=.86
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	material_override=mat
+	mesh=surface
+	redraw()
+
+func solve(frame:Transform3D,inertia:Transform3D) -> void:
+	var gravity:=frame.basis.inverse()*Vector3.DOWN*(9.81*H*H)
+	for i in range(cols,points.size()):
+		var p:=points[i]
+		var shift:Vector3=(inertia*p-p).limit_length(.031)
+		var v:Vector3=(p-previous[i])*.925
+		previous[i]=p
+		points[i]=p+v+shift*.31+gravity+(rest[i]-p)*.041
+	for pass_id in 3:
+		for e in edges:
+			var a:=int(e.x)
+			var b:=int(e.y)
+			var diff:=points[b]-points[a]
+			var delta:=diff*(1.0-e.z/maxf(.00001,diff.length()))*.433
+			if a>=cols:
+				points[a]+=delta
+			if b>=cols:
+				points[b]-=delta
+		for i in range(cols,points.size()):
+			var q:=points[i]
+			var radial:=Vector2(q.x/radius.x,q.z/radius.y)
+			var bound:=.99 if rows==4 else 1.03
+			if radial.length()<bound:
+				radial=radial.normalized()*bound
+				q.x=radial.x*radius.x
+				q.z=radial.y*radius.y
+			points[i]=rest[i]+(q-rest[i]).limit_length(.045)
+			peak=maxf(peak,points[i].distance_to(rest[i]))
+	steps+=1
+
+func advance(dt:float) -> void:
+	var frame:=global_transform
+	if not is_visible_in_tree():
+		active=false
+		return
+	if not active or last.origin.distance_to(frame.origin)>.53:
+		last=frame
+		points=rest.duplicate()
+		previous=rest.duplicate()
+		active=true
+		accumulator=0
+		redraw()
+	accumulator+=clampf(dt,0,.1)
+	var count:=int(accumulator/H)
+	if count==0:
+		return
+	var origin:=last
+	for i in count:
+		var target:=origin.interpolate_with(frame,float(i+1)/count)
+		solve(target,target.affine_inverse()*last)
+		last=target
+	accumulator-=H*count
+	redraw()
+
+func redraw() -> void:
+	var normals:=PackedVector3Array()
+	normals.resize(points.size())
+	for i in range(0,triangles.size(),3):
+		var a:=triangles[i]
+		var b:=triangles[i+1]
+		var c:=triangles[i+2]
+		var n:Vector3=(points[c]-points[a]).cross(points[b]-points[a])
+		normals[a]+=n
+		normals[b]+=n
+		normals[c]+=n
+	for i in normals.size():
+		normals[i]=normals[i].normalized()
+	var arrays:Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=points
+	arrays[Mesh.ARRAY_NORMAL]=normals
+	arrays[Mesh.ARRAY_INDEX]=triangles
+	surface.clear_surfaces()
+	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)

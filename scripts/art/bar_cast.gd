@@ -8,6 +8,8 @@ var stool:Node3D
 var note:Node3D
 var clock:=0.0
 var meeting_now:=false
+var exchange:=0.0
+var cloths:Array=[]
 var previous:=-1
 var fraction:=0.0
 
@@ -58,6 +60,12 @@ func disc(parent:Node3D,at:Vector3,r:float,h:float,tint:String) -> void:
 	parent.add_child(m)
 	m.position=at
 
+func tailor(joint:Node3D,part:String,color:String) -> void:
+	var panel:=preload("res://scripts/art/garment.gd").new()
+	joint.add_child(panel)
+	panel.configure(part,color)
+	cloths.append(panel)
+
 func build(a) -> void:
 	spawn("May","May",Vector3(.94,.96,.95))
 	spawn("Chai","Chai",Vector3.ONE)
@@ -71,6 +79,11 @@ func build(a) -> void:
 	for i in 6:
 		assert(not rig["Seat"+str(i)].morphs.is_empty())
 	dress("Bartender","f2dfb1")
+	tailor(rig.May.Chest,"hem","8a3043")
+	tailor(rig.Waitress.Chest,"apron","135c54")
+	for side in ["L","R"]:
+		tailor(rig.May["Arm"+side],"sleeve","842e42")
+		tailor(rig.Chai["Arm"+side],"sleeve","412831")
 	cake=a.group(people.May,Vector3(0,1.09,.438),"Birthday")
 	disc(cake,Vector3.ZERO,.176,.017,"ccaa6c")
 	disc(cake,Vector3.UP*.063,.148,.112,"f5d4a6")
@@ -117,6 +130,20 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	body.rotation.y=yaw
 	var t:=clock+phase
 	var active_voice:=smoothstep(-.32,.32,sin(.98*clock+phase*1.13)+.22*sin(2.12*t))
+	var pair:=meeting_now and who in ["May","Chai"]
+	var glance:=0.0
+	var response:=0.0
+	if pair:
+		var speaking:=smoothstep(2.05,2.45,exchange)*(1.0-smoothstep(4.52,4.89,exchange))
+		var answer:=smoothstep(5.08,5.41,exchange)*(1.0-smoothstep(7.56,7.91,exchange))
+		active_voice=speaking if who=="Chai" else answer
+		var moment:=exchange-(.31 if who=="May" else 0.0)
+		glance=smoothstep(3.77,4.06,moment)*(1-smoothstep(4.68,4.99,moment))
+		response=smoothstep(7.67,8.55,exchange)
+	elif who.begins_with("Seat"):
+		var idx:=int(who.right(1))
+		var cue:=sin(clock*.94+floori(idx/2.0)*2.37)+.21*sin(clock*1.63)
+		active_voice=smoothstep(.11,.38,cue*(1 if idx%2==0 else -1))
 	var talk:=(sin(t*2.45)+.27*sin(t*4.71))*(.34+.66*active_voice)
 	var blink_time:=fmod(t+phase*.71,3.91+.22*cos(phase))
 	var blink:=smoothstep(0,.076,blink_time)*(1.0-smoothstep(.076,.194,blink_time))
@@ -124,16 +151,24 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	var worry:=.09
 	var relief:=.16+.32*active_voice
 	if who=="May":
-		worry=.77+.15*sin(.95*t) if not meeting_now else .26
-		relief=0
+		worry=.61+.13*sin(.95*t) if not meeting_now else .39+.24*active_voice-.27*response
+		relief=.52*response
 		words*=1-walk
 	if mode=="hurt" or mode=="argue":
 		worry=.91
 		relief=0
+	var fixation:=.15*sin(1.27*t)+.07*sin(t*5.73)
+	if pair:
+		fixation+=(-.21 if who=="Chai" else .25)*glance
+		blink=maxf(blink,1-smoothstep(.0,.114,absf(exchange-(5.18 if who=="May" else 4.75))))
 	for slot in j.morphs:
 		var strength:=0.0
 		match slot[2]:
 			"Blink":strength=blink
+			"LookLeft":strength=maxf(0,-fixation)*(1-blink)
+			"LookRight":strength=maxf(0,fixation)*(1-blink)
+			"LookDown":strength=glance*(1-blink)
+			"Listen":strength=.57*(1-active_voice)*(1-blink)
 			"Speak":strength=words
 			"Worry":strength=worry
 			"Relief":strength=relief
@@ -156,6 +191,12 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 		j.Face.rotation.x+=.16*smoothstep(.19,.91,sin(t*1.55))-.055
 		j.Face.rotation.z-=.043
 		j.Chest.rotation.y*=.35
+	if pair:
+		var nod:=sin((exchange-7.7)*6)*response
+		j.Face.rotation.x=(.091 if who=="Chai" else -.11)+.27*glance+.036*talk+.066*nod
+		j.Face.rotation.y=-j.Chest.rotation.y+.037*sin(t*1.32)
+		j.Face.rotation.z=.047*(1-active_voice)*sin(t*.76)
+		j.Chest.rotation.x+=.056*(1-active_voice)+.047*glance
 	if mode=="hurt":
 		j.Chest.rotation.x+=.36
 	for d in [-1.0,1.0]:
@@ -201,9 +242,19 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 				elbow-=.046*sin(t*1.48)+.04*d
 				turn=-.154
 				spread=.067
+		if pair and who=="Chai":
+			var explain:=active_voice*(.38+.62*beat) if d<0 else active_voice*.25
+			upper=-.18-.36*explain-.17*glance
+			elbow=-.54-.98*explain-.45*response
+			spread=.14+.21*explain
+			turn=-.24
 		j["Arm"+side].rotation=Vector3(upper,d*turn,d*spread)
 		j["Forearm"+side].rotation.x=elbow
 		j["Hand"+side].rotation=Vector3(-.18 if mode=="stop" else .09,0,d*.04)
+		if mode=="cake" or (mode=="serve" and d>0):
+			j["Hand"+side].rotation=Vector3(-.055,d*1.43,.04*d)
+		elif pair and who=="Chai":
+			j["Hand"+side].rotation.y=d*(.42+.71*active_voice)
 	if who=="Riot":
 		stool.visible=true
 		if alarm:
@@ -215,10 +266,10 @@ func act(who:String,at:Vector3,yaw:float,mode:String,phase:float,walk:float=0.0,
 	if who=="May":
 		var left:Vector3=body.to_local(j.HandL.to_global(Vector3(0,-.077,0)))
 		var right:Vector3=body.to_local(j.HandR.to_global(Vector3(0,-.077,0)))
-		cake.position=(left+right)*.5+Vector3(0,.042,.018)
+		cake.position=(left+right)*.5+Vector3(0,.029,.011)
 		cake.rotation.z=clampf((left.y-right.y)*1.6,-.06,.06)
 	if who=="Waitress":
-		tray.position=body.to_local(j.HandL.to_global(Vector3(0,-.072,0)))+Vector3(0,.043,.009)
+		tray.position=body.to_local(j.HandL.to_global(Vector3(0,-.072,0)))+Vector3(0,.029,.009)
 
 func move(who:String,a:Vector3,b:Vector3,time:float,yaw:float,mode:String,seed_value:float) -> void:
 	var path:=b-a
@@ -257,7 +308,10 @@ func update(sim,dt:float) -> bool:
 	var family:=kind in ["may","cake"]
 	var meeting:=family and after and accepted
 	meeting_now=meeting
+	exchange=age
 	if not is_visible_in_tree():
+		for panel in cloths:
+			panel.active=false
 		return meeting
 	for i in 4:
 		var table:float=[-3.29,-3.29,3.29,3.29][i]
@@ -321,4 +375,6 @@ func update(sim,dt:float) -> bool:
 			move("Witness",door,point,age/4.4,-1.5,mode,.77)
 		act("Riot",Vector3(-.22,0,.68),1.51,"chat" if accepted else "argue",2.79)
 		stool.visible=false
+	for panel in cloths:
+		panel.advance(dt*int(s.speed))
 	return meeting

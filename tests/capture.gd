@@ -22,7 +22,7 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
-		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact","35-service","36-may","37-reunion","38-chair","39-police","40-booth","02-bar","41-second","42-counter","43-eyes","44-reply"] and root.size.x==1280:
+		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact","35-service","36-may","37-reunion","38-chair","39-police","40-booth","02-bar","41-second","42-counter","43-eyes","44-reply","45-hands","46-glance","47-listen","48-cloth"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
 		print(path,"   ",image.get_size(),"   ",game.cam.capture(),"   light=",game.lighting)
@@ -253,6 +253,13 @@ func capture() -> void:
 			else:
 				for t in 78:
 					game.sim.step()
+					game.present(.1)
+					if t==57:
+						var mei:Node3D=game.town.cast.people.May
+						review.position=mei.position+Vector3(.94,1.22,1.01)
+						review.look_at(mei.position+Vector3(0,.94,0))
+						review.fov=41
+						await shot("48-cloth")
 				review.position=Vector3(4.83,1.56,.39)
 				review.look_at(Vector3(3.61,1.32,.44))
 				review.fov=39
@@ -261,6 +268,11 @@ func capture() -> void:
 				review.look_at(Vector3(3.61,1.514,.46))
 				review.fov=29
 				await shot("43-eyes")
+				var prop:Node3D=game.town.cast.cake
+				review.position=prop.global_position+Vector3(.42,-.068,.5)
+				review.look_at(prop.global_position+Vector3(0,-.028,0))
+				review.fov=29
+				await shot("45-hands")
 			game.cam.current=true
 			game.hud.ui.show()
 			for hint in hints:
@@ -269,8 +281,9 @@ func capture() -> void:
 		if not game.sim.respond(e.id,e.kind=="may"):
 			failed=true
 		if e.kind=="may":
-			for t in 39:
+			for t in 33:
 				game.sim.step()
+				game.present(.1)
 			game.hud.ui.hide()
 			for hint in hints:
 				hint.hide()
@@ -279,12 +292,41 @@ func capture() -> void:
 			review.look_at(Vector3(4.1,1.25,.2))
 			review.fov=35
 			await shot("37-reunion")
-			for t in 26:
+			for t in 12:
 				game.sim.step()
+				game.present(.1)
+			await shot("46-glance")
+			for t in 19:
+				game.sim.step()
+				game.present(.1)
 			review.position=Vector3(4.51,1.61,.54)
 			review.look_at(Vector3(3.63,1.451,.451))
 			review.fov=36
 			await shot("44-reply")
+			for t in 21:
+				game.sim.step()
+				game.present(.1)
+			review.position=Vector3(3.83,1.66,1.77)
+			review.look_at(Vector3(4.15,1.31,.23))
+			review.fov=39
+			await shot("47-listen")
+			for cloth in game.town.cast.cloths:
+				print("CLOTH ",cloth.steps," peak ",cloth.peak)
+				if cloth.steps<60 or cloth.peak<.0001 or cloth.peak>.046:
+					push_error("Garment motion out of bounds")
+					failed=true
+				for n in cloth.points.size():
+					if not cloth.points[n].is_finite() or (n<cloth.cols and cloth.points[n]!=cloth.rest[n]):
+						push_error("Unstable fabric or loose seam")
+						failed=true
+			for who in ["May","Chai"]:
+				var eyes:=false
+				for entry in game.town.cast.rig[who].morphs:
+					if entry[2]=="LookDown":
+						eyes=true
+				if not eyes:
+					push_error("Missing gaze controls "+who)
+					failed=true
 			if not game.town.cast.people.Chai.visible or game.town.actor.visible:
 				failed=true
 			game.cam.current=true

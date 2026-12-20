@@ -250,6 +250,8 @@ def point(t,z):
     return Vector((x,-y,z))
 def depth(x,z):
     return point(math.asin(max(-1,min(1,x/section(z)[0]))),z).y
+if not npc:
+    joint("Portrait",(0,0,0),"Face")
 if npc:
     from portrait import complexion
     body_skin=skin
@@ -263,6 +265,10 @@ rng=random.Random(seed)
 tear=surface("Waterline","874b3f",0,.53)
 lid=surface("Lid","965a43",0,.73)
 beard=surface("Five o clock","553b32",0,.86)
+iris_edge=surface("Gaze rim","291a17",0,.23)
+iris_body=surface("Gaze honey","59341f",0,.31)
+iris_core=surface("Gaze pupil","140f12",0,.16)
+glint=surface("Gaze catchlight","fff1d8",0,.09)
 for s in [-1,1]:
     oval((s*.075,-.003,.102),(.012,.017,.029),skin,(.15,s*.16,0))
     oval((s*.081,-.014,.105),(.005,.005,.017),shadow)
@@ -271,19 +277,20 @@ for s in [-1,1]:
     def eye(t,v,offset=0):
         x=.0165+.028*t+(.0012 if role in ("Nok","Ton") else -.00085 if role in ("Dara","Som") else 0)
         a=sin(pi*t)**.83
-        z=.119+.0012*t+s*.00031+a*(-.0037+(.0087 if female else .0081)*v)
+        z=.119+.0012*t+s*.00031+a*(-.0037+(.00805 if female else .0081)*v)
         y=depth(x,z)-.00065-.0038*a-offset
         return Vector((x*s,y,z))
     grid([[eye(t/40,v/7) for t in range(41)] for v in range(8)],ivory,False,False)
     # Clipped circular iris arcs share the curvature of the cornea.
-    for mat,rad,offset in [(locks,.0056,.0002),(eyes,.00495,.00036),(hair,.00265,.00052)]:
+    for mat,rad,offset in [(iris_edge,.00545,.00032),(iris_body,.00489,.0005),(iris_core,.00251,.00069)]:
         bands=[]
         for j in range(25):
             t=.495+(j/12-1)*rad/.028
             v=math.sqrt(max(0,rad**2-((t-.495)*.028)**2))/.00714
             bands.append([eye(t,max(.008,min(.992,.53+v*(k/4-1))),offset) for k in range(9)])
         grid(bands,mat,False,False)
-    oval(eye(.438,.742,.00091),(.00081,.0005,.00069),paper,n=10)
+    oval(eye(.481-.064*s,.726,.00124),(.00078,.00062,.00073),glint,n=10)
+    oval(eye(.48+.11*s,.35,.00116),(.00036,.0003,.00033),glint,n=8)
     for dr in [-1,1]:
         strips=[]
         for k in range(8):
@@ -304,10 +311,10 @@ for s in [-1,1]:
         q=x+.001+.004*t; h=z+.0037*(1-t)-.0011*t
         rod((x*s,depth(x,z)-.00046,z),(q*s,depth(q,h)-.00064,h),rng.uniform(.00016,.00039),rng.choice([locks,hair,beard]),5)
     if female:
-        for j in range(32):
-            v=j/32
+        for j in range(39):
+            v=(j+rng.uniform(.05,.9))/39
             q=eye(v,1,.0009)
-            rod(q,q+Vector((s*.0018*v,-.0019,.0011+.0017*v)),.00021,hair,5)
+            rod(q,q+Vector((s*.0014*v,-.0014,.0007+.0012*v+rng.uniform(-.00038,.00038))),.00014,hair,5)
 mouth=[]
 for j in range(7):
     row=[]
@@ -320,7 +327,7 @@ grid(mouth,lips,False,False)
 cord(stubble_tone,[(x,y-.00097,z) for x,y,z in mouth[3]],.00048)
 if npc:
     skin=body_skin
-    joint("Crown",(0,0,0),"Face")
+joint("Crown",(0,0,0),"Face")
 if not npc or role in ("Brawler","Som"):
     for j in range(530 if npc else 3100):
         z=rng.uniform(.023,.078); t=rng.uniform(-1.27,1.27)
@@ -361,12 +368,19 @@ def scalp(a,t,h=0):
     edge=.083+.049*exp(-((aa-1.52)/.64)**2)+.108*exp(-(aa/.978)**6)-.009*exp(-((aa-.88)/.175)**2)-.009*exp(-(aa/.247)**2)+.0011*sin(13*a)+.001*sin(29*a)
     if female:
         edge-=.003*exp(-(aa/.72)**4)+.011*exp(-((aa-1.15)/.24)**2)
+    if role=="May":
+        # A shallow asymmetric curve with receding temples and short down along the edge.
+        edge=.087+.036*exp(-((aa-1.45)/.57)**2)+.096*exp(-(aa/1.087)**5)-.003*exp(-((a+.16)/.31)**2)+.0017*sin(6*a)+.0008*sin(22*a)+.00045*cos(41*a)
     if role=="Som":edge+=.023*exp(-(aa/1.14)**4)
     z=edge+(.24-edge)*t
     v=point(a,z)
     n=Vector((sin(a)*(1-t*t),-cos(a)*(1-t*t),max(0,t)**1.55)).normalized()
     return v+n*(.00072+.0026*t+h)
-grid([[scalp(i*pi/100,j/55) for i in range(200)] for j in range(56)],locks)
+grid([[scalp(i*pi/100,.089+.911*j/55 if role=="May" else j/55) for i in range(200)] for j in range(56)],locks)
+if role=="May":
+    roots=[surface("Fine root "+str(i),c,0,.68) for i,c in enumerate(["b17b5f","926048","69402f","492d23","30201a","221918"])]
+    for i,m in enumerate(roots):
+        grid([[scalp(j*pi/176,i*.015+.016*k,-.00032) for j in range(352)] for k in range(2)],m,False)
 def lock(mat,a,b,c,d,width,depth,segments=10):
     # Cubic centre line with flattened, tapering cross section.
     a,b,c,d=map(Vector,(a,b,c,d))
@@ -436,19 +450,19 @@ if female:
             # Sweep the fringe from the part, laying roots against the scalp.
             for k in range(310):
                 u=k/309
-                start=Vector((-.022,-.091+.117*u,.189+.052*sin(1.61*u)))
+                start=Vector((-.019,-.084+.117*u,.194+.048*sin(1.61*u)))
                 q=Vector((d*.038,-.115+.103*u,.201+.061*u))
                 r=Vector((d*.081,-.104+.076*u,.207-.033*u))
                 tip=Vector((d*rng.uniform(.067,.09),-.042+.04*u,.118+.049*u))
                 offset=Vector((rng.uniform(-.001,.001),rng.uniform(-.002,.002),rng.uniform(-.003,.002)))
                 lock(rng.choice([hair,hair,sable,locks,umber]),start+offset,q+offset,r+offset,tip+offset,.0019 if k%5==0 else .00055,.00071,14)
-            for i in range(118):
-                a=d*(.02+.97*i/118)
-                u=rng.uniform(-.061,.018)
-                lock(rng.choice([hair,locks,sable,umber]),scalp(a,u,.0004),scalp(a+.052*d,.035,.0018),scalp(a+.19*d,.14,.0037),scalp(a+.28*d,.22,.003),rng.uniform(.00022,.00071),.00033,8)
-            for r in range(21):
+            for i in range(482):
+                a=d*(.002+1.38*i/482)
+                u=rng.uniform(-.068,.096)
+                lock(rng.choice([hair,locks,sable,umber]),scalp(a,u,.0004),scalp(a+.052*d,.035,.0018),scalp(a+.19*d,.14,.0037),scalp(a+.28*d,.22,.003),rng.uniform(.000105,.00039),.00018,8)
+            for r in range(10):
                 a=d*rng.uniform(.38,1.23)
-                lock(rng.choice([sable,hair,umber]),scalp(a,.14),scalp(a-.09*d,-.01,.009),(d*.066,-.088,.147),(d*.078,-.046,rng.uniform(.066,.145)),rng.uniform(.00016,.00046),.00024,10)
+                lock(rng.choice([sable,hair,umber]),scalp(a,.14),scalp(a-.09*d,-.01,.009),(d*.066,-.088,.147),(d*.078,-.046,rng.uniform(.066,.145)),rng.uniform(.00008,.00022),.00013,10)
         for r in range(142):
             x=rng.uniform(-.088,.088)
             lock(rng.choice([hair,sable,locks]),(x*.4,.039,.23),(x,.129,.184),(x,.14,.018),(x,.117,rng.uniform(-.196,-.11)),.006,.005)
@@ -531,13 +545,36 @@ for s,side in [(-1,"R"),(1,"L")]:
     else:
         rod((0,0,-.23),(0,0,-.224),.034,red)
     joint("Hand"+side,(0,0,-.263),"Forearm"+side)
-    oval((0,0,-.048),(.027,.045,.062),skin)
-    oval((-s*.019,-.031,-.047),(.019,.018,.044),skin,(.24,s*.35,0))
-    for j in range(4):
-        y=(j-1.5)*.019
-        length=[.063,.071,.065,.052][j]
-        oval((-s*.009,y,-.083-length*.32),(.011,.01,length*.61),skin,(0,s*.31,0))
-        oval((-s*.031,y,-.084-length*.76),(.021,.009,.01),skin,(0,-s*.15,0))
+    # Tapered palm and three articulated phalanges per digit, curved toward the palm.
+    if side=="R":
+        nail=surface("Nail bed","d09078" if female else "bc8067",0,.39)
+        line=surface("Joint folds","945641" if female else "734537",0,.74)
+    def digit(points,radii,thumb=False):
+        rr=[]
+        for h,(x,y,z) in enumerate(points):
+            rx,ry=radii[h]
+            rr.append([(x+rx*cos(k*pi/8),y+ry*sin(k*pi/8),z) for k in range(16)])
+        grid(rr,skin)
+        x,y,z=points[-3]
+        oval((x+s*radii[-3][0]*.94,y,z),(.00125,.0057 if thumb else .00475,.0063),nail,(0,s*.21,0),12)
+        for h in [2,5]:
+            x,y,z=points[h]
+            cord(line,[(x+s*radii[h][0]*cos(a),y+radii[h][1]*sin(a),z+.0004*cos(3*a)) for a in [-.62,-.3,0,.3,.62]],.00023)
+    loft(skin,[(-.092,.012,.031,.001),(-.08,.016,.038,0),(-.048,.019,.039,-.002),(-.018,.021,.033,0),(.012,.024,.029,0)])
+    oval((-s*.009,-.017,-.048),(.015,.019,.032),skin,(.18,-s*.27,0))
+    for k in range(4):
+        y=(k-1.5)*.0176
+        ln=[.071,.079,.073,.058][k]*(.94 if female else 1)
+        r=[.0091,.00935,.00865,.00755][k]*(.92 if female else 1)
+        pts=[]
+        radii=[]
+        for t,f in zip([0,.17,.35,.43,.54,.68,.76,.88,.96,1],[1.1,.99,1.02,.95,.92,.94,.85,.82,.59,.23]):
+            bend=(.012+.002*k if role in ("May","Server") else .023+.004*k)
+            pts.append((s*(.002-bend*t*t),y*(1+.18*t),-.078+.003*abs(k-1)-ln*t))
+            radii.append((r*f,r*f*.95))
+        digit(pts,radii)
+        cord(skin,[(s*.017,y*.45,-.019),(s*.018,y*.78,-.051),(s*.013,y,-.08)],.0013)
+    digit([(-s*(.011+.021*t),-.021-.039*t+.006*t*t,-.029-.069*t) for t in [0,.13,.26,.42,.57,.71,.79,.86,.95,1]],[(r,r*.94) for r in [.015,.014,.013,.012,.011,.011,.01,.009,.006,.002]],True)
 if not npc:
     joint("IcedTea",(-.077,0,-.096),"HandL")
     # Forearm bends up 90 degrees, cup local -Y is then up.
@@ -554,11 +591,11 @@ if npc:
         parts["Chest"][0].scale={"Som":(1.15,1.22,1),"Lek":(.91,.9,1.07),"Ton":(1.06,1,.98)}[role]
     if role=="Brawler":
         parts["Chest"][0].scale=(1.15,1.09,1.03)
-    export_set(role,animate_face=role in ("May","Server","Nok","Dara","Fon","Som","Ton","Lek"))
+    export_set(role,animate_face=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out/("Soi17-"+role+".blend")))
     print("CAST_READY",role)
 else:
-    export_set("Chai")
+    export_set("Chai",animate_face=True)
 if not npc:
     area("Window",(-2,-3,4),225,(1,.88,.72),3)
     area("Fill",(3,-2,2),130,(.74,.89,1),3)

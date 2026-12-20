@@ -58,10 +58,17 @@ def expression(obj):
     center=.118+.0012*(ax-.0165)/.028
     lids=front*np.clip((.013-np.abs(z-center))/.006,0,1)*np.clip((.02-np.abs(ax-.0305))/.005,0,1)
     key("Blink",zero,-.00045*lids,(center-z)*.964*lids)
+    if obj.data.materials[0].name.startswith("Gaze"):
+        # Horizontal excursion follows the local depth of the corneal surface.
+        for direction,label in [(-1,"LookLeft"),(1,"LookRight")]:
+            shift=direction*.00235*front
+            key(label,shift,.36*np.sign(x)*shift,zero)
+        key("LookDown",zero,zero,-.00165*front)
     brow=mask(.021,.136,.016,.007)
     corner=mask(.022,.058,.009,.008)
-    key("Worry",-.0013*np.sign(x)*brow,-.0007*brow,.0028*brow-.00175*corner)
+    key("Worry",-.0013*np.sign(x)*brow,-.0007*brow,.0028*brow-.00148*corner)
     lower=mask(0,.049,.024,.016)*np.clip((.058-z)/.003,0,1)
     key("Speak",zero,.0012*lower,-.0052*lower)
+    key("Listen",zero,-.00042*mask(.031,.11,.014,.009),.0012*mask(.032,.114,.019,.004))
     cheek=mask(.038,.093,.021,.019)
     key("Relief",np.sign(x)*.002*corner,-.001*cheek,.0032*corner+.0016*cheek)
