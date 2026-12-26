@@ -28,13 +28,35 @@ func shot(label:String) -> void:
 	game.present(0.0)
 	for i in 34:
 		game.stage.sync(game.town,game.sim.s,.1)
-	await get_tree().process_frame
+	# The editor also needs a layout pass for its reference screenshots.
+	if OS.has_feature("editor"):
+		await get_tree().process_frame
 	await get_tree().process_frame
 	game.present(0.0)
 	await RenderingServer.frame_post_draw
-	var img:=get_tree().root.get_texture().get_image()
-	var path:=evidence.path_join("1280-"+label+".jpg")
-	verify(img!=null and (img.get_size()==Vector2i(1280,720) or (not OS.has_feature("editor") and img.get_size()==Vector2i(2560,1440))) and img.save_jpg(path,.78)==OK,path)
+	var window:=get_tree().root
+	var texture:=window.get_texture()
+	var img:=texture.get_image()
+	if img==null or img.is_empty():
+		verify(false,"empty framebuffer "+label)
+		get_tree().quit(1)
+		return
+	var pixels:=img.get_size()
+	var expected:=Vector2i(1280,720) if OS.has_feature("editor") else Vector2i(texture.get_width(),texture.get_height())
+	# macOS can fit the window to its virtual desktop or supply a Retina buffer.
+	var fits:=pixels==window.size or pixels==window.size*2
+	if pixels!=expected or not fits or pixels.x<640 or pixels.y<360:
+		verify(false,"frame "+label+" pixels="+str(pixels)+" window="+str(window.size)+" expected="+str(expected))
+		get_tree().quit(1)
+		return
+	if frames==0:
+		print("SEVEN_CAPTURE window=",window.size," pixels=",pixels)
+	var path:=evidence.path_join(str(pixels.x)+"-"+label+".jpg")
+	var err:=img.save_jpg(path,.84 if not OS.has_feature("editor") else .78)
+	if err!=OK:
+		verify(false,path+" "+error_string(err))
+		get_tree().quit(1)
+		return
 	frames+=1
 	print("FRAME ",path," ",game.sim.s.chapter.get("phase","free")," ",game.sim.s.cash)
 

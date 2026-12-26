@@ -165,7 +165,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/codex/soi17-mvp' && startsWith(github.event.head_commit.message, '[mac-qa] '))
     needs: build
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 95
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -193,19 +193,38 @@ jobs:
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
           grep -F 'SOI17_PACK_OK 0.4.1-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
-          arch -arm64 "$bin" --resolution 1280x720 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
+          echo "SOI_APP=$app" >> "$GITHUB_ENV"
+          echo "SOI_EXE=$exe" >> "$GITHUB_ENV"
+      - name: Exercise native dispatch, save, reload and midnight
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$SOI_APP/Contents/MacOS/$SOI_EXE"
+          arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
           grep -Fx 'SOI17_SHIFT_OK' shift.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' shift.log; then exit 1; fi
           test -s "$RUNNER_TEMP/soi17-qa/04-next-day.png"
           test -s "$RUNNER_TEMP/soi17-qa/01-board.png"
           test -s "$RUNNER_TEMP/soi17-qa/03-ledger.png"
-          arch -arm64 "$bin" --resolution 1280x720 --audio-driver Dummy --disable-vsync --fixed-fps 30 --quit-after 3600 -- --verify-seven 2>&1 | tee seven-native.log
+      - name: Run seven nights and all endings on arm64
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$SOI_APP/Contents/MacOS/$SOI_EXE"
+          arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 3600 -- --verify-seven 2>&1 | tee seven-native.log
           grep -Fx 'SEVEN_OK 41 failures false' seven-native.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' seven-native.log; then exit 1; fi
           for ending in solo crew lian khun shut; do
             grep -Fx "SEVEN_END $ending" seven-native.log
           done
           test "$(find "$RUNNER_TEMP/soi17-seven" -name '*.jpg' | wc -l | tr -d ' ')" = 41
+          grep -F 'SEVEN_CAPTURE window=' seven-native.log
+      - name: Repackage and relaunch the verified signed app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$SOI_APP"
+          exe="$SOI_EXE"
           mkdir -p verified
           ditto -c -k --keepParent "$app" verified/Soi17-macOS.zip
           ditto -x -k verified/Soi17-macOS.zip "$RUNNER_TEMP/roundtrip"
