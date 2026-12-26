@@ -42,6 +42,9 @@ func _ready() -> void:
 		lighting = 0
 	hud.toast("巷尾十七号  ·  固定酒吧开局")
 	present(0.0)
+	if "--verify-seven" in OS.get_cmdline_user_args() and OS.get_environment("GITHUB_ACTIONS")=="true":
+		add_child(preload("res://scripts/qa/seven_run.gd").new())
+		return
 	if "--verify-shift" in OS.get_cmdline_user_args() and OS.get_environment("GITHUB_ACTIONS")=="true":
 		add_child(preload("res://scripts/verify_shift.gd").new())
 		return

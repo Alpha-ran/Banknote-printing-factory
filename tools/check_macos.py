@@ -32,6 +32,9 @@ def check(path, engine):
         plist = candidates[0]
         root = plist.removesuffix("Info.plist")
         metadata = plistlib.loads(bundle.read(plist))
+        for key in ("CFBundleVersion", "CFBundleShortVersionString"):
+            if metadata.get(key) != "0.4.1":
+                raise ValueError(f"Wrong {key}: {metadata.get(key)}")
         exe = root + "MacOS/" + metadata["CFBundleExecutable"]
         if not ((bundle.getinfo(exe).external_attr >> 16) & 0o111):
             raise ValueError("App executable has no Unix execute bit")

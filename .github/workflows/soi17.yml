@@ -99,8 +99,8 @@ jobs:
       - name: Run M1, M2 and seven nights through the Godot renderer
         run: bash tools/cloud_check.sh --graphics
       - name: Export approved Mac build
-        if: github.event_name == 'workflow_dispatch'
-        run: bash tools/package_macos.sh --graphics
+        if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/codex/soi17-mvp' && startsWith(github.event.head_commit.message, '[mac-qa] '))
+        run: bash tools/package_macos.sh --after-cloud-check
       - name: Match day and night views from the game
         run: python3 tools/sailom_review.py
       - uses: actions/upload-artifact@v4
@@ -152,7 +152,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Stage the verified package for the Mac runner
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/codex/soi17-mvp' && startsWith(github.event.head_commit.message, '[mac-qa] '))
         uses: actions/upload-artifact@v4
         with:
           name: Soi17-candidate-${{ github.run_id }}
@@ -162,7 +162,7 @@ jobs:
           retention-days: 3
 
   apple-silicon:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/codex/soi17-mvp' && startsWith(github.event.head_commit.message, '[mac-qa] '))
     needs: build
     runs-on: macos-15
     timeout-minutes: 35
@@ -175,6 +175,9 @@ jobs:
         run: |
           set -euo pipefail
           uname -a
+          sw_vers
+          sysctl -n machdep.cpu.brand_string
+          echo "Source $GITHUB_SHA"
           test "$(uname -m)" = arm64
           ditto -x -k Soi17-macOS.zip "$RUNNER_TEMP/play"
           app="$(find "$RUNNER_TEMP/play" -type d -name '*.app' -prune | head -n 1)"
@@ -190,12 +193,19 @@ jobs:
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
           grep -F 'SOI17_PACK_OK 0.4.1-dev' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
-          arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
+          arch -arm64 "$bin" --resolution 1280x720 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 1200 -- --verify-shift 2>&1 | tee shift.log
           grep -Fx 'SOI17_SHIFT_OK' shift.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' shift.log; then exit 1; fi
           test -s "$RUNNER_TEMP/soi17-qa/04-next-day.png"
           test -s "$RUNNER_TEMP/soi17-qa/01-board.png"
           test -s "$RUNNER_TEMP/soi17-qa/03-ledger.png"
+          arch -arm64 "$bin" --resolution 1280x720 --audio-driver Dummy --disable-vsync --fixed-fps 30 --quit-after 3600 -- --verify-seven 2>&1 | tee seven-native.log
+          grep -Fx 'SEVEN_OK 41 failures false' seven-native.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' seven-native.log; then exit 1; fi
+          for ending in solo crew lian khun shut; do
+            grep -Fx "SEVEN_END $ending" seven-native.log
+          done
+          test "$(find "$RUNNER_TEMP/soi17-seven" -name '*.jpg' | wc -l | tr -d ' ')" = 41
           mkdir -p verified
           ditto -c -k --keepParent "$app" verified/Soi17-macOS.zip
           ditto -x -k verified/Soi17-macOS.zip "$RUNNER_TEMP/roundtrip"
@@ -204,7 +214,8 @@ jobs:
           arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
           test "$(grep -cF 'SOI17_PACK_OK 0.4.1-dev' launch.log)" -eq 2
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
-          cp launch.log shift.log verified/
+          cp launch.log shift.log seven-native.log verified/
+          printf '%s\n' "$GITHUB_SHA" > verified/commit.txt
           cd verified
           shasum -a 256 Soi17-macOS.zip | tee SHA256SUMS.txt
       - name: Save native evidence
@@ -215,6 +226,8 @@ jobs:
           path: |
             launch.log
             shift.log
+            seven-native.log
+            ${{ runner.temp }}/soi17-seven/*.jpg
             ${{ runner.temp }}/soi17-qa/*.png
           retention-days: 14
       - uses: actions/upload-artifact@v4
@@ -225,5 +238,7 @@ jobs:
             verified/SHA256SUMS.txt
             verified/launch.log
             verified/shift.log
+            verified/seven-native.log
+            verified/commit.txt
           if-no-files-found: error
           retention-days: 14
