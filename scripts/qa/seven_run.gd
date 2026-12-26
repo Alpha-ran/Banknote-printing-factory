@@ -42,11 +42,13 @@ func shot(label:String) -> void:
 		get_tree().quit(1)
 		return
 	var pixels:=img.get_size()
-	var expected:=Vector2i(1280,720) if OS.has_feature("editor") else Vector2i(texture.get_width(),texture.get_height())
-	# macOS can fit the window to its virtual desktop or supply a Retina buffer.
+	# The macOS ViewportTexture reports points, not necessarily the backing pixel size.
+	# Check the actual readback and its decoded JPEG, never the texture metadata.
 	var fits:=pixels==window.size or pixels==window.size*2
-	if pixels!=expected or not fits or pixels.x<640 or pixels.y<360:
-		verify(false,"frame "+label+" pixels="+str(pixels)+" window="+str(window.size)+" expected="+str(expected))
+	if OS.has_feature("editor"):
+		fits=pixels==Vector2i(1280,720)
+	if not fits or pixels.x<640 or pixels.y<360:
+		verify(false,"frame "+label+" pixels="+str(pixels)+" window="+str(window.size))
 		get_tree().quit(1)
 		return
 	if frames==0:
@@ -55,6 +57,12 @@ func shot(label:String) -> void:
 	var err:=img.save_jpg(path,.84 if not OS.has_feature("editor") else .78)
 	if err!=OK:
 		verify(false,path+" "+error_string(err))
+		get_tree().quit(1)
+		return
+	var saved:=Image.new()
+	var result:=saved.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path))
+	if result!=OK or saved.get_size()!=pixels:
+		verify(false,"JPEG round trip "+label+" "+error_string(result))
 		get_tree().quit(1)
 		return
 	frames+=1
