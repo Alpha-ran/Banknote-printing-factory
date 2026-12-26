@@ -21,7 +21,7 @@ def glow(name,col,rgb):
 honey=glow("Amber filament","ffb345",(1,.36,.07))
 rose=glow("Rose tubing","ff5685",(1,.04,.18))
 aqua=glow("Mint tubing","37eaca",(.03,.83,.68))
-from sailom import teak,walnut,cane,enamel,filament,wine,roundel,runner,marquee
+from sailom import teak,walnut,cane,enamel,filament,wine,roundel,runner,marquee,frond,ivory
 ox=surface("Cordovan upholstery","862636",.04,.42,2)
 felt=surface("Billiards baize","107964",0,.92,2)
 wall=surface("Indigo lime","263345",0,.96,2)
@@ -29,16 +29,24 @@ cream=surface("Ivory ceramic","ebd3a0",.02,.28,2)
 fern=surface("Areca","387545",0,.48)
 amber=surface("Amber glass","b75912",.31,.15)
 green=surface("Bottle green","116044",.26,.12)
+stout=surface("Brown quart","593622",.26,.236)
+flint=surface("Flint green","203d31",.24,.17)
+cobalt=surface("Deep blue glass","162837",.27,.24)
+foil=surface("Bottle foil","cda976",.54,.33)
 def bottle(x,y,z,j):
-    m=[green,amber,blue,amber,ox,green][j%6]
+    m=[flint,stout,cobalt,amber,stout,green][j%6]
     s=rnd.uniform(.8,1.21)
-    r=.069*s
+    r=(.052+.005*(j%4))*s
     disc(x,y,z,r,.248*s,m)
     taper(x,y,z+.248*s,.067*s,r,.028*s,m)
     disc(x,y,z+.315*s,.028*s,.095*s,m)
     disc(x,y,z+.399*s,.034*s,.033*s,[brass,ink,red][j%3])
     disc(x,y,z+.064*s,r+.002,.109*s,[cream,ink,paper,red][j%4])
-    disc(x,y,z+.135*s,r+.003,.014*s,brass)
+    disc(x,y,z+.135*s,r+.003,.009*s,foil)
+    disc(x,y,z+.086*s,r+.003,.005*s,foil)
+    disc(x,y,z+.005*s,r+.002,.008*s,m)
+    disc(x,y,z+.362*s,.029*s,.034*s,[foil,ink,red,wine][j%4])
+    rod((x,y-r,z+.115*s),(x,y-r-.005,z+.115*s),.017*s,wine if j%3 else foil,10)
 def tumbler(x,y,z):
     disc(x,y,z,.066,.021,steel)
     disc(x,y,z+.021,.061,.101,amber)
@@ -49,20 +57,8 @@ def palm(x,y,s):
     taper(x,y,0,.57*s,.23*s,.355*s,teak)
     disc(x,y,.51*s,.373*s,.07*s,brass)
     disc(x,y,.57*s,.345*s,.018*s,ink)
-    for k in range(15):
-        a=k*2.4
-        u=Vector((cos(a),sin(a),0))
-        v=Vector((-sin(a),cos(a),0))
-        def leaf(t):
-            return Vector((x,y,.56*s))+s*(u*(.17*t+.63*t*t)+Vector((0,0,(1.94+.24*(k%4))*t-1.42*t*t)))
-        pts=[leaf(j/7) for j in range(8)]
-        for j in range(7):
-            rod(pts[j],pts[j+1],.012*s,fern,6)
-            if j<2:continue
-            for side in [-1,1]:
-                tip=leaf(j/7)+s*(.165*u+side*.128*v-Vector((0,0,.10)))
-                bm=geom(fern if k%3 else green,0)
-                bm.faces.new([bm.verts.new(co) for co in [pts[j],tip,pts[j+1]]])
+    for k in range(12):
+        frond(x,y,.56*s,s,k*2.4,.56+.063*(k%4),2.04+.21*(k%4),1.34,fern,jade)
 pivot("Parquet",(0,0,0))
 box((0,-.41,-.155),(19.7,12.32,.25),walnut)
 for j in range(48):
@@ -137,7 +133,7 @@ box((2.09,2.68,1.51),(.49,.146,.39),steel,.03,(-.27,0,0))
 box((2.09,2.58,1.535),(.422,.025,.279),ink,0,(-.27,0,0))
 pivot("Bandstand",(0,0,0))
 box((-7.25,3.18,.18),(4.31,4.34,.36),walnut,.05)
-box((-7.25,3.18,.365),(4.19,4.19,.028),ox)
+box((-7.25,3.18,.365),(4.19,4.19,.028),wine)
 box((-7.25,1.004,.28),(4.21,.029,.028),rose)
 for i in range(27):
     x=-9.3+i*.158
@@ -150,7 +146,17 @@ for x in [-8.94,-5.59]:
         rod((x,3.55,z),(x,3.51,z),r*.31,iron)
 for x in [-8.26,-6.24]:
     disc(x,3.61,.38,.036,1.48,steel)
-    taper(x,3.61,1.82,.09,.43,.118,brass)
+    taper(x,3.61,1.82,.059,.43,.087,brass)
+    taper(x,3.61,1.876,.043,.099,.041,brass)
+    disc(x,3.61,1.917,.035,.044,iron)
+    rod((x-.054,3.61,1.953),(x+.054,3.61,1.953),.01,steel,8)
+    for radius in [.169,.284,.388]:
+        z=1.885-.169*(radius-.086)
+        for j in range(42):
+            a=j*pi/21
+            b=(j+1)*pi/21
+            rod((x+radius*cos(a),3.61+radius*sin(a),z),
+                (x+radius*cos(b),3.61+radius*sin(b),z),.004,foil,5)
     for a in [0,2.09,4.19]:rod((x,3.61,.69),(x+.38*cos(a),3.61+.38*sin(a),.39),.019,steel)
 rod((-7.28,3.6,.913),(-7.28,2.812,.913),.538,red)
 ring(-7.28,2.79,.913,.55,.035,.095,steel)
@@ -160,10 +166,38 @@ for x,y,z in [(-7.62,3.17,1.54),(-6.97,3.17,1.54),(-8.18,2.77,.996)]:
     disc(x,y,.39,.025,z-.39,steel)
     disc(x,y,z-.12,.297,.288,red)
     disc(x,y,z+.168,.309,.04,steel)
-    disc(x,y,z+.208,.278,.018,paper)
+    disc(x,y,z+.208,.278,.018,ivory)
+    disc(x,y,z-.131,.304,.028,steel)
+    for k in range(8):
+        a=k*pi/4
+        dx,dy=.301*cos(a),.301*sin(a)
+        disc(x+dx,y+dy,z-.107,.014,.317,steel)
+        disc(x+dx,y+dy,z+.202,.023,.025,iron)
 disc(-6.36,1.68,.38,.205,.037,iron)
 pipe([(-6.36,1.68,.4),(-6.36,1.68,1.82),(-6.73,1.61,2.01)],.022,steel)
 ball((-6.74,1.61,2.01),.077,ink)
+# Bass drum tensioners and the monitor run at the edge of the rug.
+for i in range(10):
+    t=i*pi/5
+    xx,zz=-7.28+.549*cos(t),.913+.549*sin(t)
+    rod((xx,2.736,zz),(xx,3.556,zz),.015,steel,8)
+    rod((xx,2.69,zz),(xx,2.767,zz),.028,brass,8)
+for x in [-8.945,-5.59]:
+    for s in [-1,1]:
+        for z in [.477,1.59]:
+            box((x+s*.298,3.582,z),(.067,.038,.06),steel,.007)
+    for j in range(21):
+        xx=x-.276+.0276*j
+        rod((xx,3.478,.516),(xx,3.478,1.582),.004,iron,5)
+    box((x,3.484,.474),(.149,.018,.046),brass,.004)
+pipe([(-6.36,1.68,.392),(-6.117,1.493,.395),(-5.561,1.487,.391),(-5.251,1.781,.393),
+      (-5.216,2.71,.392),(-5.39,3.602,.391)],.013,ink)
+for j in range(3):
+    pts=[]
+    for k in range(27):
+        angle=k*pi/13
+        pts.append((-5.69+(.211+.014*j)*cos(angle),1.635+.169*sin(angle),.399+.019*j))
+    for a,b in zip(pts,pts[1:]):rod(a,b,.011,ink,6)
 pivot("Stairwell",(0,0,0))
 # A quiet backbar bay in the same joinery as the bottle library.
 for j in range(13):

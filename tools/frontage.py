@@ -6,7 +6,7 @@ from workshop import (bpy,bmesh,Vector,Matrix,geom,box,rod,pipe,ring,pivot,area,
                       surface,export_set,steel,iron,jade,red,brass,ink,plaster,
                       wood,leather,paper,scene,out,pi,sin,cos)
 from sailom import (teak,walnut,cane,wine,enamel,ivory,filament,mint,tube,lit,
-                    runner,roundel,marquee,relief)
+                    runner,roundel,marquee,relief,frond)
 
 rng=random.Random(215)
 lime=relief('Lime over brick','ae9574',.84,'cement')
@@ -41,22 +41,9 @@ def planter(x,y,s):
     cone(x,y,.458*s,.02*s,.26*s,.26*s,shade)
     for j in range(13):
         a=j*2.4
-        u=Vector((cos(a),sin(a),0))
-        v=Vector((-sin(a),cos(a),0))
-        length=rng.uniform(.34,.72)
-        height=rng.uniform(.67,1.48)
-        base=Vector((x,y,.469*s))
-        def pt(t):
-            return base+s*(u*length*t**1.8+Vector((0,0,height*(1.62*t-.83*t*t))))
-        for i in range(8):
-            t=i/8
-            p,q=pt(t),pt(t+.125)
-            rod(p,q,s*.008,leaf,5)
-            if i<2:continue
-            for side in (-1,1):
-                bm=geom(leaf if j%3 else leaf2,0)
-                tip=p+s*(u*.137+v*side*.124*sin(t*pi)-Vector((0,0,.087)))
-                bm.faces.new([bm.verts.new(co) for co in (p,tip,q)])
+        length=rng.uniform(.33,.634)
+        height=rng.uniform(.69,1.396)
+        frond(x,y,.469*s,s,a,length,height*1.73,height*.93,leaf,leaf2)
 
 
 def lantern(x,y,z):
@@ -177,6 +164,16 @@ for side in [-1,1]:
     for i in [-1,0,1]:
         box((x+i*.624,-.611,1.402),(.569,.041,1.21),[glass,wine,glass][i+1])
     roundel(x,-.655,1.493,.265)
+    # Worn brass catches, sash joints and short curved stained-glass fanlights.
+    for dx in [-.624,0,.624]:
+        for k in range(13):
+            a=k*pi/13
+            b=(k+1)*pi/13
+            rod((x+dx+.259*cos(a),-.777,1.624+.247*sin(a)),
+                (x+dx+.259*cos(b),-.777,1.624+.247*sin(b)),.011,brass,6)
+        for k in range(1,4):
+            a=k*pi/4
+            rod((x+dx,-.776,1.624),(x+dx+.259*cos(a),-.776,1.624+.247*sin(a)),.008,brass,6)
     for j in range(17):
         xx=x-.85+j*.103
         h=rng.uniform(.125,.33)
@@ -203,6 +200,10 @@ for side in [-1,1]:
         box((x,-.704,z),(.895,.069,.057),brass,.006)
     box((x,-.699,.423),(.746,.089,.454),walnut)
     box((x,-.754,.423),(.633,.046,.357),enamel)
+    for z in [.281,1.153,2.206]:
+        box((side*.965,-.72,z),(.126,.024,.119),brass,.004)
+        cone(side*.999,-.748,z-.075,.15,.017,.017,steel,8)
+    box((side*.164,-.724,1.18),(.103,.031,.537),brass,.014)
     for z in [.974,1.545]:
         rod((.159*side,-.716,z),(.159*side,-.861,z),.036,brass)
     rod((.159*side,-.86,.965),(.159*side,-.86,1.559),.026,brass)
@@ -221,7 +222,7 @@ for side in [-1,1]:
         box((xx,-1.712,2.38),(.165,.049,.146),wine,.008)
         box((xx,-1.742,2.343),(.161,.019,.017),brass,.002)
     for i in [-1,1]:
-        box((side*2.59+i*.153,-1.056,3.094),(.064,.932,.077),iron)
+        box((side*2.59+i*.153,-1.157,3.094),(.064,1.198,.077),iron)
 box((0,-.883,.042),(2.209,.583,.084),teak)
 box((0,-1.101,.091),(2.133,.118,.022),brass)
 box((0,-.736,2.562),(2.114,.165,.225),amber)
@@ -229,9 +230,9 @@ for j in range(15):
     box((-.969+j*.138,-.838,2.546),(.031,.047,.235),walnut,.003,(0,.55*(-1)**j,0))
 
 pivot('HouseSign',(0,0,0))
-marquee(0,-1.333,3.143,1.125)
+marquee(0,-1.706,3.204,1.07)
 for side in [-1,1]:
-    pipe([(side*2.43,-1.34,3.59),(side*2.43,-1.34,3.708),(side*2.43,-1.01,3.708)],.024,iron)
+    pipe([(side*2.43,-1.61,3.584),(side*2.43,-1.61,3.708),(side*2.43,-1.01,3.708)],.024,iron)
     box((side*3.278,-.84,2.005),(.278,.102,.285),enamel)
 # Blade sign hangs above the pavement at the right hand end.
 pipe([(3.33,-.771,3.33),(3.33,-2.234,3.33),(3.33,-2.234,3.19)],.035,iron)
@@ -287,12 +288,17 @@ for i in range(7):
     for j in range(8):box((-10.078+i*.347,-.964,.256+j*.161),(.284,.064,.099),enamel,.006,(.44,0,0))
 
 pivot('Pavement',(0,0,0))
+# Narrow expansion joints and patched service trenches break the long concrete run.
+for x in [-9.611,-5.77,-2.89,2.89,6.74,9.62]:
+    box((x,-2.748,.001),(.034,3.98,.008),iron,0)
+    for dx in [-.027,.027]:
+        box((x+dx,-2.748,.002),(.014,3.98,.009),slate,0)
 box((0,.892,-.19),(42,11.34,.29),shade)
 for i in range(-22,22):
     for j in range(8):
         x=i*.964+.482
         y=-4.495+j*.582
-        box((x,y,-.028),(.954,.575,.051),slate if rng.random()<.9 else plaster,.006)
+        box((x,y,-.028),(.954,.575,.051),slate if rng.random()<.977 else lime,.006,(0,0,pi*((i*19+j*7)%3==0)))
 runner(-3.478,6,.022)
 for side in [-1,1]:
     for j in range(8):

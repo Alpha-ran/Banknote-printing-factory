@@ -89,7 +89,7 @@ func street(p: Node3D) -> void:
 	var shop:=a.group(p,Vector3(0,0,.68),"Facade")
 	shop_pick=a.pick(shop,"building",Vector3(0,3.1,0),Vector3(6.92,5.95,.57),0)
 	targets.building=shop
-	house_title(p,Vector3(0,3.143,1.333),1.125)
+	house_title(p,Vector3(0,3.204,1.706),1.07)
 	lettering(p,Vector3(-7.12,3.15,.899),"มะม่วง   •   MANGO   15",.365,"edd19f")
 	lettering(p,Vector3(7.12,3.15,.899),"ขายยา    LOTUS   19",.36,"d1e7c9")
 	lettering(p,Vector3(-3.278,2.003,.903),"17",.172,"ffe1b4")
@@ -102,7 +102,7 @@ func street(p: Node3D) -> void:
 	for x in [-7.13,-5.45,5.41]:
 		windows.append(a.lamp(p,Vector3(x,1.64,1.97),"f8be79",.48,3.28))
 	windows.append(a.lamp(p,Vector3(2.063,1.11,2.713),"ff9650",.32,1.61))
-	neons.append(a.lamp(p,Vector3(-.27,3.4,1.955),"ff4764",.7,3.22))
+	neons.append(a.lamp(p,Vector3(-.27,3.29,2.278),"fb5968",.7,2.11))
 	neons.append(a.lamp(p,Vector3(3.37,2.88,2.474),"68e1cb",.6,2.27))
 	var water:=MeshInstance3D.new()
 	var film:=PlaneMesh.new()
@@ -219,4 +219,5 @@ func update_view(_cam, selected: String, night: float, dt: float) -> void:
 		environment.ambient_light_energy=lerpf(0.56,0.39,night)
 		sun.light_energy=lerpf(0.64,0.22,night)
 	for light in neons:
-		light.light_energy = 0.12 + night * 2.95
+		light.light_specular=.06
+		light.light_energy=.14+night*1.78

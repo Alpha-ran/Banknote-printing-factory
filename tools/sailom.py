@@ -53,9 +53,14 @@ def relief(name,colour,rough,kind,metal=0):
     else:
         pits=np.clip((-field-.18)*8,0,1)
         height=.47*fine+fleck*.59+1.73*field-1.64*pits
-        stain+=fine*.11-pits*.3
+        stain=.26*stain+fine*.048-pits*.119
+        height*=.36
         tint[:,:,0]=pits*.029
     base=np.array([int(colour[i:i+2],16) for i in (0,2,4)])/255
+    if kind=='asphalt':
+        stain*=.57
+    if kind=='wood':
+        stain=stain*.63-.046
     rgb=base*np.clip(1+stain*.72,.28,1.53)[:,:,None]+tint
     tree.links.new(texture(mat,'colour',rgb),bs.inputs['Base Color'])
     packed=np.ones_like(rgb)
@@ -92,8 +97,8 @@ wine=surface('House burgundy','682433',.04,.54,2)
 enamel=surface('Sailom deep green','133f39',.23,.35,2)
 ivory=surface('Old ivory tile','d9c190',.05,.37,2)
 filament=lit('Siam opal','ffdc93',(1,.47,.15),1.72)
-tube=lit('Rubine glass','ff8291',(1,.074,.133),2.8)
-mint=lit('Jade glass','86f7d5',(.07,.86,.65),1.7)
+tube=lit('Rubine glass','ff8291',(1,.056,.093),1.22)
+mint=lit('Jade glass','86f7d5',(.05,.78,.54),1.03)
 
 
 def runner(start,rows,z):
@@ -149,7 +154,9 @@ def marquee(x,y,z,size):
         (-1.24,[(.20,.18),(.13,.26),(-.12,.26),(-.20,.18),(-.20,.08),(-.11,.013),(.12,-.018),(.20,-.09),(.20,-.18),(.12,-.26),(-.13,-.26),(-.20,-.19)]),
         (-.60,[(.195*cos(i*pi/14),.26*sin(i*pi/14)) for i in range(29)]),
         (-.13,[(0,.26),(0,-.26)]),
-        (.38,[(-.14,.13),(.016,.26),(.016,-.26)]),
+        (-.13,[(-.104,.26),(.104,.26)]),(-.13,[(-.104,-.26),(.104,-.26)]),
+        (.441,[(-.14,.13),(.016,.26),(.016,-.26)]),
+        (.457,[(-.126,-.26),(.126,-.26)]),
         (.91,[(-.196,.259),(.21,.259),(-.052,-.26)])]
     for shift,line in glyphs:
         for k in (0,len(line)//2,-1):
@@ -159,3 +166,26 @@ def marquee(x,y,z,size):
     panel(1.384,0,.18,.016,.51,.026,brass,.003)
     for b in [-.257,.257]:
         panel(1.95,b,.188,.81,.013,.019,filament,0)
+
+def frond(x,y,z,s,angle,length,rise,fall,green,pale):
+    """A curved areca stem with tapered leaflets, a folded midrib and drooping tips."""
+    u=Vector((cos(angle),sin(angle),0))
+    v=Vector((-sin(angle),cos(angle),0))
+    up=Vector((0,0,1))
+    def axis(t):
+        return Vector((x,y,z))+s*(u*length*t*t+up*(rise*t-fall*t*t))
+    for j in range(10):
+        t=j*.1
+        rod(axis(t),axis(t+.1),.008*s,pale,5)
+        if j<3: continue
+        for d in (-1,1):
+            a=axis(t+.021*d)
+            w=(.095+.123*sin(pi*t))*s
+            end=a+(d*v*.84+u*(.47+.78*t)-up*(.22+.50*t))*w
+            mid=(a+end)*.5+up*.042*s
+            half=(u*.86-v*d*.47)*(.026*s)
+            bm=geom(green if (j+d)%4 else pale,0)
+            pts=[a,mid-half,mid+up*.009*s,mid+half,end]
+            o,b,c,e,f=[bm.verts.new(p) for p in pts]
+            for face in [(o,b,c),(o,c,e),(b,f,c),(c,f,e)]:
+                bm.faces.new(face)
