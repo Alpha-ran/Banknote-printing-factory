@@ -11,6 +11,8 @@ func _initialize() -> void:
 		return
 	call_deferred("capture")
 
+const SAILOM = ["01-street","92-night","93-entry","94-entry","02-bar","11-bar-night","95-music","96-music","97-stage","98-stage"]
+
 func shot(label: String) -> void:
 	game.present(0.0)
 	await process_frame
@@ -22,6 +24,21 @@ func shot(label: String) -> void:
 		failed = true
 		push_error("Cannot capture "+path)
 	else:
+		if root.size.x==1280 and label in SAILOM:
+			var preview:=image.duplicate() as Image
+			preview.resize(960,540,Image.INTERPOLATE_LANCZOS)
+			var quality:=.85
+			var jpg:=preview.save_jpg_to_buffer(quality)
+			while jpg.size()>93600 and quality>.36:
+				quality-=.05
+				jpg=preview.save_jpg_to_buffer(quality)
+			var output:=FileAccess.open("res://build/evidence/sailom-"+label+".jpg",FileAccess.WRITE)
+			if output==null or jpg.is_empty() or jpg.size()>93600:
+				failed=true
+				push_error("Missing comparison preview "+label)
+			else:
+				output.store_buffer(jpg)
+				output.close()
 		if label in ["03-cellar-day","04-cellar-night","13-portrait","14-on-duty","19-rear","20-dorm","21-detail","22-walking","23-wc","24-bunks","15-tools","17-logbook","25-night","26-bills","27-rain","28-van","29-market","30-line","31-market","32-family","33-fight","34-contact","35-service","36-may","37-reunion","38-chair","39-police","40-booth","02-bar","41-second","42-counter","43-eyes","44-reply","45-hands","46-glance","47-listen","48-cloth"] and root.size.x==1280:
 			if image.save_jpg(path.replace(".png",".jpg"),0.88)!=OK:
 				failed=true
@@ -38,6 +55,16 @@ func capture() -> void:
 	game.hud.duration = 0.0
 	game.lighting = 0
 	await shot("01-street")
+	game.lighting=1
+	await shot("92-night")
+	game.cam.zoom(-3)
+	game.cam.aim=Vector2(0,.45)
+	game.lighting=0
+	await shot("93-entry")
+	game.lighting=1
+	await shot("94-entry")
+	game.cam.reset_view()
+	game.lighting=0
 	game.handle("enter")
 	await shot("02-bar")
 	game.lighting=1
@@ -46,6 +73,17 @@ func capture() -> void:
 	game.cam.aim=Vector2(-1.12,2.7)
 	game.cam.frame_map()
 	await shot("12-bar-counter")
+	game.cam.zoom(-1)
+	game.cam.aim=Vector2(-1.12,3.68)
+	game.lighting=0
+	await shot("95-music")
+	game.lighting=1
+	await shot("96-music")
+	game.cam.aim=Vector2(-6.64,3.11)
+	game.lighting=0
+	await shot("97-stage")
+	game.lighting=1
+	await shot("98-stage")
 	game.cam.reset_view()
 	game.lighting=0
 	game.handle("down")

@@ -36,6 +36,10 @@ jobs:
           blender --background --factory-startup --python-exit-code 1 --python tools/bar.py 2>&1 | tee build/bar.log
           grep 'BAR_READY' build/bar.log
           test -s build/models/Soi17-Bar.blend
+          blender --background --factory-startup --python-exit-code 1 --python tools/frontage.py 2>&1 | tee build/frontage.log
+          grep 'FRONTAGE_READY' build/frontage.log
+          test -s build/models/Soi17-Frontage.blend
+          cp models/Frontage.glb build/models/
           blender --background --factory-startup --python-exit-code 1 --python tools/chai.py 2>&1 | tee build/chai.log
           grep 'CHAI_READY' build/chai.log
           test -s build/models/Soi17-Chai.blend
@@ -53,6 +57,8 @@ jobs:
           path: |
             build/models/
             build/blender.log
+            build/bar.log
+            build/frontage.log
           retention-days: 30
       - name: Bundle Noto fonts and license notices
         run: /usr/bin/python3 tools/prepare_fonts.py
@@ -83,6 +89,7 @@ jobs:
           xvfb-run -a "$GODOT_BIN" --render-thread safe --rendering-driver opengl3 --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
           test -s models/Workshop.glb.import
           test -s models/Bar.glb.import
+          test -s models/Frontage.glb.import
           test -s models/Chai.glb.import
           # Godot 4.4.1 Mesa can report RenderingDevice.finalize during editor shutdown.
           # Preserve this diagnostic and require independent fresh-process asset checks.
@@ -94,6 +101,20 @@ jobs:
       - name: Export approved Mac build
         if: github.event_name == 'workflow_dispatch'
         run: bash tools/package_macos.sh --graphics
+      - name: Match day and night views from the game
+        run: python3 tools/sailom_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-Sailom-HD
+          path: build/sailom/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-Sailom-Pairs
+          path: build/pairs/
+          if-no-files-found: error
+          retention-days: 30
       - name: Prepare 2010 scene gallery
         run: python3 tools/review_2010.py
       - name: Upload the review gallery

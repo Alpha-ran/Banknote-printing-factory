@@ -64,6 +64,14 @@ func run() -> void:
 	var worker_id: int = game.town.actor.get_instance_id()
 	var ids: Array = [game.town.machines[0].get_instance_id(),game.town.machines[1].get_instance_id()]
 	check(game.level==0 and game.town.levels.size()==3,"M1-01 initial street")
+	for key in ["HouseSign","ListeningRoom","StepThrough","Pavement","KerbWater"]:
+		check(game.town.levels[0].find_child(key,true,false)!=null,"Sailom exterior "+key)
+	for key in ["HouseSign","MusicArchive","Stairwell"]:
+		check(game.town.levels[1].find_child(key,true,false)!=null,"Sailom interior "+key)
+	await world_click("building",3.41,true)
+	check(game.level==1,"Sailom double-click on sign")
+	game.handle("exit")
+	await wait_frames(3)
 	for cycle in 5:
 		check(game.cam.projection==Camera3D.PROJECTION_ORTHOGONAL and game.cam.step_index==0,"parallel map")
 		check(game.town.shop_pick.collision_layer==1,"M1-04 stable facade")

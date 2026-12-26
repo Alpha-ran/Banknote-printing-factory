@@ -214,7 +214,13 @@ def export_set(model, animate_face=False):
         size=int.from_bytes(stream.read(4),'little')
         stream.read(4)
         materials=json.loads(stream.read(size))['materials']
-        assert not any('normalTexture' in m for m in materials)
+        if model in ('Bar','Frontage'):
+            for name in ('Sailom teak','Smoked walnut','Rattan screen'):
+                mat=next(m for m in materials if m['name']==name)
+                assert 'normalTexture' in mat, name+' missing tangent normals'
+                assert 'metallicRoughnessTexture' in mat['pbrMetallicRoughness'], name+' missing roughness'
+        else:
+            assert not any('normalTexture' in m for m in materials)
         assert any('baseColorTexture' in m['pbrMetallicRoughness'] for m in materials)
 
 def area(name,at,power,color,scale):

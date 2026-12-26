@@ -21,8 +21,7 @@ def glow(name,col,rgb):
 honey=glow("Amber filament","ffb345",(1,.36,.07))
 rose=glow("Rose tubing","ff5685",(1,.04,.18))
 aqua=glow("Mint tubing","37eaca",(.03,.83,.68))
-teak=surface("Oiled teak","6f3922",.03,.36,2)
-walnut=surface("Dark walnut","42221e",0,.48,2)
+from sailom import teak,walnut,cane,enamel,filament,wine,roundel,runner,marquee
 ox=surface("Cordovan upholstery","862636",.04,.42,2)
 felt=surface("Billiards baize","107964",0,.92,2)
 wall=surface("Indigo lime","263345",0,.96,2)
@@ -72,13 +71,7 @@ for j in range(48):
         x=-10.24+i*1.92+(j%3)*.64
         box((x,y,-.025),(1.912,.243,.05),rnd.choice([teak,wood,teak,walnut]),.003)
 # Inlaid terrazzo runner between the double doors and the counter.
-for j in range(14):
-    for i in range(6):
-        x=-1.05+.42*i
-        y=-6.16+j*.42
-        box((x,y,.009),(.412,.412,.018),cream if (i+j)%2 else jade,0)
-        box((x,y,.022),(.127,.127,.01),walnut,0,(0,0,pi/4))
-for side in [-1,1]:box((1.28*side,-3.43,.02),(.033,5.88,.03),brass)
+runner(-6.16,14,.018)
 pivot("BackRoom",(0,0,0))
 box((0,5.58,1.8),(19.6,.22,3.6),wall)
 for x in [-9.38,-5.0,2.9,5.76,9.38]:
@@ -102,14 +95,14 @@ for i in range(5):
             bottle(x-.537+j*.211,4.86,z+.04,rnd.randrange(17))
     for dx in [-.34,.34]:
         box((x+dx,5,.497),(.625,.32,.852),jade,.027)
-        box((x+dx,4.83,.497),(.511,.021,.723),leather)
+        box((x+dx,4.83,.497),(.511,.021,.723),cane)
         ball((x+dx,4.76,.69),.043,brass)
-box((-1.12,4.91,3.04),(5.31,.23,.62),ink)
-for z in [2.76,3.32]:box((-1.12,4.766,z),(5.34,.035,.027),rose)
+pivot("HouseSign",(0,0,0))
+marquee(-1.12,4.842,3.128,.94)
 pivot("Taproom",(0,0,0))
 box((-1.12,2.49,.535),(7.43,1.1,1.07),walnut,.05)
 for j in range(49):
-    box((-4.696+j*.149,1.914,.53),(.129,.097,.912),leather,.022)
+    box((-4.696+j*.149,1.914,.53),(.129,.097,.912),enamel,.022)
 for z in [.1,.98]:box((-1.12,1.84,z),(7.4,.077,.052),brass)
 box((-1.12,2.46,1.108),(7.71,1.4,.16),teak,.06)
 box((-1.12,1.755,1.1),(7.57,.023,.03),honey)
@@ -186,8 +179,9 @@ box((4.44,2.95,1.12),(2.02,3.82,2.24),walnut,.014)
 for i in range(4):
     x=3.69+i*.5
     box((x,1.015,.75),(.472,.07,1.35),teak,.011)
-    for j in range(11):
-        box((x-.185+.037*j,.964,.76),(.018,.033,1.19),walnut,.002)
+    box((x,.968,.76),(.402,.024,1.132),cane,.006)
+    for j in [-1,1]:
+        box((x+.202*j,.949,.76),(.029,.033,1.19),walnut,.002)
     for z in [.195,1.3]:
         box((x,.936,z),(.422,.046,.033),brass,.006)
     box((x,.994,1.85),(.46,.059,.68),ink)
@@ -269,6 +263,52 @@ for side in [-1,1]:
 pivot("IndoorGarden",(0,0,0))
 for x,y in [(-8.78,-.29),(-5.35,.06),(5.45,-.62),(8.93,-.76),(-5.36,-4.99),(5.36,-4.99)]:
     palm(x,y,1.04)
+pivot("MusicArchive",(0,0,0))
+# Pleated edge lighting and brass inlays along the stage.
+for x in [-8.913,-5.598]:
+    for z in [.66,1.67,2.74]:
+        box((x,4.726,z),(.17,.174,.064),brass)
+    rod((x,4.729,.65),(x,4.729,2.977),.036,filament,12)
+roundel(-7.255,4.67,2.545,.691,.19)
+for s in [-1,1]:
+    for j in range(6):
+        x=-7.255+s*(.829+j*.102)
+        h=.703-.081*j
+        rod((x,4.722,2.538-h*.5),(x,4.722,2.538+h*.5),.013,brass,8)
+for x in [-7.41,-3.29,3.29,7.41]:
+    for s in [-1,1]:
+        # Brass nailheads and retaining bands in the banquettes.
+        box((x+1.485*s,-3.59,1.362),(.18,2.81,.019),brass,.005)
+        for j in range(13):
+            ball((x+1.486*s,-4.87+.212*j,1.376),.013,brass)
+        for j in range(4):
+            box((x+s*1.483,-4.613+.689*j,1.374),(.148,.048,.015),walnut,.003)
+    # Each check has a folded chit and a pair of chopsticks.
+    sign=1 if x>0 else -1
+    box((x-.341*sign,-3.528,.945),(.233,.331,.017),wine,.006,(0,0,.186*sign))
+    box((x-.353*sign,-3.504,.957),(.143,.219,.011),paper,0,(0,0,.186*sign))
+    for j in range(2):
+        rod((x+.339+j*.032,-4.46,.944),(x+.421+j*.032,-4.116,.944),.008,brass,7)
+
+# Vinyl crates in the rear gap, plus a playable-looking turntable on the backbar.
+for x in [-8.82,-5.793]:
+    box((x,4.64,.829),(.899,.475,.838),teak,.014)
+    for j in range(17):
+        xx=x-.381+.046*j
+        box((xx,4.628,1.327+rnd.uniform(-.024,.024)),(.036,.356,.364),[ink,wine,paper,enamel,wood][j%5],.003,(0,.077,0))
+xx,yy=-.137,2.61
+box((xx,yy,1.247),(.819,.592,.111),walnut,.022)
+box((xx,yy,1.31),(.77,.544,.03),steel,.009)
+for r,h,m in [(.242,1.329,ink),(.219,1.342,iron),(.207,1.348,ink),(.087,1.354,wine),(.012,1.362,brass)]:
+    disc(xx-.073,yy,h,r,.009,m)
+disc(xx+.284,yy+.174,1.321,.053,.084,iron)
+pipe([(xx+.284,yy+.174,1.406),(xx+.178,yy-.063,1.407),(xx+.091,yy-.108,1.398)],.012,steel)
+box((xx+.092,yy-.11,1.38),(.059,.05,.036),brass,.006)
+for j in range(3):disc(xx+.291,yy-.189+j*.066,1.329,.021,.02,ink)
+for i in range(4):
+    x=-4.591+i*1.764
+    box((x,2.273,1.2),(.228,.114,.019),enamel,.007,(0,0,-.18))
+    box((x,2.273,1.216),(.169,.092,.008),paper,0,(0,0,-.18))
 export_set("Bar")
 area("House lights",(0,-3,7),1150,(1,.6,.39),7)
 area("Stage wash",(-6,2,4),570,(1,.11,.27),4)

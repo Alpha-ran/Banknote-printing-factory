@@ -11,10 +11,10 @@ var levels: Array[Node3D] = []
 var machines := []
 var targets := {}
 var panels := []
-var facades: Array[Node3D] = []
+var rain := ShaderMaterial.new()
+var windows := []
 var shop_pick: Area3D
 var neons := []
-var fan: Node3D
 var pointer: Node3D
 var sun := DirectionalLight3D.new()
 var environment := Environment.new()
@@ -57,61 +57,65 @@ func portal(p: Node3D, at: Vector3, id: String, text: String, floor_id: int) -> 
 	var root := a.group(p,at,id)
 	targets[id] = root
 	a.pick(root,id,Vector3(0,1.30,0.08),Vector3(2.08,2.70,1.30),floor_id)
-	# Keep the street prompt below and in front of the striped canopy.
+	# Keep the street prompt clear of the hanging lamps and the shop sign.
 	var caption_at := Vector3(0,1.20,0.49) if id=="enter" else Vector3(0,1.42,0.12)
 	if id=="down":
 		caption_at=Vector3(0,1.31,.31)
 	var arrow:Label3D=a.sign_text(root,caption_at,text,.34 if id=="down" else .48,"ffd395" if id=="down" else "ffe8af",true)
 	arrow.no_depth_test=true
 
+func lettering(p: Node3D, at: Vector3, words: String, size: float, tint: String, tilt:=0.0) -> void:
+	var letters: Label3D=a.sign_text(p,at,words,size,tint)
+	letters.rotation.x=-tilt
+	letters.outline_size=0
+	letters.font_size=84
+	letters.pixel_size=size/84.0
+	letters.double_sided=false
+
+func house_title(p: Node3D, anchor: Vector3, unit: float) -> void:
+	# The raised Thai lettering occupies the right panel of the brass frame.
+	lettering(p,anchor+Vector3(1.95,.094,.232)*unit,"สายลม",.295*unit,"ffe1ae",.38)
+
 func street(p: Node3D) -> void:
-	a.tiles(p,22,10,true)
-	a.box(p,Vector3(0,-0.19,7.55),Vector3(22,0.22,5.0),"494559")
-	for i in range(-5,6):
-		a.box(p,Vector3(i*2,-0.063,7.4),Vector3(1.0,0.014,0.10),a.CREAM)
-		a.box(p,Vector3(i*2,0.0,4.9),Vector3(0.99,0.19,0.2),a.RED)
-		a.box(p,Vector3(i*2+1,0,4.9),Vector3(0.97,0.19,0.2),a.CREAM)
-	for i in range(-1,2):
-		var shop := a.group(p,Vector3(7.12*i,0,-2.25),"Shop"+str(i+1))
-		facades.append(shop)
-		var wall: String = ["f7b779","f5c999","7eb6a4"][i+1]
-		a.box(shop,Vector3(0,2.78,0),Vector3(6.95,5.56,5.7),wall)
-		a.box(shop,Vector3(0,5.64,0),Vector3(7.05,0.23,5.95),"9e524a")
-		for x in [-2.25,0.0,2.25]:
-			a.box(shop,Vector3(x,4.26,2.89),Vector3(1.56,1.52,0.13),a.TEAL)
-			a.box(shop,Vector3(x,4.26,2.985),Vector3(1.29,1.28,0.08),"254551","gloss")
-			a.box(shop,Vector3(x,4.26,3.04),Vector3(0.055,1.29,0.05),a.CREAM)
-			a.box(shop,Vector3(x,3.52,3.06),Vector3(1.88,0.13,0.42),a.CREAM)
-		for side in [-1,1]:
-			a.box(shop,Vector3(side*2.23,1.29,2.94),Vector3(2.0,1.94,0.18),a.INK)
-			a.box(shop,Vector3(side*2.23,1.35,3.04),Vector3(1.81,1.61,0.05),"316165","gloss")
-			for k in 4:
-				a.box(shop,Vector3(side*2.23,1.48+k*0.16,3.085),Vector3(1.89,0.06,0.08),a.TEAL)
-			a.box(shop,Vector3(side*3.33,1.45,2.99),Vector3(0.23,2.9,0.28),a.TEAL)
-		for j in 17:
-			var stripe: String = a.CREAM if j%2 else [a.TEAL,a.RED,a.GOLD][i+1]
-			a.box(shop,Vector3(j*0.4-3.2,2.83,3.55),Vector3(0.4,0.10,1.52),stripe).rotation.x = 0.214
-			a.box(shop,Vector3(j*0.4-3.2,2.59,4.28),Vector3(0.4,0.23,0.07),stripe)
-		a.box(shop,Vector3(0,1.15,2.96),Vector3(1.99,2.31,0.26),a.INK)
-		a.box(shop,Vector3(0,1.16,3.10),Vector3(1.64,2.22,0.08),"675046" if i else "482539")
-		a.box(shop,Vector3(0,3.25,4.22),Vector3(4.88,0.82,0.18),a.INK)
-		a.sign_text(shop,Vector3(0,3.25,4.36),["MANGO  •  15","SOI   17    /    BAR","LOTUS   19"][i+1],0.43,a.PINK if i==0 else a.CREAM)
-		if i == 0:
-			shop_pick = a.pick(shop,"building",Vector3(0,3.20,2.75),Vector3(6.92,4.6,0.55),0)
-			targets.building = shop
-			neons.append(a.lamp(shop,Vector3(0,2.95,4.62),a.PINK,1.0,5.5))
-			a.box(shop,Vector3(1.39,1.4,3.17),Vector3(0.98,0.47,0.035),a.CREAM).rotation.z = -0.08
-			a.sign_text(shop,Vector3(1.39,1.40,3.21),"今日正常营业",0.14,a.GOLD).rotation.z = -0.08
-	fan = a.group(p,Vector3(-2.35,2.19,1.63),"Fan")
-	for k in 3:
-		a.box(fan,Vector3.ZERO,Vector3(1.08,0.032,0.115),a.WOOD).rotation.y = PI*k/3
-	a.round_part(p,Vector3(-2.35,2.43,1.63),0.061,0.51,a.INK)
-	for x in [-6.5,-3.41,3.54,5.9]:
-		a.plant(p,Vector3(x,0,1.61),1.27)
-	for i in 3:
-		a.round_part(p,Vector3(-4.55+i*0.48,0.30,3.54),0.19,0.6,a.RED)
-		a.round_part(p,Vector3(-4.55+i*0.48,0.42,3.54),0.196,0.10,a.CREAM)
+	var packed:=load("res://models/Frontage.glb") as PackedScene
+	if packed==null:
+		push_error("Missing Blender street")
+		return
+	var front:=packed.instantiate()
+	p.add_child(front)
+	for part in ["Shophouses","Balcony","ServiceDetails","ListeningRoom","HouseSign","Pavement","StepThrough","ListeningPost","Neighbours"]:
+		if front.find_child(part,true,false)==null:
+			push_error("Missing shop group "+part)
+	var shop:=a.group(p,Vector3(0,0,.68),"Facade")
+	shop_pick=a.pick(shop,"building",Vector3(0,3.1,0),Vector3(6.92,5.95,.57),0)
+	targets.building=shop
+	house_title(p,Vector3(0,3.143,1.333),1.125)
+	lettering(p,Vector3(-7.12,3.15,.899),"มะม่วง   •   MANGO   15",.365,"edd19f")
+	lettering(p,Vector3(7.12,3.15,.899),"ขายยา    LOTUS   19",.36,"d1e7c9")
+	lettering(p,Vector3(-3.278,2.003,.903),"17",.172,"ffe1b4")
+	lettering(p,Vector3(-2.034,.85,2.535),"LIVE",.18,"ffe1b4",.32)
+	lettering(p,Vector3(-2.034,.653,2.61),"AFTER FIVE",.096,"b3dfc5",.32)
+	lettering(p,Vector3(-2.034,.434,2.68),"17:00",.123,"ffc879",.32)
+	for side in [-1,1]:
+		windows.append(a.lamp(p,Vector3(side*1.132,1.83,1.23),"ffab60",.7,2.95))
+		windows.append(a.lamp(p,Vector3(side*2.171,1.52,1.062),"ff9544",.6,2.12))
+	for x in [-7.13,-5.45,5.41]:
+		windows.append(a.lamp(p,Vector3(x,1.64,1.97),"f8be79",.48,3.28))
+	windows.append(a.lamp(p,Vector3(2.063,1.11,2.713),"ff9650",.32,1.61))
+	neons.append(a.lamp(p,Vector3(-.27,3.4,1.955),"ff4764",.7,3.22))
+	neons.append(a.lamp(p,Vector3(3.37,2.88,2.474),"68e1cb",.6,2.27))
+	var water:=MeshInstance3D.new()
+	var film:=PlaneMesh.new()
+	film.size=Vector2(24,2.0)
+	water.mesh=film
+	water.name="KerbWater"
+	water.position=Vector3(0,-.127,6.3)
+	water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rain.shader=preload("res://scripts/art/pavement.gdshader")
+	water.material_override=rain
+	p.add_child(water)
 	portal(p,Vector3(0,0,1.55),"enter","↑",0)
+	print("SOI17_FRONTAGE_LOADED ",front.get_child_count())
 
 func bar(p: Node3D) -> void:
 	var packed:=load("res://models/Bar.glb") as PackedScene
@@ -122,11 +126,11 @@ func bar(p: Node3D) -> void:
 	p.add_child(hall)
 	p.add_child(cast)
 	cast.build(a)
-	for part in ["BarSides","Parquet","Taproom","BottleLibrary","Bandstand","Stairwell","Snooker","Booths","IndoorGarden"]:
+	for part in ["BarSides","Parquet","Taproom","BottleLibrary","Bandstand","Stairwell","Snooker","Booths","IndoorGarden","HouseSign","MusicArchive"]:
 		if hall.find_child(part,true,false)==null:
 			push_error("Missing bar group "+part)
 	panels.append([hall.find_child("BarSides",true,false),Vector3.RIGHT,1])
-	a.sign_text(p,Vector3(-1.12,3.05,-4.72),"SOI 17   •   สายลม   /   AFTER FIVE",0.294,"ffb1c1")
+	house_title(p,Vector3(-1.12,3.128,-4.842),.94)
 	a.sign_text(p,Vector3(-7.28,0.92,-2.68),"17",0.30,"351c28")
 	for x in [-3.71,-1.25,1.21]:
 		a.lamp(p,Vector3(x,2.06,-2.68),"ffb368",1.62,3.32)
@@ -180,7 +184,12 @@ func cellar(p: Node3D, cfg: Dictionary) -> void:
 	targets.worker = actor
 
 func update_view(_cam, selected: String, night: float, dt: float) -> void:
-	fan.rotation.y += dt*1.2
+	if active==0:
+		rain.set_shader_parameter("night",night)
+		rain.set_shader_parameter("map_height",_cam.size)
+		rain.set_shader_parameter("tilt_sin",_cam.basis_up.z * -1.0)
+		for light in windows:
+			light.light_energy=lerpf(.48,1.94,night)
 	if active>=2:
 		print_room.spin(dt)
 	for panel in panels:
@@ -201,6 +210,10 @@ func update_view(_cam, selected: String, night: float, dt: float) -> void:
 		environment.ambient_light_color = Color("bfd9cf").lerp(Color("78a6b6"),night)
 		environment.ambient_light_energy=lerpf(0.52,0.347,night)
 	sun.light_energy = lerpf(1.06,0.33,night)*(0.39 if active==2 else 1.0)
+	if active==0:
+		environment.ambient_light_color=Color("e5e3dd").lerp(Color("9fb7d6"),night)
+		environment.ambient_light_energy=lerpf(.54,.31,night)
+		sun.light_energy=lerpf(.88,.29,night)
 	if active==1:
 		environment.ambient_light_color=Color("ffdfc6").lerp(Color("b1a8d9"),night)
 		environment.ambient_light_energy=lerpf(0.56,0.39,night)
