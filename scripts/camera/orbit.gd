@@ -80,7 +80,7 @@ func frame_map() -> void:
 	if vp.y<=0 or vp.x<=0:
 		return
 	var aspect := vp.x/vp.y
-	var bounds: Rect2 = [STREET,ROOM,FACTORY,ALLEY][level]
+	var bounds: Rect2 = [STREET,ROOM,FACTORY,ALLEY,ROOM,ROOM][level]
 	var base := home()
 	var height: float = SCALES[step_index]
 	if level==2:

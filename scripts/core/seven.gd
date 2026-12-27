@@ -5,6 +5,7 @@ const END := {"solo":"独立续租","crew":"员工合伙","lian":"旧街商会�
 const TOOLS := {"bench":"维修台","fan":"宿舍风扇","stage":"舞台灯"}
 const CLUES := ["盖章收据","歌手证词","联名收条"]
 const MAIN := ["","call","table","host","power","dorm","audit","song","rescue"]
+var second:=preload("res://scripts/core/second.gd").new()
 var dirty := false
 var checkpoint := ""
 
@@ -35,6 +36,8 @@ func title(c:Dictionary) -> String:
 	return "第 %d 夜    /    %s"%[c.night,TITLES[c.night]]
 
 func slip(s:Dictionary) -> String:
+	if s.chapter.has("act2"):
+		return second.slip(s)
 	var c:Dictionary=s.chapter
 	return "租单   ·   第 %d 夜   ·   %s   /   %s"%[c.night,TITLES[c.night],"可续租" if s.cash>=c.rent else "还差 ฿%d"%(c.rent-s.cash)]
 
@@ -99,6 +102,9 @@ func ambient(g) -> void:
 	dirty=true
 
 func pulse(g) -> void:
+	if g.s.chapter.has("act2"):
+		second.pulse(g)
+		return
 	var s:Dictionary=g.s
 	var c:Dictionary=s.chapter
 	extra_due(g)
@@ -193,6 +199,8 @@ func contract(s:Dictionary) -> String:
 	return {"won":"加单已交付","miss":"加单已过期","cancel":"已改约","lookup":"加单换补查"}.get(c.extra,"")
 
 func menu(g) -> Array:
+	if g.s.chapter.has("act2"):
+		return second.menu(g)
 	var s:Dictionary=g.s
 	var c:Dictionary=s.chapter
 	var r:Array=s.story.rep
@@ -307,7 +315,7 @@ func menu(g) -> Array:
 		"end":
 			nameplate=END[c.ending]
 			line=c.account+"\n余款 ฿%d   ·   %s\n%s"%[s.cash,clue_list(c),"天亮时，阿猜留下了辞呈。" if c.resigned else "第七桌的故事，到这里告一段落。"]
-			a=[["回到签约前","jumpfinal"],["从分歧夜重玩","replay"],["保存并回街道","leave"]]
+			a=[["第二章   /   会说话的收条","second"],["回到签约前","jumpfinal"],["从分歧夜重玩","replay"],["保存并回街道","leave"]]
 		"replay":
 			nameplate="从哪一夜重新开始"
 			line="恢复当晚开门时的状态，重走的夜晚会更新存档。"
@@ -320,6 +328,8 @@ func active(s:Dictionary) -> bool:
 	return s.order.get("status")=="active" or s.story.deal.get("status")=="active" or s.chapter.extra in ["rush","late","show"]
 
 func available(s:Dictionary) -> bool:
+	if s.chapter.has("act2") and (s.chapter.ending=="shut" or s.chapter.act2.used or s.chapter.act2.step in ["prep","rain"]):
+		return false
 	return s.order.is_empty() and s.story.deal.is_empty() and s.chapter.extra=="" and not s.chapter.ready
 
 func allowed(g,key:String) -> bool:
@@ -333,6 +343,11 @@ func choose(g,key:String) -> bool:
 	var c:Dictionary=s.chapter
 	if c.is_empty():
 		return false
+	if c.has("act2"):
+		return second.choose(g,key)
+	if key=="second" and c.phase=="end":
+		second.open(g)
+		return true
 	if key=="book" and c.phase=="":
 		change_phase(c,"book")
 		return true
@@ -482,6 +497,8 @@ func valid(s:Dictionary) -> bool:
 	for k in schema:
 		if typeof(c.get(k))!=typeof(schema[k]):
 			return false
+	if c.has("act2"):
+		return second.valid(s)
 	if c.night<1 or c.night>8 or c.rent not in [27000,30000] or c.clues<0 or c.clues>7:
 		return false
 	if c.night!=s.last_day+(0 if c.ready else 1) or c.base.size()!=2:

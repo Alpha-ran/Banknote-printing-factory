@@ -82,6 +82,8 @@ func build(t) -> void:
 
 func visitors(s:Dictionary) -> int:
 	var c:Dictionary=s.chapter
+	if c.has("act2") and c.act2.step=="rain" and c.act2.met=="":
+		return 2 if c.ending=="khun" else 1
 	if c.get("ready",false):
 		return 0
 	if c.get("night",0)==6 and not c.done:
@@ -125,7 +127,7 @@ func sync(t,s:Dictionary,dt:float) -> bool:
 		b.act("Seat0",Vector3(5.54,0,1.85),PI*.5,"chat",.61,0,.535)
 	if guests&2:
 		b.act("Seat5",Vector3(8.56,0,1.85),-PI*.5,"chat",3.04,0,.535)
-	if c.is_empty():
+	if c.is_empty() or c.has("act2"):
 		return false
 	blades.rotation.z+=dt*5.8
 	if props.has(c.tool):

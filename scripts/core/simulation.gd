@@ -381,6 +381,8 @@ func quote(who: int) -> int:
 	return [440,740][who]+int(s.story.rep[4+who]/5)*20
 
 func market_block(who: int) -> String:
+	if s.chapter.has("act2") and s.chapter.ending==["khun","lian"][who]:
+		return "独家供货，另一方已退出"
 	if not s.chapter.is_empty():
 		if not campaign.available(s) or not s.chapter.done and s.chapter.night in [1,3,5]:
 			return "本夜另有安排"
@@ -441,11 +443,20 @@ func close_day() -> void:
 	if day <= s.last_day:
 		return
 	var suffix := str(day)
-	book("wage-"+suffix,"阿猜的工资",-int(cfg.wage))
-	book("rent-"+suffix,"酒吧当夜营运分摊",-int(cfg.rent))
-	for i in 2:
-		var m: Dictionary = cfg.machines[i]
-		book("service-"+str(i)+"-"+suffix,"设备维护 · "+m.name,-int(m.maintenance))
+	var second:bool=s.chapter.has("act2")
+	if second and s.chapter.ending=="shut":
+		book("film-"+suffix,"巡回放映场务",440)
+	else:
+		if not second or not s.chapter.resigned:
+			book("wage-"+suffix,"阿猜的工资",-int(cfg.wage))
+		book("rent-"+suffix,"酒吧当夜营运分摊",-int(cfg.rent))
+		for i in 2:
+			var m: Dictionary = cfg.machines[i]
+			book("service-"+str(i)+"-"+suffix,"设备维护 · "+m.name,-int(m.maintenance))
+		if second and s.chapter.ending=="crew":
+			var share:=int(maxi(0,s.cash-s.chapter.act2.opening)/5)
+			if share>0:
+				book("crew-"+suffix,"员工分红",-share)
 	s.days.append({"day":day,"income":s.income,"expense":s.expense,"cash":s.cash})
 	if s.days.size() > 30:
 		s.days.pop_front()

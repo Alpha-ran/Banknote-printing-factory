@@ -5,7 +5,7 @@ const SaveSlot = preload("res://scripts/core/save_slot.gd")
 const District = preload("res://scripts/art/district.gd")
 const MapCamera = preload("res://scripts/camera/orbit.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
-const EXITS := [{"enter":1},{"exit":0,"down":2},{"up":1,"alley":3},{"return_room":2,"van":0}]
+const EXITS := [{"enter":1,"outside":3},{"exit":0,"down":2,"east":4},{"up":1,"alley":3},{"return_room":2,"van":0,"screen":5},{"west":1,"cinema":5},{"lounge":4,"dock":3}]
 var sim := Simulation.new()
 var slot := SaveSlot.new()
 var town := District.new()
@@ -18,6 +18,7 @@ var request := {}
 var last_change := -1000
 var last_click := Vector2(-10000,-10000)
 var stage := preload("res://scripts/art/chapter_stage.gd").new()
+var wings:=preload("res://scripts/art/second_stage.gd").new()
 var sandbox
 var last_phase:="~"
 var preview_only := false
@@ -31,6 +32,7 @@ func _ready() -> void:
 	add_child(town)
 	town.build(sim.cfg)
 	stage.build(town)
+	wings.build(town)
 	town.actor.position = sim.position()
 	add_child(cam)
 	add_child(hud)
@@ -84,7 +86,8 @@ func present(dt: float) -> void:
 	town.update_view(cam,selected,night,dt)
 	if stage.sync(town,sim.s,dt):
 		town.actor.visible=false
-	if level>=2:
+	wings.sync(town,sim,dt)
+	if level in [2,3]:
 		town.print_room.shift(sim)
 	if not sim.message.is_empty():
 		hud.toast(sim.message)
@@ -100,11 +103,16 @@ func present(dt: float) -> void:
 	hud.chapter_refresh(sim,level)
 
 func travel(key: String) -> void:
+	var locked:=sim.s.chapter.has("act2") and sim.s.chapter.get("ending")=="shut"
+	if (locked and key not in ["outside","van"]) or (not locked and key=="outside"):
+		return
 	if not EXITS[level].has(key):
 		return
 	request.clear()
 	last_change = Time.get_ticks_msec()
 	close()
+	if level==2 and sim.s.chapter.has("act2") and sim.s.chapter.resigned:
+		sim.assign(-1)
 	level = EXITS[level][key]
 	town.show_level(level)
 	cam.go(level)
@@ -122,7 +130,9 @@ func choose(key: String, twice: bool) -> void:
 		if key=="lease" and sim.s.chapter.phase=="lease":
 			handle("n_open")
 		return
-	if EXITS[level].has(key):
+	if key.begins_with("spot_") and sim.s.chapter.has("act2") and wings.valid_click(town,key):
+		chapter_action(key)
+	elif EXITS[level].has(key):
 		travel(key)
 	elif key == "building" and level == 0:
 		if twice:
@@ -177,6 +187,10 @@ func handle(key: String) -> void:
 		"scene_event":
 			if sim.s.pending.is_empty():
 				return
+			if level==5:
+				travel("lounge")
+			if level==4:
+				travel("west")
 			if level==3:
 				travel("return_room")
 			if level==0:
@@ -337,13 +351,13 @@ func store_chapter() -> bool:
 	return success
 
 func chapter_action(key:String) -> void:
-	if key in ["start","resume"]:
+	if key in ["start","resume","continue2"]:
 		if not sim.s.chapter.is_empty() or level!=0:
 			return
 		var fresh:=Simulation.new()
 		var campaign_slot:=SaveSlot.new()
-		campaign_slot.path="user://seven.sav"
-		if key=="resume":
+		campaign_slot.path="user://sailom.sav" if key=="continue2" else "user://seven.sav"
+		if key!="start":
 			var old:=campaign_slot.restore(fresh)
 			if old.is_empty():
 				old=campaign_slot.restore(fresh,true)
@@ -391,6 +405,13 @@ func chapter_action(key:String) -> void:
 		return
 	if not sim.campaign.choose(sim,key):
 		return
+	if sim.s.chapter.has("act2"):
+		if key=="second":
+			slot.path="user://sailom.sav"
+		if key in ["second","next2"]:
+			frame(0 if sim.s.chapter.ending=="shut" or sim.s.chapter.act2.night==7 else 1,Vector2.ZERO,0)
+		direct()
+		return
 	if key in ["open","rush","next","listen","rescue"]:
 		frame(2,Vector2.ZERO,0)
 	elif key=="wait":
@@ -408,6 +429,16 @@ func direct() -> void:
 	if sim.s.chapter.is_empty():
 		return
 	var c:Dictionary=sim.s.chapter
+	if c.has("act2"):
+		if c.phase!="" and last_phase!=c.phase:
+			close()
+			hud.drawer=false
+			hud.nav.hide()
+			request.clear()
+		last_phase=c.phase
+		if sim.campaign.dirty:
+			store_chapter()
+		return
 	if last_phase!=c.phase:
 		last_phase=c.phase
 		if c.phase!="":

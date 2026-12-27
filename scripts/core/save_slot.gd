@@ -81,7 +81,7 @@ func read_checked(file: String, sim) -> Dictionary:
 		return {}
 	if not root.level is int or not root.light is int or not root.cut is bool:
 		return {}
-	if root.level not in [0,1,2,3] or root.light not in [-1,0,1]:
+	if root.level not in [0,1,2,3,4,5] or root.light not in [-1,0,1]:
 		return {}
 	if not root.remainder is float or not is_finite(root.remainder) or root.remainder < 0.0:
 		return {}
@@ -130,6 +130,8 @@ func read_checked(file: String, sim) -> Dictionary:
 			return {}
 		if s.fault[i] and (s.batches[i] == 0 or int(s.batches[i])%5 != 0 or s.progress[i] != 0):
 			return {}
+	if s.chapter.has("act2") and s.chapter.get("ending")=="shut" and root.level not in [0,3]:
+		return {}
 	if not valid_worker(s,sim) or not valid_events(s,sim) or not valid_accounts(s,sim):
 		return {}
 	if not valid_order(s,sim):

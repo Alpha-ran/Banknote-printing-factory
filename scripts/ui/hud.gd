@@ -59,6 +59,7 @@ var options:VBoxContainer
 var page_key:=""
 var enter_story:Button
 var resume_story:Button
+var second_story:Button
 var restart:Button
 var confirm_restart:ConfirmationDialog
 var business: Array[Button] = []
@@ -259,6 +260,7 @@ func build(font: Font) -> void:
 	skin(actions,"quick")
 	var quick:=row(actions)
 	enter_story=button(quick,"七夜主线","n_start",BLUSH)
+	second_story=button(quick,"继续第二章","n_continue2",BLUSH)
 	resume_story=button(quick,"继续七夜","n_resume",BLUSH)
 	restart=button(route,"重新开始七夜","restart_confirm",INK)
 	confirm_restart=ConfirmationDialog.new()
@@ -287,7 +289,10 @@ func build(font: Font) -> void:
 	buttons.alley=button(route,"↓","alley",INK)
 	buttons.return_room=button(quick,"↑","return_room",INK)
 	buttons.van=button(quick,"→","van",GOLD)
-	for portal_id in ["enter","exit","up","down","alley","return_room","van"]:
+	var doors:Dictionary={"east":"→","west":"←","cinema":"→","lounge":"←","dock":"↓","screen":"↑","outside":"↓"}
+	for door in doors:
+		buttons[door]=button(quick,doors[door],door,GOLD)
+	for portal_id in doors.keys()+["enter","exit","up","down","alley","return_room","van"]:
 		buttons[portal_id].add_theme_font_size_override("font_size",19)
 		buttons[portal_id].custom_minimum_size=Vector2(46,35)
 	event_box = panel(Vector2.ZERO,BLUSH)
@@ -367,7 +372,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	clock_panel.position=Vector2(screen.x-clock_panel.size.x-20,16)
 	deck.position=Vector2(minf(screen.x*.30,screen.x-actions.size.x-deck.size.x-55) if level==2 and screen.x>=1100 else 20,screen.y-deck.size.y-16)
 	actions.position=Vector2(screen.x-actions.size.x-20,screen.y-actions.size.y-16)
-	place.text = ["曼谷街头","酒吧   /   1F","工厂   /   B1","装卸后巷"][level]
+	place.text = ["曼谷街头","酒吧   /   1F","工厂   /   B1","装卸后巷","酒吧   /   东厅","酒吧   /   放映间"][level]
 	wallet.text="฿  %s"%s.cash
 	wallet.visible=not preview
 	stats.text=sim.time_text()
@@ -376,7 +381,9 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 	split.text = "剖切视图" if cut else "内部视图"
 	scale_label.text = ["100%","120%","150%","200%"][cam.step_index]
 	for key in buttons:
-		buttons[key].visible = key in [["enter"],["exit","down"],["worker","m0","m1","up","alley"],["return_room","van"]][level]
+		buttons[key].visible = key in [["enter"],["exit","down","east"],["worker","m0","m1","up","alley"],["return_room","van","screen"],["west","cinema"],["lounge","dock"]][level]
+		if s.chapter.has("act2") and s.chapter.ending=="shut":
+			buttons[key].visible=key==("outside" if level==0 else "van")
 	for i in 3:
 		var rate: int = [1,2,4][i]
 		var active: bool=rate==s.speed
@@ -385,7 +392,7 @@ func refresh(sim, cam, level: int, lighting: int, cut: bool, dt: float, target: 
 			speed.set_meta("active",active)
 			speed.add_theme_color_override("font_color",INK if active else Color("f2d5fa"))
 			speed.add_theme_stylebox_override("normal",style(Color("ff83ad") if active else Color.TRANSPARENT,Color.TRANSPARENT,9,20))
-	status.text = ["曼谷   /   2010","巷尾十七号   /   2010","选一台机器，安排阿猜值守。","曼谷   /   2010"][level]
+	status.text = ["曼谷   /   2010","巷尾十七号   /   2010","选一台机器，安排阿猜值守。","曼谷   /   2010","东厅   /   长桌与茶座","放映间   /   现场配音"][level]
 	if level == 2 or not s.tour:
 		status.text = "%s    /    青轮 %s %d%%    ·    红匣 %s %d%%    ·    已交付 %d 批" % [sim.task_text(),sim.status(0),percent(sim,0),sim.status(1),percent(sim,1),s.paid[0]+s.paid[1]]
 	if level==3:
@@ -646,6 +653,7 @@ func chapter_refresh(g,level:int) -> void:
 	var saved:bool=in_street and (FileAccess.file_exists("user://seven.sav") or FileAccess.file_exists("user://seven.sav.bak"))
 	enter_story.visible=in_street and not saved
 	resume_story.visible=saved
+	second_story.visible=in_street and (FileAccess.file_exists("user://sailom.sav") or FileAccess.file_exists("user://sailom.sav.bak"))
 	restart.visible=saved
 	tab.visible=not c.is_empty() and c.phase==""
 	sheet.visible=not c.is_empty() and c.phase!=""
@@ -655,6 +663,13 @@ func chapter_refresh(g,level:int) -> void:
 			ui.get_node("Controls").show()
 		page_key=""
 		return
+	var ii:=c.has("act2")
+	if ii and c.ending=="shut":
+		order_button.hide()
+	if ii and c.resigned:
+		buttons.worker.text="顶班"
+	else:
+		buttons.worker.text="阿猜"
 	if c.ready:
 		stats.text="第 %d 夜    /    打烊"%c.night
 	if c.phase!="":
@@ -663,10 +678,15 @@ func chapter_refresh(g,level:int) -> void:
 		notice.hide()
 		actions.hide()
 		ui.get_node("Controls").hide()
-		if page_key!=c.phase+str(c.night)+c.ending+c.tool+str(c.swapped)+str(s.tick):
-			page_key=c.phase+str(c.night)+c.ending+c.tool+str(c.swapped)+str(s.tick)
+		var key_page:String=c.phase+str(c.night)+c.ending+c.tool+str(c.swapped)+str(s.tick)
+		if ii:
+			key_page+=str(c.act2)
+		if page_key!=key_page:
+			page_key=key_page
 			var entry:Array=g.campaign.menu(g)
-			heading.text="SOI   17    /    第 %02d 夜     ·     %s"%[c.night,"已结账" if c.ready else "时间暂停"]
+			heading.text="SOI   17    /    第 %02d 夜     ·     %s"%[c.act2.night if ii else c.night,"已结账" if c.ready else "时间暂停"]
+			if ii:
+				heading.text="第二章    /    第 %02d 夜    ·    暂停"%c.act2.night
 			page_title.text=entry[0]
 			page_body.text=entry[1]
 			for child in options.get_children():
@@ -684,6 +704,13 @@ func chapter_refresh(g,level:int) -> void:
 	tab.text=g.campaign.slip(s)
 	tab.reset_size()
 	tab.position=Vector2(20,ui.size.y-139)
+	if ii:
+		objective.visible=true
+		objective.text=g.campaign.second.hint(c)
+		status.text="押金待付 ฿%d   /   "%g.campaign.second.due(c.act2)+("巡回放映" if c.ending=="shut" else ("店主顶班" if c.resigned else g.task_text()))
+		if notice.visible:
+			notice.position.y=ui.size.y-198
+		return
 	if c.extra in ["rush","late","show"]:
 		objective.text="加单   /   "+g.campaign.contract(s)
 	elif s.story.deal.get("status")!="active" and s.order.get("status")!="active":

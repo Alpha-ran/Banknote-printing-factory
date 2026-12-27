@@ -76,8 +76,12 @@ for x in [-9.38,-5.0,2.9,5.76,9.38]:
 for z in [.14,1.1,3.25]:box((0,5.35,z),(19.42,.17,.105),teak)
 pivot("BarSides",(0,0,0))
 for x in [-9.62,9.62]:
-    box((x,-.4,1.61),(.19,12,3.22),wall)
-    for z in [.93,3.17]:box((x,-.4,z),(.23,12,.07),brass)
+    for y,d in ([(-.4,12)] if x<0 else [(-4.18,4.44),(2.81,5.58)]):
+        box((x,y,1.61),(.19,d,3.22),wall)
+        for z in [.93,3.17]:box((x,y,z),(.23,d,.07),brass)
+pivot("EastEntrance",(0,0,0))
+from wings import jamb, build
+jamb(9.44,aqua)
 pivot("BottleLibrary",(0,0,0))
 for i in range(5):
     x=-4.02+1.45*i
@@ -343,6 +347,7 @@ for i in range(4):
     x=-4.591+i*1.764
     box((x,2.273,1.2),(.228,.114,.019),enamel,.007,(0,0,-.18))
     box((x,2.273,1.216),(.169,.092,.008),paper,0,(0,0,-.18))
+build(disc,taper,palm,bottle,tumbler,honey,rose,aqua,wall,cream,ox)
 export_set("Bar")
 area("House lights",(0,-3,7),1150,(1,.6,.39),7)
 area("Stage wash",(-6,2,4),570,(1,.11,.27),4)

@@ -40,6 +40,10 @@ if [[ "${1:-}" == "--graphics" ]]; then
     draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/seven.gd 2>&1 | tee build/seven.log
     if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' build/seven.log; then exit 1; fi
     grep -q 'SEVEN_OK 41 failures false' build/seven.log
+    mkdir -p build/second
+    draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/second.gd 2>&1 | tee build/second.log
+    if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' build/second.log; then exit 1; fi
+    grep -q 'SECOND_OK 5 routes' build/second.log
     for size in 1280x720 1920x1080; do
         # Virtual displays have no physical sound card. Keep the normal graphics backend.
         draw_scene --audio-driver Dummy --disable-vsync --path . --resolution "$size" --script res://tests/capture.gd 2>&1 | tee "build/capture-$size.log"

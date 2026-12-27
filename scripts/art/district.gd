@@ -34,7 +34,7 @@ func build(cfg: Dictionary) -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 42.0
 	add_child(sun)
-	for level_name in ["Soi17","Bar","Cellar"]:
+	for level_name in ["Soi17","Bar","Cellar","LaneDoors","Supper","Cinema"]:
 		levels.append(a.group(self,Vector3.ZERO,level_name))
 	street(levels[0])
 	bar(levels[1])
@@ -142,6 +142,21 @@ func bar(p: Node3D) -> void:
 	neons.append(a.lamp(p,Vector3(-1.13,2.68,-4.16),"ff4476",1.0,4.18))
 	portal(p,Vector3(4.44,0,-1.18),"down","↓",1)
 	portal(p,Vector3(0,0,5.12),"exit","←",1)
+	portal(p,Vector3(8.85,0,.97),"east","→",1)
+	for i in [4,5]:
+		var wing:Node3D=levels[i]
+		hall.find_child("EastHall" if i==4 else "SoundRoom",true,false).reparent(wing,false)
+		for x in [-6.7,0,6.7]:
+			a.lamp(wing,Vector3(x,2.23,-2.41),"ffbc77" if i==4 else "fab071",1.65,4.7)
+			a.lamp(wing,Vector3(x,2.13,3.04),"ffad65" if i==4 else "83dacc",1.37,4.28)
+		neons.append(a.lamp(wing,Vector3(-3.72,2.56,-4.29),"ff4978",1.17,4.8))
+		neons.append(a.lamp(wing,Vector3(5.71,2.73,-3.75),"55ffe1",1.67,4.6))
+		portal(wing,Vector3(-8.85,0,.97),"west" if i==4 else "lounge","←",i)
+	portal(levels[4],Vector3(8.85,0,.97),"cinema","→",4)
+	portal(levels[5],Vector3(6.44,0,5.07),"dock","↓",5)
+	portal(levels[3],Vector3(-2.35,0,7.78),"screen","↑",3)
+	portal(levels[0],Vector3(-5.76,0,3.85),"outside","↓",0)
+	targets.outside.hide()
 	print("SOI17_BAR_LOADED ",hall.get_child_count())
 
 func cellar(p: Node3D, cfg: Dictionary) -> void:
@@ -190,7 +205,7 @@ func update_view(_cam, selected: String, night: float, dt: float) -> void:
 		rain.set_shader_parameter("tilt_sin",_cam.basis_up.z * -1.0)
 		for light in windows:
 			light.light_energy=lerpf(.48,1.94,night)
-	if active>=2:
+	if active in [2,3]:
 		print_room.spin(dt)
 	for panel in panels:
 		if panel[2] == active or (active==3 and panel[2]==2):
@@ -214,7 +229,7 @@ func update_view(_cam, selected: String, night: float, dt: float) -> void:
 		environment.ambient_light_color=Color("e5e3dd").lerp(Color("9fb7d6"),night)
 		environment.ambient_light_energy=lerpf(.54,.31,night)
 		sun.light_energy=lerpf(.88,.29,night)
-	if active==1:
+	if active in [1,4,5]:
 		environment.ambient_light_color=Color("ffdfc6").lerp(Color("b1a8d9"),night)
 		environment.ambient_light_energy=lerpf(0.56,0.39,night)
 		sun.light_energy=lerpf(0.64,0.22,night)

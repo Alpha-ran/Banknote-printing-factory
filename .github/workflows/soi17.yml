@@ -98,6 +98,14 @@ jobs:
           test -n "$(find .godot/imported -name 'Workshop.glb-*.scn' -size +0c -print -quit)"
       - name: Run M1, M2 and seven nights through the Godot renderer
         run: bash tools/cloud_check.sh --graphics
+      - name: Keep chapter two scene proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-Chapter-II
+          path: build/second/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Export approved Mac build
         if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/codex/soi17-mvp' && startsWith(github.event.head_commit.message, '[mac-qa] '))
         run: bash tools/package_macos.sh --after-cloud-check
