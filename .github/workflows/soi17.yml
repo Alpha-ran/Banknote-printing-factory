@@ -10,6 +10,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  story:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify narrative rules before importing art
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/4.4.1-stable"
+          editor="Godot_v4.4.1-stable_linux.x86_64"
+          for file in SHA512-SUMS.txt "$editor.zip"; do
+            curl -fsSL --max-time 75 --retry 2 "$base/$file" -o "$RUNNER_TEMP/$file"
+          done
+          ( cd "$RUNNER_TEMP" && awk -v file="$editor.zip" '$2==file || $2=="*"file {print $1 "  " file}' SHA512-SUMS.txt | sha512sum --check --strict - && unzip -q "$editor.zip" )
+          chmod +x "$RUNNER_TEMP/$editor"
+          "$RUNNER_TEMP/$editor" --headless --path . --script res://tests/rules.gd 2>&1 | tee "$RUNNER_TEMP/rules.log"
+          grep -Eq 'Checks [1-9][0-9]* failures 0' "$RUNNER_TEMP/rules.log"
+          ! grep -E 'SCRIPT ERROR:|ERROR:' "$RUNNER_TEMP/rules.log"
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -22,8 +42,11 @@ jobs:
           persist-credentials: false
       - name: Set up display, font and OpenGL
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends blender python3-numpy xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0
+          set -euo pipefail
+          opts=(-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::ForceIPv4=true)
+          sudo timeout 150 apt-get "${opts[@]}" update -qq || sudo timeout 150 apt-get "${opts[@]}" update
+          packages=(blender python3-numpy xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri libgl1 fonts-noto-cjk fonts-noto-core python3-fonttools libxinerama1 libxcursor1 libxrandr2 libxi6 libasound2t64 libpulse0)
+          sudo timeout 300 apt-get "${opts[@]}" install -y --no-install-recommends "${packages[@]}" || sudo timeout 300 apt-get "${opts[@]}" install -y --no-install-recommends "${packages[@]}"
       - name: Build Blender scene, export GLB and render inspection view
         run: |
           set -euo pipefail
