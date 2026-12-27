@@ -279,7 +279,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				last_click = event.position
 				var origin := cam.project_ray_origin(event.position)
 				request = {"ray":cam.project_ray_normal(event.position),"origin":origin,
-					"level":level,"double":event.double_click}
+					"level":level,"position":event.position,"double":event.double_click}
 			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
 				cam.zoom(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -308,6 +308,25 @@ func _physics_process(_delta: float) -> void:
 	request = {}
 	if click.level != level:
 		return
+	# A task marker may share a surface with a permanent interaction (the client table).
+	# Test the visible screen-space ring first, including its floating diamond.
+	if sim.s.chapter.has("act2") and click.has("position"):
+		var hit_key:=""
+		var nearest:=INF
+		for key in wings.marks:
+			var mark:Node3D=wings.marks[key][0]
+			if not mark.is_visible_in_tree():
+				continue
+			var point:Vector2=click.position
+			var base:=cam.unproject_position(mark.global_position)
+			var top:=cam.unproject_position(wings.marks[key][2].global_position)
+			var distance:=point.distance_to(Geometry2D.get_closest_point_to_segment(point,base,top))
+			if distance<nearest and distance<=maxf(19.0,cam.unproject_position(mark.global_position+Vector3.RIGHT*.53).distance_to(base)):
+				nearest=distance
+				hit_key="spot_"+key
+		if not hit_key.is_empty():
+			choose(hit_key,click.double)
+			return
 	var ray := PhysicsRayQueryParameters3D.create(click.origin,click.origin+click.ray*90.0,1 << level)
 	ray.collide_with_areas = true
 	ray.collide_with_bodies = false

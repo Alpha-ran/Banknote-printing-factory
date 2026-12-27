@@ -1,6 +1,8 @@
 extends RefCounted
 
-const POS:={"desk":Vector3(-5.96,.76,3.86),"stall":Vector3(-3.88,.9,3.67),"album":Vector3(-5.93,.91,3.86),"return_photo":Vector3(5.02,1.09,3.43),"phone":Vector3(5.94,1.14,-1.73),"long":Vector3(0,1.04,-2.33),"file":Vector3(-6.2,.91,-1.75),"invite":Vector3(5.89,.76,3.84),"bowl":Vector3(0,1,-2.33),"dial":Vector3(5.94,1.14,-1.73),"show":Vector3(-6,1.68,3.22),"left":Vector3(-1.18,1.1,3.3),"right":Vector3(1.18,1.1,3.3),"amp":Vector3(4.33,1.75,-1.62),"lead":Vector3(-1.57,1.95,-1.81),"duet":Vector3(1.57,1.95,-1.81),"mic":Vector3(1.57,1.95,-1.81),"curtain":Vector3(0,2.1,-4.6),"van2":Vector3(-5.55,.93,10.28),"chairs":Vector3(-4.06,.7,9.1),"pay":Vector3(-1.21,1.28,-2.47),"sign":Vector3(7.05,.99,1.86),"mail":Vector3(3.91,1.03,3.92),"lamp":Vector3(-4.18,1.35,3.45),"photo":Vector3(5.02,1.09,3.43)}
+const POS:={"desk":Vector3(0,.84,3.82),"stall":Vector3(-3.88,.9,3.67),"album":Vector3(0,.79,3.82),"return_photo":Vector3(5.02,1.09,3.43),"phone":Vector3(5.94,1.14,-1.73),"long":Vector3(0,1.04,-2.33),"file":Vector3(-6.2,.91,-1.75),"invite":Vector3(5.89,.76,3.84),"bowl":Vector3(0,1,-2.33),"dial":Vector3(5.94,1.14,-1.73),"show":Vector3(-6,1.68,3.22),"left":Vector3(-1.18,1.1,3.3),"right":Vector3(1.18,1.1,3.3),"amp":Vector3(4.33,1.75,-1.62),"lead":Vector3(-1.57,1.95,-1.81),"duet":Vector3(1.57,1.95,-1.81),"mic":Vector3(1.57,1.95,-1.81),"curtain":Vector3(0,2.1,-4.6),"van2":Vector3(-5.55,.93,10.28),"chairs":Vector3(-4.06,.7,9.1),"pay":Vector3(-1.21,1.28,-2.47),"sign":Vector3(7.05,.99,1.86),"mail":Vector3(3.91,1.03,3.92),"lamp":Vector3(-4.18,1.35,3.45),"photo":Vector3(5.02,1.09,3.43)}
+var downpour:=CPUParticles3D.new()
+var marquee:Label3D
 var troupe:=preload("res://scripts/art/bar_cast.gd").new()
 var reading:Node3D
 var lamp_head:Node3D
@@ -76,8 +78,8 @@ func build(t)->void:
 		var reel:Node3D=a.group(t.levels[5],Vector3(-6.51+1.04*j,1.96,3.77),"Rolling")
 		a.box(reel,Vector3(0,.31,0),Vector3(.065,.19,.035),"f1c18e")
 		bulbs.append(reel)
-	booth=a.group(t.levels[0],Vector3(3.81,0,3.94),"StreetStall")
-	lane=a.group(t.levels[3],Vector3(-4.03,0,9.09),"StreetCinema")
+	booth=a.group(t.levels[0],Vector3(2.97,0,4.68),"StreetStall")
+	lane=a.group(t.levels[3],Vector3(-4.21,0,11.87),"StreetCinema")
 	for p in [booth,lane]:
 		a.box(p,Vector3(0,.88,0),Vector3(3.65,.09,1.05),"774735")
 		for x in [-1.54,1.54]:
@@ -90,6 +92,33 @@ func build(t)->void:
 			a.box(p,Vector3(x,1.13,.261),Vector3(.24,.13,.014),"dfb477")
 		a.lamp(p,Vector3(0,2,-.32),"ffd684",1.8,3.13)
 	a.box(lane,Vector3(0,1.71,-.59),Vector3(3.07,1.51,.04),"f5deba")
+	marquee=a.sign_text(lane,Vector3(0,1.9,-.55),"สายลม   /   ๑๗",.23,"513737")
+	for x in [-1.38,1.38]:
+		a.box(lane,Vector3(x,2.46,-.55),Vector3(.085,.18,.091),"593c27")
+	for j in 9:
+		var x:float=-1.49+j*.37
+		a.ball(booth,Vector3(x,2.36+.035*cos(j*.8),-.4),Vector3.ONE*.082,"ffe5ad","neon")
+	var streak:=BoxMesh.new()
+	streak.size=Vector3(.012,.29,.012)
+	var rain_mat:=StandardMaterial3D.new()
+	rain_mat.albedo_color=Color(.73,.83,.95,.32)
+	rain_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	rain_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	streak.material=rain_mat
+	downpour.mesh=streak
+	downpour.emitting=false
+	downpour.amount=740
+	downpour.lifetime=.68
+	downpour.preprocess=.65
+	downpour.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	downpour.emission_box_extents=Vector3(9,.26,7)
+	downpour.direction=Vector3(-.16,-1,0)
+	downpour.spread=3
+	downpour.initial_velocity_min=10
+	downpour.initial_velocity_max=13
+	downpour.local_coords=true
+	downpour.rotation.z=-.12
+	t.add_child(downpour)
 	gear=a.group(t.levels[3],Vector3(-5.55,0,10.28),"FilmCrate")
 	a.box(gear,Vector3(0,.394,0),Vector3(1.22,.788,.814),"252833")
 	for x in [-.52,.52]:
@@ -152,9 +181,9 @@ func sync(t,g,dt:float)->void:
 				var dx:float=-.86 if k in ["left","lead","pay","invite"] else (.86 if k in ["right","duet","sign","amp","photo","lamp"] else 0.0)
 				marker.position=(lane.position if level==3 else booth.position)+Vector3(dx,1.17,0)
 				if k in ["photo","return_photo"]:
-					marker.position=lane.position+Vector3(1.68,1.17,1.09)
+					marker.position=lane.position+Vector3(1.25,1.15,.19)
 				elif k in ["album","desk"]:
-					marker.position=booth.position+Vector3(1.73,1.17,1.2)
+					marker.position=booth.position+Vector3(1.24,1.06,.12)
 				elif k in ["stall","lamp"]:
 					marker.position=POS[k]
 				elif k=="chairs":
@@ -164,10 +193,14 @@ func sync(t,g,dt:float)->void:
 	lamp_head.visible=d.get("lamp",false)
 	stall_light.visible=lamp_head.visible
 	album.visible=n==6 and d.side=="album" and level==(0 if locked else 4)
-	album.position=Vector3(3.92,1.01,3.94) if locked else POS.album
+	album.position=booth.position+Vector3(1.24,1.01,.12) if locked else POS.album
 	snapshot.visible=n==6 and d.side in ["photo","return_photo"] and level==(3 if locked else 5)
 	if snapshot.visible:
-		snapshot.position=lane.position+Vector3(.89,1.02,0) if locked else Vector3(5.12,1.03,3.07)
+		snapshot.position=lane.position+Vector3(1.25,1.04,.19) if locked else Vector3(5.12,1.03,3.07)
+	marquee.text="฿  1,000   __________" if n==6 else "สายลม   /   ๑๗"
+	downpour.position=Vector3(-7.5,7,10) if level==3 else Vector3(0,7,2)
+	downpour.visible=n==4 and d.step=="rain" and level in [0,3]
+	downpour.emitting=downpour.visible
 	booth.visible=locked
 	lane.visible=locked
 	gear.visible=not locked and n in [2,3,4] and not c.ready and (n!=4 or d.step=="rain")
@@ -190,11 +223,12 @@ func sync(t,g,dt:float)->void:
 	if level==4:
 		troupe.act("Man",Vector3(-5.41,0,2.68),.16,"chat",.21,0,.534)
 		troupe.act("Girl",Vector3(-5.27,0,4.9),PI,"chat",3.14,0,.49)
-		if n in [2,3] and d.borrowed:
-			troupe.people.Man.hide()
-			troupe.people.Girl.hide()
+
+		if n in [2,3] and d.side=="desk":
+			troupe.act("Host",Vector3(.61,0,2.7),.18,"chat",.21,0,.534)
 		troupe.act("Dao",Vector3(.58,0,-1.24),.39,"chat",.7,0,.49)
-		troupe.act("Host",Vector3(5.21,0,-2.68),.54,"chat",.35)
+		if d.get("side","")!="desk":
+			troupe.act("Host",Vector3(5.21,0,-2.68),.54,"chat",.35)
 		troupe.act("Tech",Vector3(-1.69,0,-3.38),PI,"chat",.2,0,.49)
 		if n==6 and d.met=="yes":
 			troupe.act("Pa",Vector3(-6.23,0,-2.91),0,"chat",.31)
@@ -210,8 +244,8 @@ func sync(t,g,dt:float)->void:
 			troupe.act("Girl",Vector3(-3.94,0,3.01),.05,"chat",.24)
 	elif locked or (level==0 and n==7):
 		var at:Vector3=lane.position if level==3 else booth.position
-		troupe.act("Dao",at+Vector3(0,0,-.88),0,"chat",.5)
-		troupe.act("Pa",at+Vector3(1.2,0,.89),PI,"chat",.6)
+		troupe.act("Dao",at+Vector3(-1.91,0,-.27),0,"chat",.5)
+		troupe.act("Pa",at+Vector3(.68,0,.89),PI,"chat",.6)
 	elif level==3 and gear.visible:
 		troupe.act("Pa",Vector3(-4.29,0,10.56),-1.31,"chat",1.2)
 	elif level==1 and debt.visible:

@@ -62,11 +62,31 @@ func visit(k:String)->void:
 	test(game.level==dest,"reach "+k)
 	test(game.town.targets["spot_"+k].is_visible_in_tree(),"marker "+k)
 
+func click_marker(k:String)->void:
+	await process_frame
+	await physics_frame
+	var point:Vector2=game.cam.unproject_position(game.town.targets["spot_"+k].global_position)
+	test(root.get_visible_rect().has_point(point),"screen "+k)
+	for down in [true,false]:
+		var mouse:=InputEventMouseButton.new()
+		mouse.position=point
+		mouse.global_position=point
+		mouse.button_index=MOUSE_BUTTON_LEFT
+		mouse.pressed=down
+		root.push_input(mouse,true)
+	await physics_frame
+	await physics_frame
+	test(c.phase=="ii_here" and d.spot==k,"mouse "+k)
+	print("SECOND_MOUSE ",route," ",k," ",point)
+
 func spot(k:String,action:String)->void:
 	if failed:
 		return
 	visit(k)
-	game.choose("spot_"+k,false)
+	if route in ["solo","shut"] and k in ["album","desk","return_photo","show","pay","van2","photo","invite","left","stall","lamp","mail","bowl","mic"]:
+		await click_marker(k)
+	else:
+		game.choose("spot_"+k,false)
 	game.present(.05)
 	test(c.phase=="ii_here" and d.spot==k,"pick "+k)
 	choose(action)
@@ -128,26 +148,26 @@ func run()->void:
 							game.handle("enter")
 							test(game.level==0,"locked")
 							await shot("11-stall")
-						spot("phone","hear")
-					spot("long","names")
+						await spot("phone","hear")
+					await spot("long","names")
 				2:
 					visit("show")
 					if demo or route=="shut":
 						await shot("04-cinema" if demo else "12-screen")
-					spot("show","project")
-					spot("right","fade")
-					spot("left","same")
+					await spot("show","project")
+					await spot("right","fade")
+					await spot("left","same")
 					test(d.mismatch and d.mix==2 and c.phase=="ii_here","misaligned tape")
 					choose("later")
 					test(d.mix==3,"both channels")
-					spot("file","archive")
+					await spot("file","archive")
 				3:
 					if trained:
-						spot("chairs","street2")
-						spot("lead","aunt")
-						spot("duet","dao")
+						await spot("chairs","street2")
+						await spot("lead","aunt")
+						await spot("duet","dao")
 					else:
-						spot("invite","club2")
+						await spot("invite","club2")
 					test(d.helper==trained,"rehearsal")
 				4:
 					if route=="khun":
@@ -167,7 +187,7 @@ func run()->void:
 					if demo:
 						await shot("05-rain")
 					var count:int=mini(3,int(maxi(0,g.s.cash+d.reserved)/1000)) if route!="khun" else 0
-					spot("pay","cash"+str(count))
+					await spot("pay","cash"+str(count))
 					test(d.paid==(1<<count)-1,"envelopes")
 					choose("book")
 					var frozen:int=g.s.tick
@@ -184,15 +204,15 @@ func run()->void:
 						visit("van2")
 						if demo:
 							await shot("06-alley")
-						spot("van2","fetch")
+						await spot("van2","fetch")
 						visit("sign")
 						if demo:
 							await shot("07-cellar")
-						game.choose("spot_sign",false)
+						await click_marker("sign")
 						test(not g.campaign.allowed(g,"yes"),"third blocked")
 						choose("ii_back")
 					else:
-						spot("sign","no" if route=="lian" else "yes")
+						await spot("sign","no" if route=="lian" else "yes")
 					choose("book")
 					choose("fast")
 					test(c.phase=="ii_result" and g.s.tick%28800==23920 and (d.met=="miss")== (demo or route=="shut"),"deadline")
@@ -201,19 +221,19 @@ func run()->void:
 					visit("bowl")
 					if demo:
 						await shot("08-noodles")
-					spot("bowl","sup")
+					await spot("bowl","sup")
 				6:
-					spot("mic","voice2")
-					spot("curtain","light2")
+					await spot("mic","voice2")
+					await spot("curtain","light2")
 					if demo:
 						await shot("09-receipt")
-					spot("mic","voice2")
-					spot("mic","voice2")
+					await spot("mic","voice2")
+					await spot("mic","voice2")
 					if not d.tape:
-						spot("file","recover")
+						await spot("file","recover")
 						choose("audit2")
 					else:
-						spot("file","audit2")
+						await spot("file","audit2")
 					if d.step=="advance":
 						if route=="khun":
 							choose("offer2")
@@ -222,46 +242,46 @@ func run()->void:
 						else:
 							choose("independent")
 				7:
-					spot("mail","letter")
+					await spot("mail","letter")
 					visit("long")
 					if demo:
 						await shot("10-puppet")
-					spot("long","bow")
+					await spot("long","bow")
 					if route in ["lian","shut"]:
-						spot("dial","self2")
+						await spot("dial","self2")
 						choose("badge" if route=="lian" else "silent")
 					else:
-						spot("dial","father" if demo else "partner2")
+						await spot("dial","father" if demo else "partner2")
 					test(c.phase=="ii_end" and d.transfer.city=="槟城","handoff abroad")
 			if failed:
 				return
 			if d.side=="lamp":
 				if route=="khun":
 					var seats:int=g.s.cash
-					spot("lamp","decline")
+					await spot("lamp","decline")
 					test(g.s.cash==seats+80 and not d.lamp,"walk-in table")
 				else:
-					spot("lamp","lend")
-					spot("desk","carry")
+					await spot("lamp","lend")
+					await spot("desk","carry")
 					visit("stall")
 					var trust:int=g.s.story.rep[3]
-					spot("stall","lightdesk")
+					await spot("stall","lightdesk")
 					test(d.lamp and d.side=="" and g.s.story.rep[3]==mini(100,trust+4),"homework light")
 					test(not g.campaign.choose(g,"spot_stall"),"no repeat favour")
 					if demo:
 						await shot("13-homework")
 			if d.side=="photo":
 				if route=="crew":
-					spot("photo","number")
+					await spot("photo","number")
 					test(d.photo=="number","callback")
 				else:
-					spot("photo","picture")
-					spot("album","matinee")
+					await spot("photo","picture")
+					await spot("album","matinee")
 					test(d.side=="album","wrong show")
 					if demo:
 						await shot("14-tickets")
-					spot("album","evening")
-					spot("return_photo","keep_copy")
+					await spot("album","evening")
+					await spot("return_photo","keep_copy")
 					test(d.photo=="picture" and d.found,"photo returned")
 			if n!=7:
 				choose("book")
