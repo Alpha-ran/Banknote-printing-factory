@@ -62,6 +62,7 @@ var resume_story:Button
 var second_story:Button
 var restart:Button
 var confirm_restart:ConfirmationDialog
+var confirm_second:ConfirmationDialog
 var business: Array[Button] = []
 
 func set_preview() -> void:
@@ -140,6 +141,9 @@ func button(parent: Node, text: String, action: String, tint := TEAL) -> Button:
 	return b
 
 func dispatch(action: String) -> void:
+	if action=="n_second" and (FileAccess.file_exists("user://sailom.sav") or FileAccess.file_exists("user://sailom.sav.bak")):
+		confirm_second.popup_centered()
+		return
 	if action=="restart_confirm":
 		confirm_restart.popup_centered()
 		return
@@ -270,6 +274,13 @@ func build(font: Font) -> void:
 	confirm_restart.cancel_button_text="取消"
 	confirm_restart.confirmed.connect(func(): dispatch("n_start"))
 	add_child(confirm_restart)
+	confirm_second=ConfirmationDialog.new()
+	confirm_second.title="已有第二章进度"
+	confirm_second.dialog_text="从本次结局开始会覆盖第二章存档。\n要保留进度，请取消并回街道，选择「继续第二章」。"
+	confirm_second.ok_button_text="重新开始第二章"
+	confirm_second.cancel_button_text="取消"
+	confirm_second.confirmed.connect(func(): command.emit("n_second"))
+	add_child(confirm_second)
 	tab=button(ui,"","n_book",BLUSH)
 	sheet=panel(Vector2(20,94))
 	sheet.add_theme_stylebox_override("panel",style(Color("20142df5"),Color("734160"),18,14))

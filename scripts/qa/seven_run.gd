@@ -72,7 +72,7 @@ func pick(k:String) -> void:
 	game.handle("n_"+k)
 	if k in ["solo","crew","lian","khun","shut"]:
 		print("SEVEN_END ",game.sim.s.chapter.ending)
-		if OS.has_feature("editor"):
+		if OS.get_environment("GITHUB_ACTIONS")=="true":
 			var snap:=preload("res://scripts/core/save_slot.gd").new()
 			snap.path="user://handoff-"+k+".sav"
 			verify(snap.write(game.sim,game.level,game.cam.capture(),game.lighting,game.town.section),"second fixture "+k)

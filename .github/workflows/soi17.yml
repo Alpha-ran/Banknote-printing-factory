@@ -194,7 +194,7 @@ jobs:
 
   apple-silicon:
     if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/codex/soi17-mvp' && startsWith(github.event.head_commit.message, '[mac-qa] '))
-    needs: build
+    needs: [build, story]
     runs-on: macos-15
     timeout-minutes: 95
     steps:
@@ -222,7 +222,7 @@ jobs:
           codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           arch -arm64 "$bin" --headless --quit-after 40 -- --check-pack 2>&1 | tee launch.log
-          grep -F 'SOI17_PACK_OK 0.4.1-dev' launch.log
+          grep -F 'SOI17_PACK_OK 0.5.0' launch.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           echo "SOI_APP=$app" >> "$GITHUB_ENV"
           echo "SOI_EXE=$exe" >> "$GITHUB_ENV"
@@ -250,6 +250,73 @@ jobs:
           done
           test "$(find "$RUNNER_TEMP/soi17-seven" -name '*.jpg' | wc -l | tr -d ' ')" = 41
           grep -F 'SEVEN_CAPTURE window=' seven-native.log
+      - name: Run chapter II on arm64 from all five chapter I saves
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$SOI_APP/Contents/MacOS/$SOI_EXE"
+          arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 4800 -- --verify-second 2>&1 | tee second-native.log
+          grep -E '^SECOND_OK 5 routes [0-9]+ checks 14 frames the verified signed app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$SOI_APP"
+          exe="$SOI_EXE"
+          mkdir -p verified
+          ditto -c -k --keepParent "$app" verified/Soi17-macOS.zip
+          ditto -x -k verified/Soi17-macOS.zip "$RUNNER_TEMP/roundtrip"
+          roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
+          codesign --verify --deep --strict --verbose=2 "$roundtrip"
+          arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
+          test "$(grep -cF 'SOI17_PACK_OK 0.5.0' launch.log)" -eq 2
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
+          cp launch.log shift.log seven-native.log second-native.log verified/
+          cat > verified/试玩说明.txt <<'GUIDE'
+          地下印钞工厂 · 巷尾十七号    0.5.0    Mac 内部试玩
+          解压 Soi17-macOS.zip，把 Soi17.app 拖到“应用程序”，双击启动。
+          这是临时签名的测试版，未做 Apple 公证。系统可能会拦截首次启动。
+          街头选择「七夜主线」。已有存档时点「继续七夜」，重玩入口在「管理」。
+          第一章结局页选择「第二章 / 会说话的收条」。五种结局均可继续。
+          第一章与第二章分开存档。中途从街头选「继续第二章」，不要重新开章。
+          进酒吧点右箭头到东厅，再往右是放映间，向下去后巷。关店线改在街口和后巷营业。
+          直接点击机器派工。金色圆圈或菱形是互动点。第二章左下「安排」可暂停查看任务和收班。
+          本版在槟城来电后结束。剧情选择和余额自动保存，第三章地图尚未开放。
+          GUIDE
+          printf '%s\n' "$GITHUB_SHA" > verified/commit.txt
+          cd verified
+          shasum -a 256 Soi17-macOS.zip | tee SHA256SUMS.txt
+      - name: Save native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-native-evidence-${{ github.run_attempt }}
+          path: |
+            launch.log
+            shift.log
+            seven-native.log
+            second-native.log
+            ${{ runner.temp }}/soi17-second/*.jpg
+            ${{ runner.temp }}/soi17-seven/*.jpg
+            ${{ runner.temp }}/soi17-qa/*.png
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-0.5.0-Mac-${{ github.run_attempt }}
+          path: |
+            verified/Soi17-macOS.zip
+            verified/SHA256SUMS.txt
+            verified/试玩说明.txt
+            verified/commit.txt
+          if-no-files-found: error
+          retention-days: 30
+ second-native.log
+          grep -F 'SECOND_CAPTURE window=' second-native.log
+          test "$(grep -c '^SECOND_MOUSE ' second-native.log)" -ge 36
+          for ending in solo crew lian khun shut; do
+            grep -F "SECOND_END $ending " second-native.log
+          done
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED|SECOND_FAIL' second-native.log; then exit 1; fi
+          test "$(find "$RUNNER_TEMP/soi17-second" -name '*.jpg' | wc -l | tr -d ' ')" = 14
       - name: Repackage and relaunch the verified signed app
         shell: bash
         run: |
@@ -262,7 +329,7 @@ jobs:
           roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
           codesign --verify --deep --strict --verbose=2 "$roundtrip"
           arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
-          test "$(grep -cF 'SOI17_PACK_OK 0.4.1-dev' launch.log)" -eq 2
+          test "$(grep -cF 'SOI17_PACK_OK 0.5.0' launch.log)" -eq 2
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
           cp launch.log shift.log seven-native.log verified/
           printf '%s\n' "$GITHUB_SHA" > verified/commit.txt
@@ -282,7 +349,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Soi17-0.4.1-Mac-${{ github.run_attempt }}
+          name: Soi17-0.5.0-Mac-${{ github.run_attempt }}
           path: |
             verified/Soi17-macOS.zip
             verified/SHA256SUMS.txt

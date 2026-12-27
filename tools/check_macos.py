@@ -33,7 +33,7 @@ def check(path, engine):
         root = plist.removesuffix("Info.plist")
         metadata = plistlib.loads(bundle.read(plist))
         for key in ("CFBundleVersion", "CFBundleShortVersionString"):
-            if metadata.get(key) != "0.4.1":
+            if metadata.get(key) != "0.5.0":
                 raise ValueError(f"Wrong {key}: {metadata.get(key)}")
         exe = root + "MacOS/" + metadata["CFBundleExecutable"]
         if not ((bundle.getinfo(exe).external_attr >> 16) & 0o111):
@@ -57,7 +57,7 @@ def check(path, engine):
                 cwd=temp, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
             print(result.stdout)
             if (result.returncode or "ERROR:" in result.stdout
-                    or "SOI17_PACK_OK 0.4.1-dev" not in result.stdout):
+                    or "SOI17_PACK_OK 0.5.0" not in result.stdout):
                 raise ValueError("Pack failed its isolated startup check")
     print("Verified ZIP, app layout, execution mode, arm64 header and isolated Godot pack startup")
     print(sha256(path.read_bytes()).hexdigest(), path.name)
