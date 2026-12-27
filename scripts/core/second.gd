@@ -292,7 +292,9 @@ func menu(g)->Array:
 					else:
 						a=[["签字   /   指定会计核账","yes"],["拒签   /   信任 −6","no"]]
 				"bowl":
-					note=("阿道当众敲响搪瓷碗。" if not d.answered else "阿猜把有毛刺的那双筷子留给自己。")+"\n"+"   ".join([NAMES[i]+(" ✓" if d.paid&(1<<i) else " ฿1,000") for i in 3])
+					note=("阿道当众敲响搪瓷碗。" if not d.answered else "阿猜把有毛刺的那双筷子留给自己。")+"\n"
+					for i in 3:
+						note+=NAMES[i]+(" 已收   " if d.paid&(1<<i) else " ฿1,000   ")
 					for i in 3:
 						if not d.paid&(1<<i) and s.cash>=1000:
 							a.append(["付给"+NAMES[i]+"   −฿1,000","give"+str(i)])

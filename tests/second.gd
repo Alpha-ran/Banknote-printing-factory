@@ -28,6 +28,13 @@ func shot(id:String)->void:
 	var image:=root.get_texture().get_image()
 	test(image!=null and image.get_size()==Vector2i(1280,720) and not image.is_empty(),"pixels "+id)
 	test(image.save_jpg("res://build/second/"+id+".jpg",.86)==OK,"jpeg "+id)
+	# Small review frames are also readable through the private workflow log.
+	image.resize(640,360,Image.INTERPOLATE_LANCZOS)
+	var preview:=Marshalls.raw_to_base64(image.save_jpg_to_buffer(.67))
+	print("::group::Scene proof ",id)
+	for offset in range(0,preview.length(),4000):
+		print("PROOF ",id," ",preview.substr(offset,4000))
+	print("::endgroup::")
 	shots+=1
 	print("SECOND_FRAME ",id)
 

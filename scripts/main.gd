@@ -103,7 +103,7 @@ func present(dt: float) -> void:
 	hud.chapter_refresh(sim,level)
 
 func travel(key: String) -> void:
-	var locked:=sim.s.chapter.has("act2") and sim.s.chapter.get("ending")=="shut"
+	var locked:bool=sim.s.chapter.has("act2") and sim.s.chapter.get("ending")=="shut"
 	if (locked and key not in ["outside","van"]) or (not locked and key=="outside"):
 		return
 	if not EXITS[level].has(key):
