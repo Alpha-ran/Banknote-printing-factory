@@ -1,7 +1,12 @@
 extends RefCounted
 
-const POS:={"phone":Vector3(5.94,1.14,-1.73),"long":Vector3(0,1.04,-2.33),"file":Vector3(-6.2,.91,-1.75),"invite":Vector3(5.89,.76,3.84),"bowl":Vector3(0,1,-2.33),"dial":Vector3(5.94,1.14,-1.73),"show":Vector3(-6,1.68,3.22),"left":Vector3(-1.18,1.1,3.3),"right":Vector3(1.18,1.1,3.3),"amp":Vector3(4.33,1.75,-1.62),"lead":Vector3(-1.57,1.95,-1.81),"duet":Vector3(1.57,1.95,-1.81),"mic":Vector3(1.57,1.95,-1.81),"curtain":Vector3(0,2.1,-4.6),"van2":Vector3(-5.55,.93,10.28),"chairs":Vector3(-4.06,.7,9.1),"pay":Vector3(-1.21,1.28,-2.47),"sign":Vector3(7.05,.99,1.86),"mail":Vector3(3.91,1.03,3.92),"lamp":Vector3(-4.18,1.35,3.45),"photo":Vector3(5.02,1.09,3.43)}
+const POS:={"desk":Vector3(-5.96,.76,3.86),"stall":Vector3(-3.88,.9,3.67),"album":Vector3(-5.93,.91,3.86),"return_photo":Vector3(5.02,1.09,3.43),"phone":Vector3(5.94,1.14,-1.73),"long":Vector3(0,1.04,-2.33),"file":Vector3(-6.2,.91,-1.75),"invite":Vector3(5.89,.76,3.84),"bowl":Vector3(0,1,-2.33),"dial":Vector3(5.94,1.14,-1.73),"show":Vector3(-6,1.68,3.22),"left":Vector3(-1.18,1.1,3.3),"right":Vector3(1.18,1.1,3.3),"amp":Vector3(4.33,1.75,-1.62),"lead":Vector3(-1.57,1.95,-1.81),"duet":Vector3(1.57,1.95,-1.81),"mic":Vector3(1.57,1.95,-1.81),"curtain":Vector3(0,2.1,-4.6),"van2":Vector3(-5.55,.93,10.28),"chairs":Vector3(-4.06,.7,9.1),"pay":Vector3(-1.21,1.28,-2.47),"sign":Vector3(7.05,.99,1.86),"mail":Vector3(3.91,1.03,3.92),"lamp":Vector3(-4.18,1.35,3.45),"photo":Vector3(5.02,1.09,3.43)}
 var troupe:=preload("res://scripts/art/bar_cast.gd").new()
+var reading:Node3D
+var lamp_head:Node3D
+var stall_light:Node3D
+var album:Node3D
+var snapshot:Node3D
 var marks:={}
 var bulbs:=[]
 var booth:Node3D
@@ -21,6 +26,32 @@ var time:=0.0
 func build(t)->void:
 	var a=t.a
 	t.add_child(troupe)
+	# A borrowed table, an exercise book and a task light at the fruit stall.
+	reading=a.group(t.levels[0],Vector3(-3.88,0,3.67),"Homework")
+	a.box(reading,Vector3(0,.735,0),Vector3(1.42,.082,.74),"975434")
+	for x in [-.58,.58]:
+		for z in [-.28,.28]:
+			a.box(reading,Vector3(x,.36,z),Vector3(.055,.72,.056),"503b2e")
+	for side in [-1,1]:
+		a.box(reading,Vector3(side*.16,.79,0),Vector3(.307,.026,.394),"f6e8bd")
+		for line in 6:
+			a.box(reading,Vector3(side*.16,.805,.05*line-.13),Vector3(.25,.008,.009),"788a9a")
+	a.box(reading,Vector3(.4,.798,.05),Vector3(.025,.03,.29),"f9b94b").rotation.y=.25
+	a.round_part(reading,Vector3(-.51,.805,0),.108,.054,"314436")
+	a.round_part(reading,Vector3(-.51,1.06,0),.019,.49,"987849")
+	a.round_part(reading,Vector3(-.51,1.34,0),.135,.12,"215842")
+	lamp_head=a.ball(reading,Vector3(-.51,1.257,0),Vector3.ONE*.119,"ffd674","neon")
+	stall_light=a.lamp(reading,Vector3(-.36,1.19,0),"ffbc56",2.84,2.56)
+	album=a.group(t,POS.album,"Programme")
+	a.box(album,Vector3.ZERO,Vector3(1,.057,.599),"652632")
+	for dx in [-.233,.233]:
+		a.box(album,Vector3(dx,.037,0),Vector3(.432,.035,.55),"d9c696")
+		a.box(album,Vector3(dx,.069,0),Vector3(.28,.02,.14),"ba5236" if dx>0 else "508e74").rotation.y=dx
+	snapshot=a.group(t,POS.photo,"FamilyPrint")
+	a.box(snapshot,Vector3.ZERO,Vector3(.426,.023,.31),"ffecbe")
+	a.box(snapshot,Vector3(0,.016,0),Vector3(.39,.019,.26),"624334")
+	for x in [-.096,.096]:
+		a.round_part(snapshot,Vector3(x,.031,0),.059,.015,"d19d66")
 	for row in [["Dao","Dara","39786e"],["Pa","Nok","9f3935"],["Man","Guest","856452"],["Girl","Fon","9c654f"],["Tech","Lek","374462"],["Host","Som","60513c"]]:
 		troupe.spawn(row[0],row[1],Vector3.ONE)
 		troupe.dress(row[0],row[2])
@@ -120,9 +151,23 @@ func sync(t,g,dt:float)->void:
 			if locked:
 				var dx:float=-.86 if k in ["left","lead","pay","invite"] else (.86 if k in ["right","duet","sign","amp","photo","lamp"] else 0.0)
 				marker.position=(lane.position if level==3 else booth.position)+Vector3(dx,1.17,0)
-				if k=="chairs":
+				if k in ["photo","return_photo"]:
+					marker.position=lane.position+Vector3(1.68,1.17,1.09)
+				elif k in ["album","desk"]:
+					marker.position=booth.position+Vector3(1.73,1.17,1.2)
+				elif k in ["stall","lamp"]:
+					marker.position=POS[k]
+				elif k=="chairs":
 					marker.position.z+=1.8
 			marks[k][2].position.y=.75+.09*sin(time*3.2)
+	reading.visible=n in [2,3] and d.borrowed
+	lamp_head.visible=d.get("lamp",false)
+	stall_light.visible=lamp_head.visible
+	album.visible=n==6 and d.side=="album" and level==(0 if locked else 4)
+	album.position=Vector3(3.92,1.01,3.94) if locked else POS.album
+	snapshot.visible=n==6 and d.side in ["photo","return_photo"] and level==(3 if locked else 5)
+	if snapshot.visible:
+		snapshot.position=lane.position+Vector3(.89,1.02,0) if locked else Vector3(5.12,1.03,3.07)
 	booth.visible=locked
 	lane.visible=locked
 	gear.visible=not locked and n in [2,3,4] and not c.ready and (n!=4 or d.step=="rain")
@@ -145,6 +190,9 @@ func sync(t,g,dt:float)->void:
 	if level==4:
 		troupe.act("Man",Vector3(-5.41,0,2.68),.16,"chat",.21,0,.534)
 		troupe.act("Girl",Vector3(-5.27,0,4.9),PI,"chat",3.14,0,.49)
+		if n in [2,3] and d.borrowed:
+			troupe.people.Man.hide()
+			troupe.people.Girl.hide()
 		troupe.act("Dao",Vector3(.58,0,-1.24),.39,"chat",.7,0,.49)
 		troupe.act("Host",Vector3(5.21,0,-2.68),.54,"chat",.35)
 		troupe.act("Tech",Vector3(-1.69,0,-3.38),PI,"chat",.2,0,.49)
@@ -156,6 +204,10 @@ func sync(t,g,dt:float)->void:
 		troupe.act("Tech",Vector3(-1,0,4.63),PI,"chat",1.1,0,.49)
 		troupe.act("Man",Vector3(5.18,0,3.39),PI,"chat",1.93,0,.49)
 		troupe.act("Girl",Vector3(6.34,0,2.24),PI,"chat",.67,0,.49)
+	elif level==0 and n in [2,3] and (d.side in ["lamp","desk","stall"] or d.lamp):
+		troupe.act("Man",Vector3(-4.96,0,3.41),1.07,"chat",.61)
+		if d.borrowed:
+			troupe.act("Girl",Vector3(-3.94,0,3.01),.05,"chat",.24)
 	elif locked or (level==0 and n==7):
 		var at:Vector3=lane.position if level==3 else booth.position
 		troupe.act("Dao",at+Vector3(0,0,-.88),0,"chat",.5)

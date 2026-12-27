@@ -136,7 +136,9 @@ func run()->void:
 						await shot("04-cinema" if demo else "12-screen")
 					spot("show","project")
 					spot("right","fade")
-					spot("left","fade")
+					spot("left","same")
+					test(d.mismatch and d.mix==2 and c.phase=="ii_here","misaligned tape")
+					choose("later")
 					test(d.mix==3,"both channels")
 					spot("file","archive")
 				3:
@@ -233,6 +235,34 @@ func run()->void:
 					test(c.phase=="ii_end" and d.transfer.city=="槟城","handoff abroad")
 			if failed:
 				return
+			if d.side=="lamp":
+				if route=="khun":
+					var seats:int=g.s.cash
+					spot("lamp","decline")
+					test(g.s.cash==seats+80 and not d.lamp,"walk-in table")
+				else:
+					spot("lamp","lend")
+					spot("desk","carry")
+					visit("stall")
+					var trust:int=g.s.story.rep[3]
+					spot("stall","lightdesk")
+					test(d.lamp and d.side=="" and g.s.story.rep[3]==mini(100,trust+4),"homework light")
+					test(not g.campaign.choose(g,"spot_stall"),"no repeat favour")
+					if demo:
+						await shot("13-homework")
+			if d.side=="photo":
+				if route=="crew":
+					spot("photo","number")
+					test(d.photo=="number","callback")
+				else:
+					spot("photo","picture")
+					spot("album","matinee")
+					test(d.side=="album","wrong show")
+					if demo:
+						await shot("14-tickets")
+					spot("album","evening")
+					spot("return_photo","keep_copy")
+					test(d.photo=="picture" and d.found,"photo returned")
 			if n!=7:
 				choose("book")
 				choose("close2")
@@ -242,7 +272,7 @@ func run()->void:
 				choose("next2")
 		print("SECOND_END ",route," ",d.transfer)
 		choose("leave")
-	test(shots==12,"frame count")
+	test(shots==14,"frame count")
 	if not failed:
 		print("SECOND_OK 5 routes ",checks," checks ",shots," frames")
 		quit()

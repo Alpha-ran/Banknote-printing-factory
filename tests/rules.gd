@@ -344,11 +344,12 @@ func seven_rules() -> void:
 	check(c.phase=="sign" and not story.choose(g,"next") and not story.choose(g,"solo"),"One rescue only, no unfunded signature")
 	check(story.choose(g,"shut") and not story.choose(g,"shut"),"Close once")
 	check(story.choose(g,"second") and c.act2.night==1 and c.night==9,"Start II after rescue")
+	g.s.seed=18
 	var prev:int=g.s.cash
 	for k in ["ii_back","spot_phone","hear","spot_long","names","book","close2"]:
 		check(story.choose(g,k) and story.valid(g.s),"Street stand "+k)
 	check(g.s.cash==prev+440,"No factory fees when closed")
-	for k in ["next2","ii_back","spot_show","project","spot_left","fade","spot_right","fade","spot_file","archive","book","close2","next2","ii_back","spot_invite","club2","book","close2","next2","ii_back","book","fast"]:
+	for k in ["next2","ii_back","spot_lamp","lend","spot_desk","carry","spot_stall","lightdesk","spot_show","project","spot_left","fade","spot_right","same","earlier","spot_file","archive","book","close2","next2","ii_back","spot_invite","club2","book","close2","next2","ii_back","book","fast"]:
 		check(story.choose(g,k) and story.valid(g.s),"Rain path "+k)
 	check(c.phase=="ii_storm" and g.s.tick%g.DAY==23400,"Storm forced on skip")
 	for k in ["ii_back","spot_pay","cash0","spot_van2","fetch","spot_sign"]:
@@ -360,6 +361,11 @@ func seven_rules() -> void:
 	check(not snapshots.write(g,4,{"map":1,"x":0.0,"y":0.0,"z":0.92,"yaw":0.0,"pitch":0.8,"r":10.8},-1,true),"Closed stand cannot load hall")
 	var clone:=Sim.new()
 	check(not snapshots.restore(clone).is_empty() and clone.s==g.s,"Storm round trip")
+	check(c.act2.lamp and not story.choose(g,"spot_stall"),"Favour recorded once")
+	for k in ["ii_back","book","close2","next2","ii_back","spot_bowl","sup","book","close2","next2","ii_back","spot_mic","voice2","spot_curtain","light2","spot_mic","voice2","spot_mic","voice2","spot_file","audit2","independent","spot_photo","picture","spot_album","matinee","spot_album","evening","spot_return_photo","keep_copy","book","close2","next2","ii_back","spot_mail","letter","spot_long","bow","spot_dial","father"]:
+		check(story.choose(g,k) and story.valid(g.s),"Final nights "+k)
+	check(c.phase=="ii_end" and c.act2.transfer.get("photo")=="picture" and c.act2.transfer.get("debts")==3000,"Penang handoff")
+	check(snapshots.write(g,3,lens,-1,true),"Chapter II finale save")
 
 func price_rules() -> void:
 	var g:=Sim.new()

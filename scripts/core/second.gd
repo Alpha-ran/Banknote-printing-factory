@@ -2,7 +2,7 @@ extends RefCounted
 
 const TITLES:=["","桌上的录音电话","没有声音的电影","两张请柬","雨只下了二十六分钟","吃面","会说话的收条","最后一个名字"]
 const NAMES:=["阿道","颂猜","小帕"]
-const LOC:={"phone":[4,"东厅 · 录音电话"],"long":[4,"东厅 · 长桌"],"file":[4,"东厅 · 账册"],"invite":[4,"东厅 · 河岸请柬"],"bowl":[4,"东厅 · 三只碗"],"dial":[4,"东厅 · 电话"],"show":[5,"放映间 · 旧放映机"],"left":[5,"放映间 · 左推子"],"right":[5,"放映间 · 右推子"],"amp":[5,"放映间 · 功放"],"lead":[5,"放映间 · 左麦"],"duet":[5,"放映间 · 右麦"],"mic":[5,"放映间 · 话筒"],"curtain":[5,"放映间 · 幕布"],"van2":[3,"后巷 · 片箱"],"chairs":[3,"后巷 · 蓝凳"],"pay":[1,"主厅 · 吧台"],"sign":[2,"地下室 · 茶几"],"mail":[0,"街口 · 挂号信"],"lamp":[0,"街口 · 水果摊"],"photo":[5,"放映间 · 老客"]}
+const LOC:={"desk":[4,"东厅 · 窗边座"],"stall":[0,"街口 · 作业本"],"album":[4,"东厅 · 节目册"],"return_photo":[5,"放映间 · 还照片"],"phone":[4,"东厅 · 录音电话"],"long":[4,"东厅 · 长桌"],"file":[4,"东厅 · 账册"],"invite":[4,"东厅 · 河岸请柬"],"bowl":[4,"东厅 · 三只碗"],"dial":[4,"东厅 · 电话"],"show":[5,"放映间 · 旧放映机"],"left":[5,"放映间 · 左推子"],"right":[5,"放映间 · 右推子"],"amp":[5,"放映间 · 功放"],"lead":[5,"放映间 · 左麦"],"duet":[5,"放映间 · 右麦"],"mic":[5,"放映间 · 话筒"],"curtain":[5,"放映间 · 幕布"],"van2":[3,"后巷 · 片箱"],"chairs":[3,"后巷 · 蓝凳"],"pay":[1,"主厅 · 吧台"],"sign":[2,"地下室 · 茶几"],"mail":[0,"街口 · 挂号信"],"lamp":[0,"街口 · 水果摊"],"photo":[5,"放映间 · 老客"]}
 const COST:={"pay":12,"van2":9,"sign":8}
 const RAIN:=23400
 const END:=23920
@@ -10,7 +10,7 @@ const STEPS:=["phone","long","show","mix","file","choice","lead","duet","prep","
 const PHASES:=["","ii_open","ii_plan","ii_here","ii_storm","ii_result","ii_night","ii_end","ii_self","ii_confirm"]
 
 func fresh()->Dictionary:
-	return {"night":0,"step":"","spot":"","paid":0,"pledge":0,"mix":0,"hire":"","helper":false,"tape":false,"met":"","answered":false,"reserved":0,"source":"","grant":0,"holder":"阿道","call":"","next":"","late":false,"used":false,"extra":false,"side":"","photo":"","lamp":false,"bags":0,"opening":0,"net":0,"record":0,"transfer":{}}
+	return {"night":0,"step":"","spot":"","paid":0,"pledge":0,"mix":0,"hire":"","helper":false,"tape":false,"met":"","answered":false,"reserved":0,"source":"","grant":0,"holder":"阿道","call":"","next":"","late":false,"used":false,"extra":false,"side":"","photo":"","lamp":false,"borrowed":false,"found":false,"cue":0,"mismatch":false,"bags":0,"opening":0,"net":0,"record":0,"transfer":{}}
 
 func open(g)->void:
 	var s:Dictionary=g.s
@@ -51,7 +51,7 @@ func owner(c:Dictionary)->String:
 
 func venue(c:Dictionary,k:String)->int:
 	if c.ending=="shut":
-		return 3 if k in ["van2","chairs","show","left","right","amp","lead","duet","mic","curtain","photo"] else 0
+		return 3 if k in ["van2","chairs","show","left","right","amp","lead","duet","mic","curtain","photo","return_photo"] else 0
 	return LOC[k][0]
 
 func label(c:Dictionary,k:String)->String:
@@ -90,7 +90,7 @@ func hint(c:Dictionary)->String:
 	if d.step=="prep":
 		return "点左下安排   /   19:30 接车"
 	if d.step=="free":
-		return "点左下安排收班" if d.side=="" else "可选   /   "+label(c,d.side)
+		return "点左下安排收班" if d.side=="" else "可收班    /    支线 · "+label(c,d.side)
 	var list:=PackedStringArray()
 	for k in tasks(c):
 		list.append(label(c,k))
@@ -159,7 +159,7 @@ func finish(g)->void:
 	c.ready=true
 	d.side=""
 	if d.night==7:
-		d.transfer={"city":"槟城","route":d.call,"debts":due(d),"sponsor":d.source,"first_show":d.grant,"holder":d.holder,"reel":d.tape,"photo":d.photo,"crew":d.paid,"pledge":d.pledge}
+		d.transfer={"city":"槟城","route":d.call,"debts":due(d),"sponsor":d.source,"first_show":d.grant,"holder":d.holder,"reel":d.tape,"photo":d.photo,"desk":d.lamp,"crew":d.paid,"pledge":d.pledge}
 	g.campaign.change_phase(c,"ii_end" if d.night==7 else "ii_night")
 
 func timing(s:Dictionary,k:String)->String:
@@ -190,6 +190,8 @@ func menu(g)->Array:
 		"ii_plan":
 			title="今晚的安排   /   "+title
 			note=hint(c)+"\n押金未付 ฿%d    ·    已装袋 ฿%d"%[due(d),d.reserved]
+			if d.side!="" and d.step!="free":
+				note+="\n支线   /   "+label(c,d.side)
 			if d.step=="prep":
 				note+="\n吧台 12 分  /  后巷 9 分  /  旧账 8 分"
 				if d.reserved:
@@ -203,7 +205,7 @@ func menu(g)->Array:
 			elif d.step=="free":
 				if closed and not d.extra and not (d.night==5 and d.helper and d.met!="" and d.met!="miss" and d.answered):
 					a.append(["加演一场   +฿350","extra"])
-				a.append(["收班   /   结束本夜","close2"])
+				a.append(["收班   /   结束本夜" if d.side=="" else "收班   /   放弃未完成支线","close2"])
 			a.append(["回到现场","ii_back"])
 			a.append(["保存并回街道","leave"])
 		"ii_storm":
@@ -247,10 +249,15 @@ func menu(g)->Array:
 					note="银幕上的两个人还在吵，帕姨却闭上了嘴。\n「你以为人家记得他的声音？他们记得的是我。」"
 					a=[["接通双卡座","project"]]
 				"left","right":
-					note=("电话留言" if d.spot=="left" else "义演排练带")+"   /   00:17  摩托喇叭   ·   00:19  换面！"
-					if d.mix:
-						note+="\n两边的喇叭声对上了。"
-					a=[["推起这一轨","fade"]]
+					var offset:int=0 if d.spot=="left" else 3
+					note=("电话留言" if not offset else "义演排练带")+"   /   喇叭  00:%02d   ·   换面！  00:%02d"%[d.cue+offset,d.cue+offset+2]
+					if not d.mix:
+						a=[["标记喇叭声，推起这一轨","fade"]]
+					else:
+						note+="\n另一轨的喇叭在 00:%02d。将这一轨对齐。"%(d.cue+3-offset)
+						if d.mismatch:
+							note+="\n帕姨摇了摇头。「听，还是两声。」"
+						a=[["提前三秒","earlier"],["原位叠放","same"],["延后三秒","later"]]
 				"file":
 					if d.night==2:
 						note="Som把旧节目单摊开。「义演那晚，借双卡座。」" if c.table=="keep" else "桌子卖了。酒保记得是谁借走双卡座。"
@@ -317,10 +324,22 @@ func menu(g)->Array:
 						a.append(["递给合伙人   /   演出合约","partner2"])
 				"lamp":
 					note="水果摊大叔想借门灯，女儿还趴在纸箱上写作业。"
-					a=[["让出灯位   /   街坊 +4","lend"],["留给散客","decline"]]
+					a=[["去搬一张桌子","lend"],["留给散客   +฿80","decline"]]
+				"desk":
+					note="靠窗的散客还没来。让出桌位就少收一桌酒水钱。\n桌子搬到街口后，记得把灯打开。"
+					a=[["搬去棚下","carry"],["保留桌位   +฿80","decline"]]
+				"stall":
+					note="最后三只芒果。女孩摸黑在作业本上画了盏灯。"
+					a=[["拧亮灯泡   /   街坊 +4","lightdesk"]]
 				"photo":
 					note="常客在工单上认出了过世的哥哥。"
-					a=[["请他坐下   /   收到旧合照","picture"],["等到打烊   /   留下号码","number"]]
+					a=[["看照片背面的日期","picture"],["请他留个号码","number"]]
+				"album":
+					note="相纸背面写着「五月十七，第二场」。\n节目册夹着两张票根。他说哥哥从不站在台前。"
+					a=[["五月十七 · 午场主唱","matinee"],["五月十七 · 夜场场务","evening"]]
+				"return_photo":
+					note="节目册第二场的场务栏里有他哥哥的名字。\n「原来是他替我爸挂的那块幕。」"
+					a=[["把照片还给他，收下翻印件","keep_copy"]]
 			a.append(["先离开","ii_back"])
 	return [title,note,a]
 
@@ -384,10 +403,17 @@ func choose(g,k:String)->bool:
 			d.step="free"
 		"project":
 			d.step="mix"
+			d.cue=14+int(s.seed%5)
 		"fade":
-			d.mix|=1 if d.spot=="left" else 2
-			if d.mix==3:
+			d.mix=1 if d.spot=="left" else 2
+		"earlier","same","later":
+			d.mismatch=k!=("earlier" if d.spot=="right" else "later")
+			if d.mismatch:
+				c.phase="ii_here"
+			else:
+				d.mix=3
 				d.step="file"
+				g.message="两声喇叭合成了一声。去找双卡座的借据。"
 		"archive":
 			if c.table!="keep":
 				d.late=not g.campaign.available(s) and c.ending!="shut"
@@ -468,12 +494,27 @@ func choose(g,k:String)->bool:
 			d.next={"father":"阿道先去戏棚。"+("另一位工人随行。" if due(d)>0 else ""),"partner2":"先谈首演合约。","badge":"一张工牌寄到了店里。","silent":"讨薪的三个人在码头等你。"}[k]
 			d.step="free"
 			finish(g)
-		"lend","decline","picture","number":
-			if k=="lend":
-				g.change(3,4)
-				d.lamp=true
-			if k in ["picture","number"]:
-				d.photo=k
+		"lend":
+			d.side="desk"
+		"carry":
+			d.borrowed=true
+			d.side="stall"
+		"lightdesk":
+			d.lamp=true
+			g.change(3,4)
+			d.side=""
+		"picture":
+			d.side="album"
+		"matinee":
+			g.message="票根只有一孔，是第一场。再看看另一张。"
+		"evening":
+			d.found=true
+			d.side="return_photo"
+		"decline","number","keep_copy":
+			if k=="decline":
+				g.book("window-seat","窗边散客",80)
+			else:
+				d.photo="picture" if k=="keep_copy" else "number"
 			d.side=""
 	if not c.ready and d.step=="free" and not c.done:
 		c.done=true
@@ -497,7 +538,7 @@ func valid(s:Dictionary)->bool:
 		return false
 	if d.paid<0 or d.paid>7 or d.pledge<0 or d.pledge>7 or (d.paid&d.pledge)!=0 or d.reserved not in [0,1000,2000,3000] or (d.reserved and d.step not in ["prep","rain"]):
 		return false
-	if d.record<0 or d.record>3 or d.mix<0 or d.mix>3 or d.met not in ["","yes","no","miss"] or d.side not in ["","photo","lamp"]:
+	if d.record<0 or d.record>3 or d.mix<0 or d.mix>3 or d.met not in ["","yes","no","miss"] or d.side not in ["","photo","lamp","desk","stall","album","return_photo"]:
 		return false
 	if c.phase=="ii_here" and (not LOC.has(d.spot) or (d.spot not in tasks(c) and d.spot!=d.side)):
 		return false
