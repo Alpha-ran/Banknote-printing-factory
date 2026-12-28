@@ -256,7 +256,15 @@ jobs:
           set -euo pipefail
           bin="$SOI_APP/Contents/MacOS/$SOI_EXE"
           arch -arm64 "$bin" --resolution 640x360 --audio-driver Dummy --verbose --disable-vsync --fixed-fps 30 --quit-after 4800 -- --verify-second 2>&1 | tee second-native.log
-          grep -E '^SECOND_OK 5 routes [0-9]+ checks 14 frames the verified signed app
+          grep -E '^SECOND_OK 5 routes [0-9]+ checks 14 frames$' second-native.log
+          grep -F 'SECOND_CAPTURE window=' second-native.log
+          test "$(grep -c '^SECOND_MOUSE ' second-native.log)" -ge 36
+          for ending in solo crew lian khun shut; do
+            grep -F "SECOND_END $ending " second-native.log
+          done
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED|SECOND_FAIL' second-native.log; then exit 1; fi
+          test "$(find "$RUNNER_TEMP/soi17-second" -name '*.jpg' | wc -l | tr -d ' ')" = 14
+      - name: Repackage and relaunch the verified signed app
         shell: bash
         run: |
           set -euo pipefail
@@ -309,53 +317,3 @@ jobs:
             verified/commit.txt
           if-no-files-found: error
           retention-days: 30
- second-native.log
-          grep -F 'SECOND_CAPTURE window=' second-native.log
-          test "$(grep -c '^SECOND_MOUSE ' second-native.log)" -ge 36
-          for ending in solo crew lian khun shut; do
-            grep -F "SECOND_END $ending " second-native.log
-          done
-          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED|SECOND_FAIL' second-native.log; then exit 1; fi
-          test "$(find "$RUNNER_TEMP/soi17-second" -name '*.jpg' | wc -l | tr -d ' ')" = 14
-      - name: Repackage and relaunch the verified signed app
-        shell: bash
-        run: |
-          set -euo pipefail
-          app="$SOI_APP"
-          exe="$SOI_EXE"
-          mkdir -p verified
-          ditto -c -k --keepParent "$app" verified/Soi17-macOS.zip
-          ditto -x -k verified/Soi17-macOS.zip "$RUNNER_TEMP/roundtrip"
-          roundtrip="$RUNNER_TEMP/roundtrip/$(basename "$app")"
-          codesign --verify --deep --strict --verbose=2 "$roundtrip"
-          arch -arm64 "$roundtrip/Contents/MacOS/$exe" --headless --quit-after 40 -- --check-pack 2>&1 | tee -a launch.log
-          test "$(grep -cF 'SOI17_PACK_OK 0.5.0' launch.log)" -eq 2
-          if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' launch.log; then exit 1; fi
-          cp launch.log shift.log seven-native.log verified/
-          printf '%s\n' "$GITHUB_SHA" > verified/commit.txt
-          cd verified
-          shasum -a 256 Soi17-macOS.zip | tee SHA256SUMS.txt
-      - name: Save native evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Soi17-native-evidence-${{ github.run_attempt }}
-          path: |
-            launch.log
-            shift.log
-            seven-native.log
-            ${{ runner.temp }}/soi17-seven/*.jpg
-            ${{ runner.temp }}/soi17-qa/*.png
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Soi17-0.5.0-Mac-${{ github.run_attempt }}
-          path: |
-            verified/Soi17-macOS.zip
-            verified/SHA256SUMS.txt
-            verified/launch.log
-            verified/shift.log
-            verified/seven-native.log
-            verified/commit.txt
-          if-no-files-found: error
-          retention-days: 14
