@@ -207,7 +207,7 @@ def facade(x,z,m,j):
             b=z-1.113+.385*k
             B(a,b,-.032,.381,.381,.064,ivory if (i+k)%2 else jade,.002)
             B(a,b,.003,.139,.139,.005,walnut,0,(0,0,pi/4))
-def rickshaw(x,z):
+def rickshaw(x,z,canopy):
     for u,v in [(-.69,-.46),(-.69,.46),(1.074,0)]:
         ring(x+u,-z-v,.442,.434,.062,.094,tyre)
         ring(x+u,-z-v,.442,.381,.018,.06,steel)
@@ -224,9 +224,93 @@ def rickshaw(x,z):
     B(x-.088,z,.935,.127,.79,.534,wine,.044,(0,.12,0))
     B(x-.379,z,.72,.651,.76,.13,wine,.052)
     for j in range(9):
-        B(x-.32,z+(j-4)*.123,1.664,1.513,.124,.065,ochre if j%2 else rust,.016)
+        B(x-.32,z+(j-4)*.123,1.664,1.513,.124,.065,ivory if j%2 else canopy,.016)
     R((x+.84,z,.44),(x+.84,z,1.227),.038,steel)
     R((x+.84,z-.29,1.226),(x+.84,z+.29,1.226),.031,iron)
+# The roti stall opens towards the street, leaving the five-foot way continuous.
+rainsteel=surface('Dull tinned steel','98a1a2',.69,.39,1)
+pandan=surface('Fresh pandan','54763b',.04,.71)
+melon=surface('Orange peel','e8852b',0,.68)
+pink=surface('Rose cordial','9f4255',0,.5)
+sack=surface('Rice sack','d5b686',0,.77,1)
+def parked(x,z,yaw,canopy):
+    # Rotate only this trishaw's geometry, preserving material batching.
+    batches=parts['KakiLima'][1]
+    starts={k:len(bm.verts) for k,bm in batches.items()}
+    rickshaw(0,0,canopy)
+    for j in range(6):
+        u=-.893+j*.226
+        E(u,.557,1.561,.081,.051,.071,pink if j%2 else ochre)
+    for side in (-1,1):
+        R((.69,side*.264,1.195),(.811,side*.296,1.223),.032,tyre)
+        B(-.922,.408*side,.876,.095,.058,.163,lacquer)
+    E(.539,0,.87,.211,.143,.052,walnut)
+    R((.515,0,.45),(.539,0,.88),.031,iron)
+    ring(.491,.012,.402,.158,.024,.061,iron,24)
+    tr=Matrix.Translation((x,-z,0))@Matrix.Rotation(yaw,4,'Z')
+    for key,bm in batches.items():
+        start=starts.get(key,0)
+        if len(bm.verts)>start:
+            bm.verts.ensure_lookup_table()
+            bmesh.ops.transform(bm,matrix=tr,verts=[bm.verts[i] for i in range(start,len(bm.verts))])
+
+def fruitcase(x,z,h,shade1,shade2):
+    B(x,z,h+.045,.834,.592,.09,teak)
+    for side in (-1,1):
+        for a in [.117,.243]:
+            B(x,z+side*.284,h+a,.864,.032,.086,sack)
+            B(x+side*.409,z,h+a,.036,.572,.086,biscuit)
+    for i in range(5):
+        for j in range(3):
+            u=x+.151*(i-2)
+            t=z+.153*(j-1)
+            E(u,t,h+.243,.083,.081,.085,shade1 if (i+j)%4 else shade2)
+            B(u+.017,t,h+.325,.058,.024,.012,pandan,.003,(0,.28,.49*j))
+
+def breakfast(x,z):
+    for dx in [-.882,.882]:
+        ring(x+dx,-z-.353,.322,.314,.062,.094,tyre)
+        ring(x+dx,-z-.353,.322,.264,.029,.086,rainsteel)
+        for j in range(8):
+            R((x+dx,z+.353,.322),(x+dx+.251*cos(j*pi/4),z+.353,.322+.251*sin(j*pi/4)),.012,steel)
+    B(x,z,.644,2.205,.692,.761,enamel,.037)
+    B(x,z,1.017,2.325,.827,.078,rainsteel)
+    for i in [-1,1]:
+        B(x+i*.539,z+.372,.656,1.023,.043,.49,sea)
+        B(x+i*.539,z+.405,.765,.222,.044,.036,steel)
+        R((x+i*1.025,z-.32,.9),(x+i*1.025,z-.32,2.268),.025,iron)
+    for j in range(16):
+        u=x+(j-7.5)*.16
+        m=ivory if j%4<2 else enamel
+        B(u,z-.165,2.291,.161,.849,.055,m,.004,(.19,0,0))
+        B(u,z+.241,2.152,.163,.041,.169,m)
+        E(u,z+.238,2.07,.081,.022,.053,m)
+    C(x-.583,z,1.066,.368,.053,iron,32)
+    for a,b in [(-.711,.034),(-.462,.126),(-.492,-.104)]:
+        C(x+a,z+b,1.122,.119,.021,sack)
+        for j in range(6):C(x+a+.071*cos(j),z+b+.071*sin(j),1.143,.014,.004,biscuit,6)
+    C(x+.201,z,1.05,.211,.268,rainsteel,24)
+    C(x+.201,z,1.318,.216,.02,brass)
+    C(x+.201,z,1.338,.056,.051,walnut)
+    for j in range(3):
+        jar(x+.584+j*.179,z-.14,1.05,[wine,olive,ochre][j],.478)
+        C(x+.564+.184*j,z+.136,1.054,.082,.147,ivory)
+        C(x+.564+.184*j,z+.136,1.202,.077,.01,[rust,sandal,leaf][j])
+    stool(x+1.469,z+.223)
+    C(x-1.435,z,.032,.174,.442,lacquer)
+    C(x-1.435,z,.489,.079,.081,rainsteel)
+    fruitcase(x+.728,z+.748,0,melon,ochre)
+    fruitcase(x-.196,z+.727,0,pandan,leaf2)
+    B(x-1.321,z+.247,.672,.673,.053,.936,walnut,.013,(-.24,0,0))
+    B(x-1.321,z+.287,.676,.606,.042,.818,shade,.009,(-.24,0,0))
+def baskets(x,z):
+    for j in range(3):
+        u=x+.45*j
+        cone(u,-z,.055,.357,.132,.214,cane)
+        for i in range(7):C(u,z,.082+i*.049,.147+.011*i,.017,teak)
+        for i in range(5):
+            E(u+.075*cos(i*1.25),z+.075*sin(i*1.25),.445,.078,.076,.145,[melon,pandan,ochre][j])
+
 pivot('KakiLima',(0,0,0))
 B(0,0,-.23,23,19,.28,tarmac)
 B(0,4,-.077,22,7.16,.138,tarmac)
@@ -244,8 +328,30 @@ for x in [-7.26,-4.43,6.862]:
     coffee(x,-.06)
 for x in [-9,-5.57,-.66,4.56,8.56]:
     planter(x,1.061,.88)
-rickshaw(-5.75,3.68)
-rickshaw(6.71,3.65)
+parked(-6.68,3.877,-.264,rust)
+parked(7.11,4.68,2.91,enamel)
+breakfast(-2.759,4.19)
+baskets(5.081,.239)
+fruitcase(3.032,3.866,.01,melon,ochre)
+fruitcase(3.936,3.846,.01,pandan,leaf2)
+fruitcase(4.786,3.872,.01,ochre,melon)
+fruitcase(4.252,4.515,.01,melon,pink)
+fruitcase(4.778,3.889,.319,melon,pandan)
+for x in (-8.26,-3.48,8.491):
+    for i in range(5):
+        B(x,.622,.064+i*.061,.422,.284,.069,paper,.004,(0,0,.112*i))
+        B(x-.087,.651,.101+i*.061,.152,.167,.008,ink)
+for x in (-8.39,-5.12,-2.22,2.29,5.34,8.67):
+    for j in range(5):
+        B(x+.374*sin(j*3+x),1.59+.43*cos(2*j+x),.016,.084,.149,.012,leaf if j%2 else biscuit,.004,(0,0,j+x))
+for x in (-5.64,5.41):
+    for k in range(3):
+        B(x-.829+.557*k,-1.009,1.788,.49,.094,.832,wine if k%2 else enamel,.011)
+        B(x-.829+.557*k,-.964,1.482,.48,.03,.047,gold)
+for u in range(17):
+    x=-8.744+.171*u
+    B(x,-.854,2.762,.172,1.19,.071,lacquer if u%4<2 else ivory,.006,(.26,0,0))
+    E(x,-.291,2.539,.087,.035,.115,lacquer if u%4<2 else ivory)
 trunk(2.41,.036,0,enamel)
 trunk(3.72,.036,0,teak,.86)
 for i in range(3):
@@ -374,8 +480,170 @@ for i in range(17):
     if i%2==0 and abs(x)>2:shade_lamp(x,.88,h-.49,.787)
     else:E(x,.88,h-.058,.048,.048,.073,filament)
 
+# Touring wings: cloth masking, makeup stations and the cue rail.
+velvet=surface('Ox blood velour','60182b',0,.91,2)
+lapis=surface('Indigo bound hems','192942',0,.73,1)
+mirror=surface('Old silver backing','8ba1a2',.47,.205,1)
+def masking(x,z,w,h):
+    n=round(w/.066)
+    for i in range(n):
+        t=(i+.5)/n
+        u=x+(t-.5)*w
+        fold=cos(i*.862)
+        y=z+.103*fold
+        base=h+.153*abs(cos(3*pi*t))
+        B(u,y,base*.5,.089,.111,base,velvet if fold<.47 else wine,.036)
+        B(u,y+.051,.189+.024*fold,.092,.072,.065,brass)
+        B(u,y+.074,base-.316,.091,.065,.126,lapis)
+    R((x-w*.57,z, h+.16),(x+w*.57,z,h+.16),.043,brass)
+    for j in range(14):
+        u=x+(j/13-.5)*w
+        ring(u,-z,h+.102,.09,.016,.047,brass,12)
+def vanity(x):
+    z=-4.248
+    B(x,z,1.867,1.699,.173,2.046,walnut)
+    B(x,z+.091,1.914,1.449,.064,1.748,brass)
+    B(x,z+.136,1.918,1.391,.065,1.684,mirror)
+    for j in range(2):
+        B(x-.11+.201*j,z+.177,1.968,.04+.075*j,.008,1.324-.356*j,chalk,.001,(0,.47,0))
+    for j in range(6):
+        for s in [-1,1]:
+            E(x+s*.746,z+.174,1.101+j*.322,.067,.081,.067,filament)
+        E(x+(j-2.5)*.252,z+.181,2.801,.065,.078,.065,filament)
+    for i in range(5):
+        u=x+(i-2)*.21
+        C(u,-3.591,.831,.099,.038,brass)
+        C(u,-3.591,.87,.079,.023,[peach,ivory,ink,pink,lacquer][i])
+    for d in [-1,1]:
+        C(x+d*.624,-3.526,.838,.081,.223,enamel)
+        for j in range(5):
+            R((x+d*.622,-3.546,.968),(x+d*.622+(j-2)*.069,-3.546+.043*sin(j),1.341+.099*sin(j)),.013,teak,6)
+            E(x+d*.622+(j-2)*.069,-3.546+.043*sin(j),1.341+.099*sin(j),.024,.026,.062,ink)
+def wings_detail():
+    for p in [-8.87,-3.12,3.04,8.832]:
+        masking(p,-3.36,1.379 if abs(p)<5 else 1.986,3.97)
+    for p in [5.09,6.924]:vanity(p)
+    for j in range(4):
+        B(-6+j*.247,2.884,.041,1.784,.23,.04,lapis)
+    for i in range(28):
+        x=(i-13.5)*.289
+        z=-1.248
+        B(x,z,.031,.288,1.513,.024,velvet if i%2 else wine)
+        for s in (-1,1):
+            B(x,z+.665*s,.048,.286,.032,.018,gold)
+            B(x,z+.568*s,.048,.086,.086,.018,sack,.002,(0,0,.785))
+    for i in range(6):
+        u=-7.971+i*.257
+        R((u,3.52,.84),(u,3.52,1.576+.205*cos(i)),.025,teak)
+        E(u,3.52,1.576+.205*cos(i),.083,.078,.107,lacquer if i%2 else brass)
+    for s in [-1,1]:
+        for i in range(5):
+            x=s*(3.047+.31*sin(i))
+            B(x,3.502,.085+i*.132,1.365,.706,.126,[wine,sea,lapis,ivory,rust][i],.042,(0,0,i*.114))
+        R((s*8.36,2.75,.13),(s*8.36,2.75,2.61),.036,brass)
+        shade_lamp(s*8.36,2.75,2.18,.88)
+    # Small bell stand and suspended gongs.
+    B(-6,3.231,2.271,3.23,.11,.11,walnut)
+    for s in (-1,1):
+        B(-6+s*1.531,3.231,1.56,.088,.097,1.44,walnut)
+        for j in range(3):
+            u=-6+s*(.817+.241*j)
+            R((u,3.23,2.281),(u,3.23,1.775+.125*j),.016,ink)
+            cone(u,-3.23,1.631+.125*j,.167,.103,.044,brass)
+    for x,z in [(-5.817,-1.352),(6.285,-1.248),(2.632,1.39),(-2.4,1.25)]:
+        for i in (-1,1):B(x,z,.028,.306,.038,.023,sack,.002,(0,0,.786*i))
+
+# A worn workshop in an older shophouse. Hydraulic tiles, open bolts, an island cutting table.
+tile=relief('Aged bone tile','b7ac93',.56,'cement')
+malachite=relief('Celadon cement tile','417068',.51,'cement')
+linen=surface('Natural linen','baa178',0,.95,2)
+def fabricfloor():
+    B(0,-.1,-.084,21,14.7,.089,slate)
+    for i in range(42):
+        for j in range(29):
+            x=(i-20.5)*.5
+            z=(j-14)*.5
+            mat=malachite if i in (3,38) or j in (9,19) else tile
+            B(x,z,-.022,.493,.493,.038,mat,.004)
+            if j in (8,20) or i in (2,39):
+                B(x,z,.0,.242,.242,.006,enamel,.001,(0,0,pi/4))
+                B(x,z,.004,.132,.132,.005,ochre,.001,(0,0,pi/4))
+            elif i%4==1 and j%4==2:
+                for side in [-1,1]:
+                    for k in [-1,1]:
+                        B(x+.068*side,z+.068*k,.002,.076,.076,.009,olive,.001,(0,0,pi/4))
+def bolts(x,z):
+    B(x,z,1.958,3.92,.711,3.834,walnut)
+    for j in range(5):
+        B(x,z+.413,.844+j*.648,3.934,.806,.097,teak)
+        if j==4:continue
+        for k in range(9):
+            u=x+(k-4)*.408
+            m=[olive,lapis,linen,ochre,fabric,wine,clay,sea,chalk][(j*7+k)%9]
+            v=.999+j*.648+.057*cos(k*5+j)
+            R((u,z+.047,v),(u,z+.929,v),.174,m,20)
+            R((u,z+.926,v),(u,z+.945,v),.092,linen)
+            R((u,z+.945,v),(u,z+.952,v),.052,walnut)
+            if not (j+k)%3:
+                B(u,z+.915,v-.129,.153,.095,.122,paper)
+def cutting(x,z):
+    table(x,z,5.49,1.745,.863)
+    B(x,z,.878,5.43,1.67,.044,linen)
+    B(x-.73,z,.911,3.714,1.366,.031,lapis,.009)
+    for i in range(14):
+        B(x-2.376+.231*i,z+.682,.719,.246,.081,.374+.08*cos(i),lapis,.016)
+        B(x-2.376+.231*i,z+.729,.616+.038*sin(i),.211,.008,.016,sack)
+    for i in [-1,1]:
+        B(x-1.001+.518*i,z,.944,.961,1.19,.019,paper,.006,(0,0,i*.066))
+        B(x-1.001+1.06*i,z-.196,.949,.472,.659,.021,paper,.006,(0,0,i*.45))
+        for j in range(8):
+            B(x-1.001+i*.857,z-.499+.124*j,.96,.014,.065,.006,ink,.001)
+    B(x+.672,z+.61,.916,3.121,.113,.034,ochre,.005)
+    for i in range(51):
+        B(x-.835+.06*i,z+.597,.938,.009,.079 if not i%5 else .046,.009,walnut,.001)
+    for i in range(4):
+        u=x+1.477+.272*i
+        R((u,z-.69,1.033),(u,z+.421,1.033),.129,[sack,sea,lapis,wine][i])
+        R((u,z+.416,1.033),(u,z+.44,1.033),.047,teak)
+    for i in [-1,1]:
+        R((x+.77,z-.226+i*.202,.951),(x+1.17,z-i*.063,.951),.022,rainsteel)
+        E(x+1.195,z-i*.082,.948,.075,.062,.016,ink)
+    C(x+1,z-.067,.943,.026,.039,gold)
+def tailor_detail():
+    bolts(5.984,-4.942)
+    for i in range(18):
+        x=-7.836+(i%6)*.712
+        h=1.352+(i//6)*.841
+        B(x,-4.785,h,.684,.513,.784,teak)
+        B(x,-4.47,h,.589,.155,.692,walnut)
+        B(x,-4.367,h,.256,.058,.146,brass)
+        B(x,-4.332,h,.22,.019,.104,paper)
+        E(x,-4.32,h-.191,.042,.05,.046,brass)
+    B(-6.113,-3.636,.926,1.07,.701,.119,wine)
+    B(-6.113,-3.608,.991,.876,.54,.019,sack)
+    B(-6.113,-3.608,1.011,.681,.418,.023,glass)
+    for x in [-6,0]:
+        for k in range(10):
+            u=x-1.23+.252*k
+            B(u,-2.869,.432,.186,.319,.684,[wine,olive,lapis,sea,rust][k%5],.023)
+            B(u,-2.701,.532,.158,.044,.106,ivory)
+    cutting(4.853,3.881)
+    for u in [-3.442,1.951]:
+        stool(u,3.816)
+        for i in range(5):
+            B(u,3.819,.538+i*.074,.641,.462,.078,[ochre,olive,wine,linen,sea][i],.016,(0,0,.1*i))
+    for i in range(6):
+        x=-8.418+.137*i
+        R((x,3.062,.0),(x-.17,3.261,1.57+.125*sin(i)),.081,coir if i%2 else lapis)
+    for u in [-6.71,-.726]:
+        R((u,3.979,.861),(u,3.979,1.72),.026,iron)
+        R((u,3.979,1.72),(u+.34,3.56,1.721),.024,iron)
+        cone(u+.34,-3.56,1.6,.155,.15,.05,enamel)
+        E(u+.34,3.56,1.594,.102,.1,.031,filament)
+
 def inside(tailor):
-    boards(0,-.14,21,14.75,0)
+    if tailor:fabricfloor()
+    else:boards(0,-.14,21,14.75,0)
     B(0,-5.478,2.45,21,.264,4.901,sea if tailor else clay)
     for x in range(-10,11,2):
         B(x,-5.278,2.425,.15,.16,4.85,walnut)
@@ -390,18 +658,21 @@ def inside(tailor):
                 B(x+(j-2)*.313,-5.021,2.78+(k-1)*.41,.265,.037,.354,amber if (j+k)%4 else ivory)
     for x in [-6,0,6]:
         table(x,-3.832,4.32,1.421)
-        table(x,3.645,3.286,1.261)
-        stool(x+1,4.92)
-        stool(x-1,4.92)
+        if x<5 or not tailor:
+            table(x,3.645,3.286,1.261)
+            stool(x+1,4.92)
+            stool(x-1,4.92)
         for k in range(4):
             B(x,-3.812,.858+k*.012,.704,.456,.012,paper,.002,(0,0,.152*k))
         R((x,-3.35,3),(x,-3.35,5),.013,iron)
         cone(x,3.35,2.965,.286,.301,.068,enamel)
         E(x,-3.35,2.934,.109,.109,.104,filament)
-        for k in [-1,1]:
-            trunk(x+1.527*k,-2.549,0,teak if k>0 else wine,.783)
-        B(x,3.673,.841,3.235,.727,.018,cane)
-        B(x,3.687,.872,.82,.52,.041,paper,.006,(0,0,.13))
+        if not tailor:
+            for k in [-1,1]:
+                trunk(x+1.527*k,-2.549,0,teak if k>0 else wine,.783)
+        if x<5 or not tailor:
+            B(x,3.673,.841,3.235,.727,.018,cane)
+            B(x,3.687,.872,.82,.52,.041,paper,.006,(0,0,.13))
     for s in [-1,1]:
         planter(s*8.69,4.54,1.214)
         planter(s*8.81,1.756,.816)
@@ -434,6 +705,7 @@ def rack(x,z):
             doll(x+(j-2)*.702,z+.446,1.068+.939*k,j+k,.921)
 pivot('Wings',(0,0,0))
 inside(False)
+wings_detail()
 clothing(-5.974,-4.092,6)
 rack(0,-4.88)
 for j in range(5):
@@ -445,13 +717,12 @@ for x in [-9,9]:
     for j in range(5):shade_lamp(x,-4+j*1.011,2.697,.802)
 pivot('Mending',(0,0,0))
 inside(True)
-rack(-6,-4.864)
-clothing(5.96,-4.04,6)
+tailor_detail()
 for j in range(3):
     for k in range(15):
         thread((k-7)*.244,-4.301,1.249+.408*j,k+j)
     B(0,-4.299,1.227+.408*j,3.79,.388,.046,teak)
-for x in [0,-6,6]:
+for x in [0,-6]:
     B(x,3.691,.924,1.348,.629,.078,ink)
     B(x+.39,3.674,1.18,.235,.287,.563,iron,.055)
     B(x-.05,3.677,1.432,1.064,.253,.203,iron,.061)
@@ -462,7 +733,7 @@ for x in [0,-6,6]:
         R((x+.507,3.87,1.331),(x+.507+.244*cos(j*2*pi/7),3.87,1.331+.244*sin(j*2*pi/7)),.012,steel)
     for k in range(3):thread(x-1.117,3.287+k*.248,.857,k)
     jar(x+1.117,3.607,.887,jade)
-    doll(x+1.106,-3.69,.859,int(abs(x/2)),1.2)
+    if x==-6:doll(x+1.106,3.605,.902,3,.863)
 for x in [-9.1,9.1]:
     for j in range(5):
         R((x,-3.69+.337*j,.1),(x+.26,-3.69+.337*j,1.84+.064*j),.145,[wine,cane,jade,ochre,fabric][j])

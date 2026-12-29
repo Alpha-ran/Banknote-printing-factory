@@ -275,9 +275,10 @@ func _process(dt:float)->void:
 	var light:float=[.84,.64,.43,.12,.94,.72,.78,.36][s.room]
 	world.update_view(cam,"",light,dt)
 	if s.room>=3:
-		world.environment.ambient_light_energy=[.67,.45,.51,.58,.62][s.room-3]
-		world.sun.light_energy=[1.45,.29,.36,.71,.57][s.room-3]
-		world.sun.light_color=Color("ffd39c") if s.room in [3,6] else Color("b9cdeb")
+		world.environment.ambient_light_energy=[.573,.45,.446,.58,.54][s.room-3]
+		world.sun.light_energy=[1.027,.29,.271,.71,.448][s.room-3]
+		world.sun.light_color=Color("ffdbb5") if s.room in [3,6] else Color("b9cdeb")
+		if s.room==7:world.environment.ambient_light_color=Color("b6d5d6")
 	if s.room==2:
 		for i in 2:world.machines[i].animate(world.a,"运转" if s.press[i] else "待命",dt)
 	render()

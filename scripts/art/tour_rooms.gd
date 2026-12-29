@@ -103,16 +103,22 @@ func factory()->void:
 	stage.actor("Mus",3.2,-2.11,-.77)
 
 func street()->void:
-	foot.setup(Rect2(-8.88,-1.09,17.76,6.76),[Rect2(-8.34,-1.31,4.96,2.49),Rect2(5.77,-1.3,2.36,2.47),Rect2(-7.08,2.61,2.82,2.21),Rect2(5.34,2.61,2.82,2.21),Rect2(1.51,-1.32,2.91,2.13),Rect2(-1.13,.58,.98,.93),Rect2(4.1,.63,.96,.86)],false)
+	foot.setup(Rect2(-8.88,-1.09,17.76,6.76),[Rect2(-8.34,-1.31,4.96,2.49),Rect2(5.77,-1.3,2.36,2.47),Rect2(-8.11,2.8,3.19,2.16),Rect2(5.19,3.52,3.48,2.27),Rect2(-4.58,3.369,3.78,2.058),Rect2(2.272,3.206,3.01,1.98),Rect2(4.34,-1.28,1.504,2.19),Rect2(1.51,-1.32,2.91,2.13),Rect2(-1.13,.58,.98,.93),Rect2(4.1,.63,.96,.86)],false)
 	gate(8.64,2.19,"→",4)
 	gate(-8.56,2.36,"←",7)
 	gate(.03,5.32,"↓",6)
 	stage.actor("Aunt",-2.11,.12,.55)
 	stage.actor("Sew",5.14,1.93,-1.2)
-	stage.actor("Mus",-6.63,1.36,-.46)
+	stage.actor("Mus",-2.956,3.346,-.21)
+	stage.actor("Fu",-8.197,-.06,1.57,true)
+	stage.actor("Dao",-6.323,-.06,-1.57,true)
+	stage.actor("Mei",7.799,-.06,-1.57,true)
+	stage.actor("Seller",4.046,3.024,2.92)
+	stage.kiosk()
+	if not s.picked and s.night<=5:mark("roti",-2.959,3.36,"听煎饼摊主说戏",1.926,-1,true)
 	if not s.checked and s.link.get("route","") not in ["silent","badge"]:mark("contact",-2.11,.12,"秀姨 · 接台",1.97)
 	if s.checked and s.jobs and not s.picked:mark("haul",2.47,.089,"搬戏箱",1.015)
-	if not s.side and not s.picked and s.night in [4,5]:mark("coffee",-7.19,.14,"支线 · 给补网人送咖啡",1.46,-1,true)
+	if not s.side and not s.picked and s.night in [4,5]:mark("coffee",-4.431,.165,"支线 · 给补网人送咖啡",1.46,-1,true)
 	if s.finish!="" and not s.done:mark("home",-2.11,.12,"回曼谷  ·  结算本章",2.01)
 
 func theatre()->void:
@@ -132,7 +138,8 @@ func wings()->void:
 	gate(8.19,.25,"→",7)
 	stage.actor("Mus",4.36,1.65,-1.26)
 	stage.actor("Dao",-3.55,-1.2,.37)
-	stage.actor("Sew",-4.31,1.51,-2.5)
+	stage.actor("Sew",5.243,-1.978,PI)
+	stage.actor("Fu",-5.184,2.153,.86)
 	if s.night==5 and not s.jobs and s.actor=="":
 		if not s.costume:
 			if not s.picked:mark("robe",-5.98,-3.26,"取官服",1.59)
@@ -160,6 +167,8 @@ func tailor()->void:
 	stage.actor("Da",3.71,-1.28,-.46)
 	stage.actor("Dao",2.98,.61,2.66)
 	stage.actor("Aunt",-4.26,1.67,-2.91)
+	stage.actor("Sew",4.84,2.302,.32)
+	stage.actor("Mus",.054,2.367,-.11)
 	if not s.checked and s.link.get("route")=="badge":mark("contact",3.71,-1.28,"出示工牌",2)
 	if not s.evidence and (s.side==2 or s.link.get("photo")=="picture"):mark("photo",-6,-3.19,"支线 · 对照老照片",1.47,-1,true)
 	if s.ledger==1:

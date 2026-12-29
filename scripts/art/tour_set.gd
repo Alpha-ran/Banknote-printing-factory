@@ -7,11 +7,8 @@ var a
 var props:=Node3D.new()
 var hands:Node3D
 var marker:Node3D
-var beat:=0.0
-var blink:=0.0
+var vapour:Array=[]
 var sea:MeshInstance3D
-var lamps:Array=[]
-var paper:Node3D
 
 func build(art)->void:
 	a=art
@@ -30,17 +27,18 @@ func build(art)->void:
 		a.lamp(sets[1],Vector3(x,2.84,-.91),"ffbd6b",2.4,6.3)
 		a.lamp(sets[1],Vector3(x,2.62,3.75),"ff994f",1.23,4.8)
 		for k in [2,4]:
-			a.lamp(sets[k],Vector3(x,2.65,-3.33),"ffc079",2.12,5.15)
-			a.lamp(sets[k],Vector3(x,2.64,2.66),"ffdbab" if k==4 else "ffb276",1.68,5.1)
+			a.lamp(sets[k],Vector3(x,2.65,-3.33),"ffd8a2" if k==2 else "fff0d4",1.43,5.15)
+			a.lamp(sets[k],Vector3(x,2.64,2.66),"d8eff6" if k==4 else "ffab66",1.31,5.1)
 	for x in [-8.61,-4.29,0,4.29,8.61]:
 		a.lamp(sets[3],Vector3(x-.68,2.06,-1.805),"ffb15c",1.8,4.75)
 	water()
 	add_child(cast)
-	for who in {"Lead":"Ton","Dao":"Dara","Aunt":"Nok","Da":"Guest","Mei":"May","Fu":"Som","Sew":"Fon","Mus":"Lek"}:
-		var model:String={"Lead":"Ton","Dao":"Dara","Aunt":"Nok","Da":"Guest","Mei":"May","Fu":"Som","Sew":"Fon","Mus":"Lek"}[who]
+	for who in {"Lead":"Ton","Dao":"Dara","Aunt":"Nok","Da":"Guest","Mei":"May","Fu":"Som","Sew":"Fon","Mus":"Lek","Seller":"Server"}:
+		var model:String={"Lead":"Ton","Dao":"Dara","Aunt":"Nok","Da":"Guest","Mei":"May","Fu":"Som","Sew":"Fon","Mus":"Lek","Seller":"Server"}[who]
 		cast.spawn(who,model,Vector3.ONE*(.957 if who in ["Mei","Aunt","Sew"] else 1.0))
 	cast.dress("Lead","326d72")
 	cast.dress("Da","ac8762")
+	cast.dress("Seller","896139")
 	cast.dress("Fu","d4ab67")
 	hands=a.group(cast.people.Lead,Vector3(0,1.1,.43),"Carrying")
 	marker=a.ring(cast.people.Lead,Vector3(0,.064,0),.363,.019,"ffe59c")
@@ -78,6 +76,7 @@ func clear_set(room:int)->void:
 	for child in props.get_children():child.free()
 	for child in hands.get_children():child.free()
 	actors.clear()
+	vapour.clear()
 	for i in sets.size():sets[i].visible=i==room-3
 	for p in cast.people.values():p.hide()
 
@@ -111,8 +110,27 @@ func bring(item:int,tint:String)->void:
 			if item==5:a.ball(hands,Vector3(0,.242,0),Vector3(.145,.162,.146),"dba678")
 		3:a.box(hands,Vector3.ZERO,Vector3(.26,.02,.192),"fae9ba")
 
+func kiosk()->void:
+	var menu:Label3D=a.sign_text(props,Vector3(-4.08,.737,4.555),"ROTI\nCANAI",.126,"fae8c2")
+	menu.rotation.x=-.24
+	a.sign_text(props,Vector3(-2.751,.652,4.626),"TEH   TARIK",.105,"fae6ab")
+	for i in 7:
+		var puff:MeshInstance3D=a.ball(props,Vector3.ZERO,Vector3(.134,.184,.118),"eee8d8")
+		var mist:=StandardMaterial3D.new()
+		mist.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		mist.albedo_color=Color(.92,.94,.86,.103)
+		puff.material_override=mist
+		puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vapour.append(puff)
+
 func pose(loc:Vector2,yaw:float,walk:float,phase:float,item:int,dt:float)->void:
 	cast.clock+=dt
+	for k in vapour.size():
+		var t:=fposmod(cast.clock*.57+k/7.0,1.0)
+		var puff:MeshInstance3D=vapour[k]
+		puff.position=Vector3(-2.563+sin(k+cast.clock)*.082+t*.173,1.405+.793*t,4.23+.103*sin(k*.77+cast.clock))
+		puff.scale=Vector3.ONE*(.29+t*.988)
+		(puff.material_override as StandardMaterial3D).albedo_color=Color(.95,.94,.87,.129*sin(PI*t))
 	cast.act("Lead",v(loc),yaw,"cake" if item else "chat",phase,walk)
 	if item:
 		var r:Dictionary=cast.rig.Lead
@@ -126,5 +144,5 @@ func pose(loc:Vector2,yaw:float,walk:float,phase:float,item:int,dt:float)->void:
 		if p.distance_to(loc)<2.1 and not row[2]:
 			face=atan2(loc.x-p.x,loc.y-p.y)
 		var body:Node3D=cast.people[who]
-		cast.act(who,v(p),lerp_angle(body.rotation.y,face,1.0-exp(-7*dt)) if body.visible else face,"chat",i*2.32,0.0,float(row[2]))
+		cast.act(who,v(p),lerp_angle(body.rotation.y,face,1.0-exp(-7*dt)) if body.visible else face,"chat",i*2.32,0.0,.491 if row[2] else 0.0)
 		i+=1

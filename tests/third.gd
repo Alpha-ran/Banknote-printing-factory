@@ -70,7 +70,7 @@ func run()->void:
 	await proof("03-lane")
 	play("truck yellow truck red truck to0 may to1 work +unload to0 box to1 bus")
 	check(j.tour.s.night==4,"arrive")
-	play("contact coffee")
+	play("contact roti coffee")
 	await proof("04-kakilima")
 	play("to6 net")
 	await proof("05-jetty")

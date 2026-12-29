@@ -366,6 +366,8 @@ func use(k:String,alt:=false)->void:
 				s.handover=true
 				line="秀姨交给你一把钥匙。以后回来，给你留个晚场。"
 			else:line="合租需要 RM300。"
+		"roti":
+			line="摊主把面团甩开，啪、啪，又一下。阿道抬头。   「你也会？」   「这一带的小孩，谁没替大顺应过门？」"
 		"coffee":
 			if s.side==0 and s.picked==0:
 				s.picked=4
