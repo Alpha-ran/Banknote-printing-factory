@@ -52,6 +52,10 @@ jobs:
           set -euo pipefail
           mkdir -p build/models
           touch build/.gdignore
+          blender --background --factory-startup --python-exit-code 1 --python tools/penang.py 2>&1 | tee build/penang.log
+          grep PENANG_READY build/penang.log
+          test -s build/models/Soi17-Penang.blend
+          cp models/Penang.glb build/models/
           blender --background --factory-startup --python-exit-code 1 --python tools/workshop.py 2>&1 | tee build/blender.log
           grep 'WORKSHOP_READY' build/blender.log
           test -s build/models/Soi17-Workshop.blend
@@ -110,6 +114,7 @@ jobs:
       - name: Import Blender assets
         run: |
           xvfb-run -a "$GODOT_BIN" --render-thread safe --rendering-driver opengl3 --audio-driver Dummy --path . --import 2>&1 | tee build/import-model.log
+          test -s models/Penang.glb.import
           test -s models/Workshop.glb.import
           test -s models/Bar.glb.import
           test -s models/Frontage.glb.import

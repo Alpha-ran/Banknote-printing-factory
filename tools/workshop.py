@@ -214,7 +214,7 @@ def export_set(model, animate_face=False):
         size=int.from_bytes(stream.read(4),'little')
         stream.read(4)
         materials=json.loads(stream.read(size))['materials']
-        if model in ('Bar','Frontage'):
+        if model in ('Bar','Frontage','Penang'):
             for name in ('Sailom teak','Smoked walnut','Rattan screen'):
                 mat=next(m for m in materials if m['name']==name)
                 assert 'normalTexture' in mat, name+' missing tangent normals'
