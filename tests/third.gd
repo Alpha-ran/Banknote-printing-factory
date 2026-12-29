@@ -51,6 +51,11 @@ func run()->void:
 	root.add_child(game)
 	await process_frame
 	j=game.journey
+	game.roam.floor_click(Vector3(3,4,4.88),Vector3.DOWN)
+	for i in 25:game.roam._process(.05)
+	check(game.roam.loc.x>2.4,"street movement")
+	game.roam.reset()
+	game.roam.enabled=false
 	j.start({"cash":2600,"chapter":{"ending":"solo","act2":{"transfer":{"route":"father","debts":200}}}})
 	j.tour.path="user://tour-screen.sav"
 	check(j.active,"start")

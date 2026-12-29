@@ -21,6 +21,7 @@ var stage := preload("res://scripts/art/chapter_stage.gd").new()
 var wings:=preload("res://scripts/art/second_stage.gd").new()
 var sandbox
 var last_phase:="~"
+var roam:=preload("res://scripts/art/roam.gd").new()
 var journey:=preload("res://scripts/art/journey.gd").new()
 var preview_only := false
 
@@ -40,6 +41,7 @@ func _ready() -> void:
 	hud.build(town.a.font)
 	hud.command.connect(handle)
 	add_child(journey)
+	add_child(roam)
 	if preview_only:
 		hud.tip.text = "巡视预览"
 		hud.set_preview()
@@ -296,7 +298,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
 				cam.zoom(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode==KEY_TAB or (event.keycode==KEY_ESCAPE and hud.drawer):
+		if event.keycode==KEY_E:
+			roam.use()
+		elif event.keycode==KEY_TAB or (event.keycode==KEY_ESCAPE and hud.drawer):
 			hud.toggle_menu()
 		elif event.is_action_pressed("focus_target"):
 			handle("focus")
@@ -357,6 +361,7 @@ func _physics_process(_delta: float) -> void:
 			return
 		hidden.append(hit.rid)
 	close()
+	roam.floor_click(click.origin,click.ray)
 
 func frame(to:int,at:Vector2,zoom:int) -> void:
 	request.clear()

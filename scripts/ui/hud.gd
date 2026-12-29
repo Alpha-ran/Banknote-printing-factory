@@ -247,7 +247,7 @@ func build(font: Font) -> void:
 	scale_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	button(zoom,"＋","closer",INK)
 	button(zoom,"全景","reset",INK)
-	caption(route,"滚轮缩放    双击跟随    F 聚焦    Esc 返回",13,Color("cab2d9"))
+	caption(route,"WASD 移动    E 互动    滚轮缩放    Esc 返回",13,Color("cab2d9"))
 	nav.hide()
 	var deck:=panel(Vector2.ZERO)
 	skin(deck,"mission")

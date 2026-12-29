@@ -18,18 +18,12 @@ var intent:=""
 var alternate:=false
 var yaw:=PI
 var stride:=0.0
-var turn:=0.0
-var seconds:=0.0
-var hints:=false
 var restore:={}
 var dirty:=false
-var backup:Dictionary={}
 var zoom_old:Dictionary={}
 var home_level:=0
-var modal:=false
 var board:Label
 var paused:=false
-var pending:=""
 
 func label(sz:int,col:String)->Label:
 	var t:=Label.new()
@@ -78,6 +72,7 @@ func start(old:Dictionary)->void:
 	if not exists:tour.begin(old)
 	home_level=game.level
 	zoom_old=cam.capture()
+	game.roam.hide()
 	game.hud.hide()
 	active=true
 	paused=false
@@ -85,7 +80,7 @@ func start(old:Dictionary)->void:
 	hud.show()
 	for id in ["west","cinema","up","alley","screen","outside","enter","van","return_room"]:
 		dim(world.targets[id])
-	for p in [world.cast,world.actor,game.wings.troupe]:dim(p)
+	for p in [world.cast,world.actor,game.wings.troupe,game.wings.puppet,game.wings.letter,game.wings.album,game.wings.snapshot]:dim(p)
 	for p in game.wings.marks.values():dim(p[0])
 	refresh(true)
 	persist()
@@ -111,6 +106,7 @@ func leave()->void:
 	cam.restore(zoom_old,world.actor)
 	game.hud.show()
 	game.present(0.0)
+	game.roam.reset()
 
 func refresh(change:=false)->void:
 	var s:=tour.s
@@ -158,6 +154,7 @@ func render()->void:
 			board.text+="支线    "+("鼓手已作证" if s.delivered else ("后台找鼓手" if s.evidence else ["五脚基接咖啡差事","把咖啡送到栈桥","到修补间找旧照片"][s.side]))+"\n"
 			board.text+="合租    "+("已拿钥匙" if s.handover else "结戏后在修补间付 RM300")+"    ·    曼谷结余 ฿%d"%s.cash
 		board.text+="\n\n金色菱形可互动   青色空心为支线   箭头切换房间\n点击自动走近   右键或 Q 备用动作   滚轮调镜头"
+		if s.done and (tour.path=="user://penang-demo.sav" or game.sim.s.chapter.get("phase","")=="ii_end"):board.text+="\nR 重玩本章   ·   将替换本次结算"
 		board.reset_size()
 		board.position=(vp-board.size)*.5
 
@@ -223,7 +220,12 @@ func point(screen:Vector2,alt:=false)->void:
 func _unhandled_input(ev:InputEvent)->void:
 	if not active:return
 	if ev is InputEventKey and ev.pressed and not ev.echo:
-		if ev.keycode==KEY_TAB:
+		if ev.keycode==KEY_R and paused and tour.s.done and (tour.path=="user://penang-demo.sav" or game.sim.s.chapter.get("phase","")=="ii_end"):
+			tour.begin(game.sim.s if game.sim.s.chapter.get("phase","")=="ii_end" else {})
+			paused=false
+			refresh(true)
+			persist()
+		elif ev.keycode==KEY_TAB:
 			paused=not paused
 			render()
 		elif ev.keycode==KEY_ESCAPE:
@@ -249,7 +251,8 @@ func move_step(dt:float,stick:Vector2,run:bool)->void:
 		yaw=lerp_angle(yaw,atan2(d.x,d.y),1.0-exp(-17*dt))
 		stride+=d.length()*1.32
 	if intent!="":
-		if s.hero.distance_to(rooms.dots[intent].p)<=1.35:
+		var reach:=1.65 if foot.route.is_empty() else 1.35
+		if s.hero.distance_to(rooms.dots[intent].p)<=reach:
 			action(intent,alternate)
 			return
 		if foot.route.is_empty():

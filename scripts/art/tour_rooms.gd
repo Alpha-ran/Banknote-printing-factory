@@ -127,7 +127,7 @@ func theatre()->void:
 	if s.finish!="" and s.shows==1 and s.pass_type=="bus":mark("extra",3.17,.125,"补做一场  +RM90",2.01,-1,true)
 
 func wings()->void:
-	foot.setup(Rect2(-8.43,-1.86,16.86,4.55),[])
+	foot.setup(Rect2(-8.43,-2.17,16.86,4.86),[Rect2(-8.04,-2.29,1.14,.47),Rect2(-5.04,-2.29,1.14,.47),Rect2(-2.04,-2.29,1.14,.47),Rect2(.96,-2.29,1.14,.47),Rect2(3.96,-2.29,1.14,.47),Rect2(6.96,-2.29,1.14,.47)])
 	gate(-8.19,.25,"←",4)
 	gate(8.19,.25,"→",7)
 	stage.actor("Mus",4.36,1.65,-1.26)
@@ -154,7 +154,7 @@ func jetty()->void:
 	if s.mirror and not s.father and s.night==6:mark("elder",.59,4.126,"交副本   /  Q 留存并收介绍费",2)
 
 func tailor()->void:
-	foot.setup(Rect2(-8.43,-1.86,16.86,4.55),[])
+	foot.setup(Rect2(-8.43,-2.17,16.86,4.86),[Rect2(-8.04,-2.29,1.14,.47),Rect2(-5.04,-2.29,1.14,.47),Rect2(-2.04,-2.29,1.14,.47),Rect2(.96,-2.29,1.14,.47),Rect2(3.96,-2.29,1.14,.47),Rect2(6.96,-2.29,1.14,.47)])
 	gate(-8.19,.25,"←",5)
 	gate(8.19,.25,"→",3)
 	stage.actor("Da",3.71,-1.28,-.46)
