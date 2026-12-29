@@ -321,6 +321,9 @@ func run()->void:
 		c=g.s.chapter
 		d=c.act2
 		test(c.phase=="ii_end" and d.transfer==transfer,"final resume "+route)
+		var next_slot:=FileAccess.open("user://end2-"+route+".sav",FileAccess.WRITE)
+		next_slot.store_var(g.s)
+		next_slot.close()
 		print("SECOND_END ",route," ",d.transfer)
 		choose("leave")
 	test(shots==14,"frame count")

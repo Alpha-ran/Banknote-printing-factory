@@ -21,6 +21,7 @@ var stage := preload("res://scripts/art/chapter_stage.gd").new()
 var wings:=preload("res://scripts/art/second_stage.gd").new()
 var sandbox
 var last_phase:="~"
+var journey:=preload("res://scripts/art/journey.gd").new()
 var preview_only := false
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.build(town.a.font)
 	hud.command.connect(handle)
+	add_child(journey)
 	if preview_only:
 		hud.tip.text = "巡视预览"
 		hud.set_preview()
@@ -61,6 +63,7 @@ func _ready() -> void:
 		get_tree().quit()
 
 func _process(delta: float) -> void:
+	if journey.active:return
 	if preview_only:
 		sim.remainder += delta*10.0
 		while sim.remainder >= 1.0:
@@ -175,6 +178,11 @@ func choose(key: String, twice: bool) -> void:
 		close()
 
 func handle(key: String) -> void:
+	if journey.active:return
+	if key in ["n_third","n_preview3"] and not preview_only:
+		request.clear()
+		journey.start(sim.s if key=="n_third" else {})
+		return
 	if key.begins_with("n_"):
 		if not preview_only:
 			chapter_action(key.substr(2))
@@ -271,9 +279,11 @@ func handle(key: String) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if journey.active:journey.persist()
 		request.clear()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if journey.active:return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
@@ -305,6 +315,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				close()
 
 func _physics_process(_delta: float) -> void:
+	if journey.active:return
 	if request.is_empty():
 		return
 	var click := request

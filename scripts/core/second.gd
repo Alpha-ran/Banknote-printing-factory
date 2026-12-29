@@ -226,7 +226,7 @@ func menu(g)->Array:
 			note="「你们问的那个人，昨晚还在我这儿领工钱。」\n"+d.next+"\n欠款 ฿%d   /   工单在%s手中"%[due(d),d.holder]
 			if d.grant:
 				note+="\n%s垫付 ฿%d，掌握首演排期。"%[d.source,d.grant]
-			a=[["保存并回街道","leave"]]
+			a=[["第三章  /  台下那双手","third"],["保存并回街道","leave"]]
 		"ii_confirm":
 			note="当事人同意后，钱直接交到他们手上。\n首演交由%s安排。店铺现金不增加。"%ally
 			a=[["确认垫款 ฿%d"%due(d),"grant"],["保留排期","independent"]]

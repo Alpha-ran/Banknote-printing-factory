@@ -60,6 +60,7 @@ var page_key:=""
 var enter_story:Button
 var resume_story:Button
 var second_story:Button
+var third_story:Button
 var restart:Button
 var confirm_restart:ConfirmationDialog
 var confirm_second:ConfirmationDialog
@@ -264,6 +265,7 @@ func build(font: Font) -> void:
 	skin(actions,"quick")
 	var quick:=row(actions)
 	enter_story=button(quick,"七夜主线","n_start",BLUSH)
+	third_story=button(quick,"第三章试玩","n_preview3",GOLD)
 	second_story=button(quick,"继续第二章","n_continue2",BLUSH)
 	resume_story=button(quick,"继续七夜","n_resume",BLUSH)
 	restart=button(route,"重新开始七夜","restart_confirm",INK)
@@ -662,6 +664,8 @@ func chapter_refresh(g,level:int) -> void:
 	var c:Dictionary=s.chapter
 	var in_street:bool=c.is_empty() and level==0 and not preview
 	var saved:bool=in_street and (FileAccess.file_exists("user://seven.sav") or FileAccess.file_exists("user://seven.sav.bak"))
+	third_story.visible=in_street
+	third_story.text="继续第三章" if FileAccess.file_exists("user://penang.sav") or FileAccess.file_exists("user://penang-demo.sav") else "第三章试玩"
 	enter_story.visible=in_street and not saved
 	resume_story.visible=saved
 	second_story.visible=in_street and (FileAccess.file_exists("user://sailom.sav") or FileAccess.file_exists("user://sailom.sav.bak"))

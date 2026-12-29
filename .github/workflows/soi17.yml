@@ -30,6 +30,9 @@ jobs:
           "$RUNNER_TEMP/$editor" --headless --path . --script res://tests/rules.gd 2>&1 | tee "$RUNNER_TEMP/rules.log"
           grep -Eq 'Checks [1-9][0-9]* failures 0' "$RUNNER_TEMP/rules.log"
           ! grep -E 'SCRIPT ERROR:|ERROR:' "$RUNNER_TEMP/rules.log"
+          "$RUNNER_TEMP/$editor" --headless --path . --script res://tests/tour_rules.gd 2>&1 | tee "$RUNNER_TEMP/tour.log"
+          grep -Eq 'THIRD_RULES [1-9][0-9]* failures 0' "$RUNNER_TEMP/tour.log"
+          ! grep -E 'SCRIPT ERROR:|ERROR:' "$RUNNER_TEMP/tour.log"
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -126,6 +129,13 @@ jobs:
           test -n "$(find .godot/imported -name 'Workshop.glb-*.scn' -size +0c -print -quit)"
       - name: Run M1, M2 and seven nights through the Godot renderer
         run: bash tools/cloud_check.sh --graphics
+      - name: Keep chapter three scene proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soi17-Penang
+          path: build/penang/*.jpg
+          retention-days: 30
       - name: Keep chapter two scene proofs
         if: always()
         uses: actions/upload-artifact@v4

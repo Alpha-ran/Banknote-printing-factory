@@ -36,7 +36,10 @@ if [[ "${1:-}" == "--graphics" ]]; then
         fi
         draw_scene() { xvfb-run -a -s "-screen 0 2048x1200x24" "$engine" "$@"; }
     fi
-    mkdir -p build/evidence
+    mkdir -p build/evidence build/penang
+    draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/third.gd 2>&1 | tee build/third.log
+    if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|THIRD_FAIL' build/third.log; then exit 1; fi
+    grep -q 'THIRD_OK .* actions 8 frames' build/third.log
     draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/seven.gd 2>&1 | tee build/seven.log
     if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' build/seven.log; then exit 1; fi
     grep -q 'SEVEN_OK 41 failures false' build/seven.log
@@ -44,6 +47,8 @@ if [[ "${1:-}" == "--graphics" ]]; then
     draw_scene --audio-driver Dummy --disable-vsync --path . --resolution 1280x720 --script res://tests/second.gd 2>&1 | tee build/second.log
     if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:|SEVEN_SAVE_FAILED' build/second.log; then exit 1; fi
     grep -q 'SECOND_OK 5 routes' build/second.log
+    run_stage transfer --script res://tests/tour_rules.gd -- --transfer
+    grep -Eq 'THIRD_RULES [1-9][0-9]* failures 0' build/transfer.log
     for size in 1280x720 1920x1080; do
         # Virtual displays have no physical sound card. Keep the normal graphics backend.
         draw_scene --audio-driver Dummy --disable-vsync --path . --resolution "$size" --script res://tests/capture.gd 2>&1 | tee "build/capture-$size.log"
