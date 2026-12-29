@@ -1,6 +1,7 @@
 extends Node3D
 # The proprietor is separate from Chai. Following him never cancels a machine job.
-var cast:=preload("res://scripts/art/bar_cast.gd").new()
+const Cast=preload("res://scripts/art/bar_cast.gd")
+var cast:Cast
 var nav:=preload("res://scripts/core/foot.gd").new()
 var game
 var floor_id:=-1
@@ -21,7 +22,8 @@ func reset()->void:
 	key=""
 
 func enter()->void:
-	if not cast.is_inside_tree():
+	if cast==null:
+		cast=Cast.new()
 		add_child(cast)
 		cast.spawn("Lead","Ton",Vector3.ONE)
 		cast.dress("Lead","326d72")

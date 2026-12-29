@@ -3,7 +3,8 @@ extends Node3D
 var tour:=preload("res://scripts/core/tour.gd").new()
 var foot:=preload("res://scripts/core/foot.gd").new()
 var rooms:=preload("res://scripts/art/tour_rooms.gd").new()
-var stage:=preload("res://scripts/art/tour_set.gd").new()
+const TourSet=preload("res://scripts/art/tour_set.gd")
+var stage:TourSet
 var active:=false
 var game
 var world
@@ -58,7 +59,8 @@ func _ready()->void:
 	hide()
 
 func start(old:Dictionary)->void:
-	if not stage.is_inside_tree():
+	if stage==null:
+		stage=TourSet.new()
 		add_child(stage)
 		stage.build(world.a)
 	var real:bool=not old.is_empty()
